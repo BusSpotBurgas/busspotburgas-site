@@ -54,7 +54,7 @@ async function Spotter({ params }: { params: PageProps<"/[lang]/spotter/[id]">["
         <FollowSpotter id={id} label={t.social} />
       </Suspense>
 
-      <section className="grid gap-4 sm:grid-cols-[1fr_1.3fr]">
+      <section className="grid grid-cols-1 gap-4 sm:grid-cols-[1fr_1.3fr]">
         <div className="rounded-card border border-line bg-surface p-5 shadow-card">
           <RankProgress total={game.total} rank={game.rank} t={t.game} ranks={t.ranks} />
         </div>

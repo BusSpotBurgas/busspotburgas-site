@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ClaimButton, DownloadOriginal, SwipeNav } from "@/components/PhotoClient";
+import { MembersOnly } from "@/components/MembersOnly";
 import { ShareStory } from "@/components/ShareStory";
 import { Comments, FollowButton, LikeButton } from "@/components/Social";
 import { getPhotoSocial, getViewerPhoto } from "@/lib/social";
@@ -106,7 +107,9 @@ async function Photo({ params }: { params: PageProps<"/[lang]/photo/[id]">["para
           {p.description && <p className="whitespace-pre-line rounded-card border border-line bg-surface p-4 text-sm shadow-card">{p.description}</p>}
 
           <Suspense fallback={<div className="h-10" />}>
-            <Viewer photoId={p.id} authorId={p.user_id} t={t} lang={lang} />
+            <MembersOnly lang={lang} t={t} show="card" next={`/${lang}/photo/${p.id}`}>
+              <Viewer photoId={p.id} authorId={p.user_id} t={t} lang={lang} />
+            </MembersOnly>
           </Suspense>
         </div>
       </div>

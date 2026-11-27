@@ -4,6 +4,7 @@ import { BusSilhouette } from "@/components/BusSilhouette";
 import { IconArrow } from "@/components/icons";
 import { PhotoCard } from "@/components/PhotoCard";
 import { MonthlyBlock, PhotoOfMonthHero } from "@/components/Monthly";
+import { MembersOnly } from "@/components/MembersOnly";
 import { Suspense } from "react";
 import { getFleet } from "@/lib/fleet";
 import { getLatestPhotos } from "@/lib/photos";
@@ -74,13 +75,15 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
       </section>
 
       <Suspense>
-        <MonthlyBlock lang={lang} t={t} />
+        <MembersOnly lang={lang} t={t} show="none">
+          <MonthlyBlock lang={lang} t={t} />
+        </MembersOnly>
       </Suspense>
 
       <section className="mx-auto max-w-6xl px-4 pt-6">
         <h2 className="font-display text-2xl font-bold tracking-tight">{t.home.latest}</h2>
         {latest.length ? (
-          <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {latest.map((p) => (
               <PhotoCard key={p.id} p={p} lang={lang} former={t.photo.formerSpotter} />
             ))}
@@ -96,7 +99,7 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
       <section className="mx-auto max-w-6xl px-4 pt-10">
         <h2 className="font-display text-2xl font-bold tracking-tight">{t.home.modelsTitle}</h2>
         {fleet.ok ? (
-          <ul className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {fleet.models.map((m) => {
               const n = fleet.vehicles.filter((v) => v.model_id === m.id).length;
               return (

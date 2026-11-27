@@ -97,17 +97,19 @@ export function LikeButton({ photoId, liked: initialLiked, count: initialCount, 
       disabled={!canLike || pending}
       title={canLike ? t.like : t.loginToComment}
       aria-pressed={liked}
-      onClick={() =>
+      onClick={() => {
+        // Сменя се веднага (не чака сървъра); при грешка се връща обратно
+        const was = liked;
+        setLiked(!was);
+        setCount((c) => c + (was ? -1 : 1));
         start(async () => {
-          setLiked(!liked);
-          setCount(count + (liked ? -1 : 1));
           const r = await toggleLikeAction(photoId);
           if (!r.ok) {
-            setLiked(liked);
-            setCount(count);
+            setLiked(was);
+            setCount((c) => c + (was ? 1 : -1));
           }
-        })
-      }
+        });
+      }}
       className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 font-semibold transition ${
         liked ? "border-scrapped/30 bg-scrapped/10 text-scrapped" : "border-line bg-surface hover:border-scrapped/40"
       }`}
@@ -128,12 +130,14 @@ export function FollowButton({ type, id, following: initial, t }: { type: "spott
       type="button"
       disabled={pending}
       aria-pressed={on}
-      onClick={() =>
+      onClick={() => {
+        const was = on;
+        setOn(!was); // веднага
         start(async () => {
           const r = await toggleFollowAction(type, id);
-          if (r.ok) setOn(Boolean(r.value));
-        })
-      }
+          if (!r.ok) setOn(was);
+        });
+      }}
       className={`${btn} border ${on ? "border-sea-500 bg-sea-50 text-sea-600" : "border-line bg-surface hover:border-sea-300"}`}
     >
       {on ? `✓ ${t.following}` : `+ ${t.follow}`}

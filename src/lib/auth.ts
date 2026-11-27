@@ -1,5 +1,6 @@
 import "server-only";
 
+import { cache } from "react";
 import { headers } from "next/headers";
 import { connection } from "next/server";
 import { redirect } from "next/navigation";
@@ -31,29 +32,42 @@ export type CurrentUser = {
 
 const PROFILE_COLS = "id,display_name,avatar_url,tiktok,role,locale,age_confirmed,onboarding_step";
 
-/** Влезлият спотър (проверен от Supabase) или null. Чете бисквитките – само в <Suspense>. */
-export async function getCurrentUser(): Promise<CurrentUser | null> {
+/**
+ * Влезлият спотър или null. Чете бисквитките – само в <Suspense>.
+ * Бързо: пропускът за вход (JWT) се проверява на място (getClaims), без излишно питане до Supabase,
+ * и резултатът се помни за цялата заявка (cache) – камбанката, менюто и страницата не питат по 3 пъти.
+ */
+export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
   if (!hasSupabase) return null;
   await connection(); // винаги при заявка (сесията зависи от часа и бисквитката)
   const db = await createSessionClient();
-  const { data: auth } = await db.auth.getUser();
-  if (!auth.user) return null;
+  const { data: c } = await db.auth.getClaims();
+  const uid = c?.claims?.sub;
+  if (!uid) return null;
 
-  const [{ data: profile }, { data: aal }] = await Promise.all([
-    db.from("profiles").select(PROFILE_COLS).eq("id", auth.user.id).single(),
+  const [{ data: profile }, { data: aal }, { data: sess }] = await Promise.all([
+    db.from("profiles").select(PROFILE_COLS).eq("id", uid).single(),
     db.auth.mfa.getAuthenticatorAssuranceLevel(),
+    db.auth.getSession(), // само за „потвърден ли е имейлът“ – самоличността идва от проверения JWT
   ]);
   if (!profile) return null;
 
+  // Ако по бисквитката още не е потвърден – питаме Supabase (може да е потвърдил току-що)
+  let confirmed = Boolean(sess.session?.user?.email_confirmed_at);
+  if (!confirmed) {
+    const { data } = await db.auth.getUser();
+    confirmed = data.user?.id === uid && Boolean(data.user?.email_confirmed_at);
+  }
+
   return {
-    id: auth.user.id,
-    email: auth.user.email ?? "",
-    emailConfirmed: Boolean(auth.user.email_confirmed_at),
+    id: uid,
+    email: (c.claims.email as string | undefined) ?? "",
+    emailConfirmed: confirmed,
     aal: aal?.currentLevel === "aal2" ? "aal2" : "aal1",
     needsMfa: aal?.nextLevel === "aal2" && aal.currentLevel !== "aal2",
     profile: profile as Profile,
   };
-}
+});
 
 /** Изисква вход; иначе праща към страницата за вход. */
 export async function requireUser(lang: string, next?: string): Promise<CurrentUser> {

@@ -1,0 +1,151 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import { Avatar } from "@/components/ProfileForm";
+import { requireUser } from "@/lib/auth";
+import { getDictionary, hasLocale, type Locale } from "@/lib/i18n";
+import { createAdminClient } from "@/lib/supabase/server";
+
+export const metadata: Metadata = { robots: { index: false, follow: false } };
+
+export default async function AdminUsersPage({ params }: PageProps<"/[lang]/admin/users">) {
+  const { lang } = await params;
+  if (!hasLocale(lang)) notFound();
+  return (
+    <Suspense fallback={<div className="mx-auto h-96 max-w-4xl animate-pulse px-4 py-8" />}>
+      <Users lang={lang} />
+    </Suspense>
+  );
+}
+
+type Row = {
+  id: string;
+  email: string;
+  name: string | null;
+  avatar: string | null;
+  role: string;
+  created: string;
+  lastSignIn: string | null;
+  confirmed: boolean;
+  providers: string[];
+  step: string;
+  approved: number;
+  pending: number;
+  points: number;
+};
+
+// Ролята и входът с код се проверяват тук, на сървъра. Секретният ключ се ползва САМО след проверката.
+async function Users({ lang }: { lang: Locale }) {
+  const user = await requireUser(lang, `/${lang}/admin/users`);
+  const t = await getDictionary(lang);
+  if (user.profile.role !== "admin" || user.aal !== "aal2") {
+    return <p className="mx-auto max-w-3xl px-4 py-16 text-center text-muted">{t.admin.notAdmin}</p>;
+  }
+
+  const admin = createAdminClient();
+  const [auth, profiles, photos, points] = await Promise.all([
+    admin.auth.admin.listUsers({ perPage: 1000 }),
+    admin.from("profiles").select("id,display_name,avatar_url,role,onboarding_step"),
+    admin.from("photos").select("user_id,status"),
+    admin.from("user_points").select("user_id,total"),
+  ]);
+  const prof = new Map((profiles.data ?? []).map((p) => [p.id as string, p]));
+  const pts = new Map((points.data ?? []).map((p) => [p.user_id as string, Number(p.total)]));
+  const count = (uid: string, status: string) => (photos.data ?? []).filter((p) => p.user_id === uid && p.status === status).length;
+
+  const rows: Row[] = (auth.data?.users ?? [])
+    .map((u) => {
+      const p = prof.get(u.id);
+      return {
+        id: u.id,
+        email: u.email ?? "",
+        name: (p?.display_name as string | null) ?? null,
+        avatar: (p?.avatar_url as string | null) ?? null,
+        role: (p?.role as string) ?? "spotter",
+        created: u.created_at,
+        lastSignIn: u.last_sign_in_at ?? null,
+        confirmed: Boolean(u.email_confirmed_at),
+        providers: (u.app_metadata?.providers as string[] | undefined) ?? [],
+        step: (p?.onboarding_step as string) ?? "-",
+        approved: count(u.id, "approved"),
+        pending: count(u.id, "pending"),
+        points: pts.get(u.id) ?? 0,
+      };
+    })
+    .sort((a, b) => b.created.localeCompare(a.created));
+
+  const loc = lang === "bg" ? "bg-BG" : "en-GB";
+  const when = (s: string | null) => (s ? new Date(s).toLocaleString(loc, { dateStyle: "medium", timeStyle: "short", timeZone: "Europe/Sofia" }) : "—");
+  const u = t.adminUsers;
+  const stats = [
+    { label: u.total, value: rows.length },
+    { label: u.confirmed, value: rows.filter((r) => r.confirmed).length },
+    { label: u.finished, value: rows.filter((r) => r.step === "done").length },
+    { label: u.withPhotos, value: rows.filter((r) => r.approved > 0).length },
+  ];
+
+  return (
+    <div className="mx-auto max-w-4xl space-y-5 px-4 py-8">
+      <Link href={`/${lang}/admin`} className="text-sm font-semibold text-sea-600 hover:underline">
+        ← {t.admin.title}
+      </Link>
+      <h1 className="font-display text-3xl font-extrabold">👥 {u.title}</h1>
+
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {stats.map((s) => (
+          <div key={s.label} className="rounded-card border border-line bg-surface p-4 text-center shadow-card">
+            <p className="num text-3xl font-extrabold">{s.value}</p>
+            <p className="text-xs text-muted">{s.label}</p>
+          </div>
+        ))}
+      </div>
+
+      <ul className="space-y-3">
+        {rows.map((r) => (
+          <li key={r.id} className="rounded-card border border-line bg-surface p-4 shadow-card">
+            <div className="flex items-start gap-3">
+              <Avatar url={r.avatar} name={r.name ?? r.email} size="size-12 text-lg" />
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  {r.name ? (
+                    <Link href={`/${lang}/spotter/${r.id}`} className="font-semibold hover:underline">
+                      {r.name}
+                    </Link>
+                  ) : (
+                    <span className="font-semibold text-muted">{u.noName}</span>
+                  )}
+                  {r.role === "admin" && <span className="rounded-full bg-sea-500 px-2 py-0.5 text-xs font-bold text-white">{u.admin}</span>}
+                  {!r.confirmed && <span className="rounded-full bg-sand px-2 py-0.5 text-xs font-semibold">{u.unconfirmed}</span>}
+                  {r.step !== "done" && <span className="rounded-full bg-canvas px-2 py-0.5 text-xs text-muted">{u.onboarding}</span>}
+                </div>
+                <p className="truncate text-sm text-muted">{r.email}</p>
+                <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-xs sm:grid-cols-4">
+                  <div>
+                    <dt className="text-muted">{u.created}</dt>
+                    <dd>{when(r.created)}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-muted">{u.lastSignIn}</dt>
+                    <dd>{when(r.lastSignIn)}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-muted">{u.via}</dt>
+                    <dd>{r.providers.map((p) => (p === "google" ? "Google" : u.emailProvider)).join(", ") || "—"}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-muted">{u.activity}</dt>
+                    <dd>
+                      📸 {r.approved}
+                      {r.pending ? ` (+${r.pending})` : ""} · ⭐ {r.points}
+                    </dd>
+                  </div>
+                </dl>
+              </div>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}

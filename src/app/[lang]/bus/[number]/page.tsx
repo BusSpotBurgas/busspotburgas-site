@@ -6,6 +6,7 @@ import { BusSilhouette } from "@/components/BusSilhouette";
 import { GalleryTabs } from "@/components/GalleryTabs";
 import { PhotoCard } from "@/components/PhotoCard";
 import { Avatar } from "@/components/ProfileForm";
+import { MembersOnly } from "@/components/MembersOnly";
 import { DescriptionEditor, FollowButton, LeaveVehicle, RateForm, RemovePartner, RequestPartner } from "@/components/Social";
 import { getCurrentUser } from "@/lib/auth";
 import { getFleet } from "@/lib/fleet";
@@ -134,8 +135,12 @@ async function Bus({ params }: { params: PageProps<"/[lang]/bus/[number]">["para
         </div>
       </section>
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_1.4fr]">
-        <div className="space-y-6">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
+        <div className="min-w-0 space-y-6">
+          {/* Титуляри, описание и оценки – само за регистрирани */}
+          <Suspense>
+          <MembersOnly lang={lang} t={t} show="card" next={`/${lang}/bus/${v.fleet_number}`}>
+          <div className="space-y-6">
           <Card title={t.bus.holders}>
             {social.election && (
               <p className="mb-3 rounded-lg bg-sand p-2 text-xs">🗳 {t.social.vote} · {fmt(t.social.votesUntil, { date: date(social.election.ends_at) })}</p>
@@ -169,6 +174,9 @@ async function Bus({ params }: { params: PageProps<"/[lang]/bus/[number]">["para
               </Suspense>
             </div>
           </Card>
+          </div>
+          </MembersOnly>
+          </Suspense>
 
           <Card title={t.bus.data}>
             <dl>
@@ -210,7 +218,7 @@ async function Bus({ params }: { params: PageProps<"/[lang]/bus/[number]">["para
           </Card>
         </div>
 
-        <section>
+        <section className="min-w-0">
           <h2 className="mb-3 font-display text-lg font-bold">
             {t.bus.gallery} <span className="text-muted">· {photos.length}</span>
           </h2>
@@ -225,7 +233,7 @@ async function Bus({ params }: { params: PageProps<"/[lang]/bus/[number]">["para
                     label: t.kinds[k],
                     count: list.length,
                     content: list.length ? (
-                      <div className="grid gap-3 sm:grid-cols-2">
+                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                         {list.map((p) => (
                           <PhotoCard key={p.id} p={p} lang={lang} showNumber={false} former={t.photo.formerSpotter} />
                         ))}
@@ -318,7 +326,7 @@ async function ViewerRating({ vehicleId, fleet, lang, t }: { vehicleId: number; 
 function VideoList({ videos, t }: { videos: Video[]; t: Dictionary }) {
   if (!videos.length) return <p className="text-sm text-muted">{t.video.none}</p>;
   return (
-    <ul className="grid gap-3 sm:grid-cols-2">
+    <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
       {videos.map((v) => {
         const yt = v.provider === "youtube" ? youtubeId(v.url) : null;
         return (

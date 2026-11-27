@@ -44,7 +44,7 @@ export function AdminFleet({ vehicles, models, labels, searchLabel, scrapConfirm
               <span className="size-2.5 rounded-full" style={{ background: m.color }} />
               {m.name} <span className="font-normal text-muted">· {list.length}</span>
             </h2>
-            <ul className="grid gap-2 sm:grid-cols-2">
+            <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               {list.map((r) => (
                 <li key={r.fleet_number} className={`flex items-center justify-between gap-2 rounded-lg border border-line px-3 py-1.5 ${busy === r.fleet_number ? "animate-pulse" : ""}`}>
                   <span className="num font-bold">{r.fleet_number}</span>

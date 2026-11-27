@@ -17,14 +17,14 @@ export function Header({ lang, t }: { lang: Locale; t: Dictionary }) {
   ];
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-surface/90 backdrop-blur">
-      <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4">
+      <div className="mx-auto flex h-16 max-w-6xl items-center gap-2 px-3 sm:gap-3 sm:px-4">
         <Link href={`/${lang}`} aria-label={t.nav.home} className="shrink-0">
           <Logo />
         </Link>
         <Suspense fallback={<TopNavView lang={lang} items={items} soon={t.nav.soon} pathname="" />}>
           <TopNav lang={lang} items={items} soon={t.nav.soon} />
         </Suspense>
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto flex items-center gap-1 sm:gap-2">
           <form
             action={`/${lang}/search`}
             role="search"

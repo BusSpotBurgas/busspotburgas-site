@@ -45,7 +45,7 @@ export async function MonthlyBlock({ lang, t }: { lang: string; t: Dictionary })
         <h2 className="font-display text-xl font-bold">🗳 {t.game.potmVote}</h2>
         <p className="mt-1 text-sm text-muted">{voting ? t.game.potmVoteLead : t.game.potmSoon}</p>
         {voting && (
-          <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {m.candidates.map((c) => (
               <li key={c.photo_id} className="overflow-hidden rounded-xl border border-line">
                 <Link href={`/${lang}/photo/${c.photo_id}`} className="block aspect-video bg-canvas">
