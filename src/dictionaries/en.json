@@ -21,7 +21,8 @@
     "register": "Sign up",
     "settings": "Settings",
     "admin": "Admin",
-    "signOut": "Log out"
+    "signOut": "Log out",
+    "signs": "Signs"
   },
   "footer": {
     "rules": "Terms",
@@ -614,5 +615,31 @@
     "emailProvider": "email",
     "activity": "Photos · points",
     "open": "See all"
+  },
+  "signs": {
+    "title": "Signs",
+    "lead": "A simulator of the LED destination signs on Burgas buses and of the Mobitec ICU controller the driver uses to change them. Pick a destination – front, side and rear show the same as on the real bus.",
+    "front": "Front",
+    "side": "Side",
+    "rear": "Rear",
+    "mobitec": "Mobitec controller",
+    "custom": "My sign",
+    "bus": "Bus",
+    "color": "Colour",
+    "number": "Number",
+    "frontText": "Front text",
+    "sideText": "Side text",
+    "hint": "Type the destination number (Dest) and press ✓ · F1 or ↑↓ opens the list · F5 clears everything. Works with the keyboard on a computer too.",
+    "customHint": "Type anything and pick a colour – the signs change instantly.",
+    "reset": "Clear",
+    "colors": {
+      "amber": "Amber",
+      "white": "White",
+      "yellow": "Yellow",
+      "green": "Green",
+      "red": "Red",
+      "blue": "Blue",
+      "own": "Own colour"
+    }
   }
 }

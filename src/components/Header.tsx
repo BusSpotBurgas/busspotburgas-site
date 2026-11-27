@@ -14,6 +14,7 @@ export function Header({ lang, t }: { lang: Locale; t: Dictionary }) {
     { href: `/${lang}/history`, label: t.nav.history },
     { href: `/${lang}/lines`, label: t.nav.lines },
     { href: `/${lang}/rankings`, label: t.nav.rankings },
+    { href: `/${lang}/signs`, label: t.nav.signs },
   ];
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-surface/90 backdrop-blur">
