@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { SignSimulator } from "@/components/SignSimulator";
 import { getDictionary, hasLocale } from "@/lib/i18n";
-import { getSignDestinations } from "@/lib/lines";
+import { SIGN_CODES } from "@/lib/sign-codes";
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/signs">): Promise<Metadata> {
   const { lang } = await params;
@@ -14,9 +14,9 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/signs">): 
 export default async function SignsPage({ params }: PageProps<"/[lang]/signs">) {
   const { lang } = await params;
   if (!hasLocale(lang)) notFound();
-  const [t, lineDests] = await Promise.all([getDictionary(lang), getSignDestinations()]);
-  // Специални надписи без номер на линия (кодът им е условен, докато не знаем истинския от пулта)
-  const dests = [...lineDests, { code: 999, line: "", kind: "bus" as const, front: "ЗА ГАРАЖ", side: "ЗА ГАРАЖ" }];
+  const t = await getDictionary(lang);
+  // Истинските кодове от пултовете на Бургасбус
+  const dests = SIGN_CODES;
   return (
     <div className="mx-auto max-w-4xl px-4 py-8 sm:py-10">
       <h1 className="font-display text-3xl font-extrabold tracking-tight sm:text-4xl">{t.signs.title}</h1>

@@ -30,38 +30,6 @@ export async function getLines() {
   return { lines: (data ?? []) as TransitLine[], importedAt: m.get("imported_at") ?? null, source: m.get("source") ?? null };
 }
 
-/** Дестинация за пулта Mobitec: код (Dest), линия, текст отпред и отстрани. */
-export type SignDestination = { code: number; line: string; kind: LineKind; front: string; side: string };
-
-/** Кратко име за страничната табела: „Терминал Славейков“ → „Славейков“, „Банево, Околчица“ → „Банево“. */
-function shortStop(s: string) {
-  return s.replace(/^Терминал\s+/, "").replace(/^Автогара\s+/, "Автогара ").split(",")[0].trim();
-}
-
-/** Всички дестинации за симулатора на табелите – по една за всяка посока на всяка линия. */
-export async function getSignDestinations(): Promise<SignDestination[]> {
-  "use cache";
-  cacheLife("hours");
-  cacheTag("lines");
-  if (!hasSupabase) return [];
-  const db = createPublicClient();
-  const [{ data: lines }, { data: dirs }] = await Promise.all([
-    db.from("transit_lines").select("id,kind,name,sort_order").order("sort_order"),
-    db.from("transit_directions").select("line_id,direction,headsign,stops").order("direction"),
-  ]);
-  const out: SignDestination[] = [];
-  for (const l of (lines ?? []) as (TransitLine & { sort_order: number })[]) {
-    for (const d of ((dirs ?? []) as (Direction & { line_id: string })[]).filter((x) => x.line_id === l.id)) {
-      const first = d.stops[0] ?? "";
-      const last = d.stops.at(-1) ?? d.headsign ?? "";
-      const circular = first === last;
-      const front = circular && l.name ? l.name.replace(/ – /g, " - ") + " - " + shortStop(first) : `${first} - ${last}`;
-      out.push({ code: out.length + 1, line: l.id, kind: l.kind, front, side: shortStop(d.headsign ?? last) });
-    }
-  }
-  return out;
-}
-
 /** Една линия с посоките ѝ. id идва от адреса – проверява се. */
 export async function getLine(id: string) {
   "use cache";

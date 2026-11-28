@@ -182,7 +182,7 @@ function Controller({ dests, selected, onSelect, onClear, v }: { dests: Dest[]; 
               {selected && (
                 <div className="w-full truncate rounded-sm border-2 px-1 py-0.5 text-[15px] font-bold" style={{ borderColor: ink }}>
                   {selected.line && <span className="mr-1 text-[18px]">{selected.line}</span>}
-                  {selected.line ? selected.side : selected.front}
+                  {selected.front}
                 </div>
               )}
             </div>
@@ -232,7 +232,7 @@ function Controller({ dests, selected, onSelect, onClear, v }: { dests: Dest[]; 
 
   const fLabel = sol ? "text-base font-bold" : "text-sm font-bold italic text-[#e9a51b]";
   const digitKeys = keys.map(([n, s]) => (
-    <Key key={n} v={v} label={n} className={sol ? "h-11 w-14" : "h-10 w-14"} onClick={() => digit(n)}>
+    <Key key={n} v={v} label={n} className={sol ? "h-10 w-full" : "h-10 w-14"} onClick={() => digit(n)}>
       {sol ? (
         <span className="flex flex-col items-center leading-none">
           <span className="text-lg font-semibold">{n}</span>
@@ -247,7 +247,7 @@ function Controller({ dests, selected, onSelect, onClear, v }: { dests: Dest[]; 
     </Key>
   ));
   const zero = (
-    <Key v={v} label="0" className={sol ? "h-11 w-14" : "h-10 w-14"} onClick={() => digit("0")}>
+    <Key v={v} label="0" className={sol ? "h-10 w-full" : "h-10 w-14"} onClick={() => digit("0")}>
       <span className={sol ? "flex flex-col items-center leading-none" : ""}>
         <span className="text-lg font-bold">0</span>
         {sol && <span className="text-[9px]">␣</span>}
@@ -255,55 +255,64 @@ function Controller({ dests, selected, onSelect, onClear, v }: { dests: Dest[]; 
     </Key>
   );
   const no = (
-    <Key v={v} label="Отказ" className={sol ? "h-12 w-16" : "h-9 w-14"} onClick={cancel}>
+    <Key v={v} label="Отказ" className={sol ? "h-10 w-full" : "h-9 w-14"} onClick={cancel}>
       <span className="text-xl font-black text-[#e23b3b]">✗</span>
     </Key>
   );
   const yes = (
-    <Key v={v} label="Потвърди" className={sol ? "h-12 w-16" : "h-9 w-14"} onClick={ok}>
+    <Key v={v} label="Потвърди" className={sol ? "h-10 w-full" : "h-9 w-14"} onClick={ok}>
       <span className="text-xl font-black text-[#2fae4e]">✓</span>
     </Key>
   );
 
   if (sol) {
-    // Solaris: сива кутия, дисплей вляво, цифри и ✗ ✓ вдясно, долу ⌂ F1–F5 ← ↓ →
+    // Solaris (като истинския): вляво дисплей и под него ⌂ F1–F5;
+    // вдясно цифри 1–9, ред ↑ 0 ✗ и най-долу ← ↓ → ✓ – на един ред с F бутоните
+    const k = "h-10 w-full";
     return (
-      <div className="mx-auto w-full max-w-[680px] rounded-[22px] bg-gradient-to-b from-[#202124] to-[#0f1012] p-2.5 shadow-lift">
-        <div className="rounded-[16px] bg-gradient-to-b from-[#5e6166] to-[#45484c] p-3 ring-1 ring-black/40 sm:p-4">
-          <div className="flex flex-col gap-3 sm:flex-row">
-            <div className="min-w-0 flex-1 self-center">{lcd}</div>
-            <div className="grid shrink-0 grid-cols-[auto_auto] items-start gap-2 self-center">
-              <div className="grid grid-cols-3 gap-1.5">
-                {digitKeys}
-                <Key v={v} label="Нагоре" className="h-11 w-14" onClick={() => move(-1)}>
-                  <span className="text-lg font-black">↑</span>
+      <div className="mx-auto w-full max-w-[780px] rounded-[22px] bg-[#111214] p-2.5 shadow-lift">
+        <div className="relative rounded-[18px] bg-gradient-to-b from-[#64686d] to-[#474a4f] p-3 ring-1 ring-black/40 sm:p-4 sm:pl-8">
+          {/* Лампичката горе вляво и USB капачето отстрани */}
+          <span aria-hidden="true" className="absolute left-3 top-3 size-2.5 rounded-full bg-[#3b2a25] shadow-[inset_0_1px_2px_rgba(0,0,0,.7)]" />
+          <span aria-hidden="true" className="absolute -left-1.5 top-[42%] hidden h-16 w-4 rounded-md bg-[#1b1c1e] shadow-md sm:block" />
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
+            <div className="flex min-w-0 flex-col gap-2">
+              <div className="flex flex-1 flex-col justify-center">{lcd}</div>
+              <div className="grid grid-cols-6 gap-1.5">
+                <Key v={v} label="Начало" className={k} onClick={home}>
+                  <span className="text-lg">⌂</span>
                 </Key>
-                {zero}
-              </div>
-              <div className="mt-[6.2rem] grid gap-2">
-                {no}
-                {yes}
+                <Key v={v} className={`${k} ${fLabel}`} onClick={f1}>F1</Key>
+                <Key v={v} className={`${k} ${fLabel}`} onClick={() => {}}>F2</Key>
+                <Key v={v} className={`${k} ${fLabel}`} onClick={() => {}}>F3</Key>
+                <Key v={v} className={`${k} ${fLabel}`} onClick={() => {}}>F4</Key>
+                <Key v={v} className={`${k} ${fLabel}`} onClick={f5}>F5</Key>
               </div>
             </div>
-          </div>
-          <div className="mt-3 grid grid-cols-9 gap-1.5">
-            <Key v={v} label="Начало" className="h-10" onClick={home}>
-              <span className="text-lg">⌂</span>
-            </Key>
-            <Key v={v} className={`h-10 ${fLabel}`} onClick={f1}>F1</Key>
-            <Key v={v} className={`h-10 ${fLabel}`} onClick={() => {}}>F2</Key>
-            <Key v={v} className={`h-10 ${fLabel}`} onClick={() => {}}>F3</Key>
-            <Key v={v} className={`h-10 ${fLabel}`} onClick={() => {}}>F4</Key>
-            <Key v={v} className={`h-10 ${fLabel}`} onClick={f5}>F5</Key>
-            <Key v={v} label="Наляво" className="h-10" onClick={left}>
-              <span className="font-black">←</span>
-            </Key>
-            <Key v={v} label="Надолу" className="h-10" onClick={() => move(1)}>
-              <span className="font-black">↓</span>
-            </Key>
-            <Key v={v} label="Надясно" className="h-10" onClick={right}>
-              <span className="font-black">→</span>
-            </Key>
+            <div className="mx-auto grid grid-cols-[repeat(4,3.4rem)] grid-rows-[repeat(5,2.5rem)] gap-1.5 sm:mx-0">
+              <span />
+              {digitKeys.slice(0, 3)}
+              <span />
+              {digitKeys.slice(3, 6)}
+              <span />
+              {digitKeys.slice(6, 9)}
+              <span />
+              <Key v={v} label="Нагоре" className={k} onClick={() => move(-1)}>
+                <span className="text-lg font-black">↑</span>
+              </Key>
+              {zero}
+              {no}
+              <Key v={v} label="Наляво" className={k} onClick={left}>
+                <span className="text-lg font-black">←</span>
+              </Key>
+              <Key v={v} label="Надолу" className={k} onClick={() => move(1)}>
+                <span className="text-lg font-black">↓</span>
+              </Key>
+              <Key v={v} label="Надясно" className={k} onClick={right}>
+                <span className="text-lg font-black">→</span>
+              </Key>
+              {yes}
+            </div>
           </div>
         </div>
       </div>
@@ -350,7 +359,7 @@ export function SignSimulator({ dests, l }: { dests: Dest[]; l: L }) {
   const [bus, setBus] = useState<keyof typeof BUSES>("irizar");
   const [mode, setMode] = useState<"mobitec" | "custom">("mobitec");
   const [color, setColor] = useState(COLORS[0].hex);
-  const [sel, setSel] = useState<Dest | null>(dests.find((d) => d.line === "Б2") ?? dests[0] ?? null);
+  const [sel, setSel] = useState<Dest | null>(dests.find((d) => d.code === 6) ?? dests[0] ?? null);
   const [custom, setCustom] = useState({ num: "Б2", front: "Меден Рудник - Терминал Юг - Славейков", side: "Славейков" });
   const b = BUSES[bus];
 
