@@ -646,6 +646,24 @@
       "red": "Red",
       "blue": "Blue",
       "own": "Own colour"
+    },
+    "game": "Guess the line",
+    "share": {
+      "image": "Download picture",
+      "video": "Video for TikTok",
+      "making": "Making…",
+      "failed": "Failed – try again",
+      "noVideo": "Your browser cannot record video – try Chrome."
+    },
+    "guess": {
+      "title": "Guess the line",
+      "hint": "You see half of the front sign, without the number. Which line is it?",
+      "score": "Correct",
+      "streak": "In a row",
+      "best": "Best",
+      "right": "Correct! 🎉",
+      "wrong": "No – it is line {x}",
+      "next": "Next"
     }
   },
   "perms": {

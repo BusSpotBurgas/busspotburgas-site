@@ -2,6 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { composeSign, drawLed, type SignContent } from "@/lib/led";
+import { GuessLine } from "./GuessLine";
+import { SignShare } from "./SignShare";
 
 export type Dest = { code: number; line: string; kind: "bus" | "express" | "trolley"; front: string; side: string; holiday?: boolean };
 
@@ -9,6 +11,9 @@ type L = {
   front: string; side: string; rear: string; mobitec: string; custom: string; bus: string; color: string;
   number: string; frontText: string; sideText: string; hint: string; customHint: string; reset: string;
   colors: Record<"amber" | "white" | "yellow" | "green" | "red" | "blue" | "own", string>;
+  game: string;
+  share: { image: string; video: string; making: string; failed: string; noVideo: string };
+  guess: { title: string; hint: string; score: string; streak: string; best: string; right: string; wrong: string; next: string };
 };
 
 const COLORS: { id: keyof L["colors"]; hex: string }[] = [
@@ -368,7 +373,7 @@ function Controller({ dests, selected, onSelect, onClear, v }: { dests: Dest[]; 
 // ── Страницата ──────────────────────────────────────────────────────────
 export function SignSimulator({ dests, l }: { dests: Dest[]; l: L }) {
   const [bus, setBus] = useState<keyof typeof BUSES>("irizar");
-  const [mode, setMode] = useState<"mobitec" | "custom">("mobitec");
+  const [mode, setMode] = useState<"mobitec" | "custom" | "game">("mobitec");
   const [color, setColor] = useState(COLORS[0].hex);
   const [sel, setSel] = useState<Dest | null>(dests.find((d) => d.code === 6) ?? dests[0] ?? null);
   const [custom, setCustom] = useState({ num: "Б2", front: "Меден Рудник - Терминал Юг - Славейков", side: "Славейков" });
@@ -399,6 +404,7 @@ export function SignSimulator({ dests, l }: { dests: Dest[]; l: L }) {
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" className={tab(mode === "mobitec")} onClick={() => setMode("mobitec")}>{l.mobitec}</button>
         <button type="button" className={tab(mode === "custom")} onClick={() => setMode("custom")}>{l.custom}</button>
+        <button type="button" className={tab(mode === "game")} onClick={() => setMode("game")}>🎲 {l.game}</button>
         <span className="mx-1 hidden h-6 w-px bg-line sm:block" />
         <label className="flex items-center gap-2 text-sm">
           <span className="text-muted">{l.bus}</span>
@@ -410,6 +416,10 @@ export function SignSimulator({ dests, l }: { dests: Dest[]; l: L }) {
         </label>
       </div>
 
+      {mode === "game" ? (
+        <GuessLine dests={dests} color={color} t={l.guess} />
+      ) : (
+      <>
       {/* Трите табели */}
       <section className="space-y-4 rounded-card border border-line bg-surface p-4 shadow-card">
         <Sign cols={b.front} pages={signs.front} color={color} label={l.front} />
@@ -436,6 +446,7 @@ export function SignSimulator({ dests, l }: { dests: Dest[]; l: L }) {
             <span className="text-muted">{l.colors.own}</span>
           </label>
         </div>
+        <SignShare cols={b.front} content={signs.front[0] ?? {}} color={color} t={l.share} name={(mode === "custom" ? custom.num : sel?.line) || "busspot"} />
       </section>
 
       {mode === "mobitec" ? (
@@ -465,6 +476,8 @@ export function SignSimulator({ dests, l }: { dests: Dest[]; l: L }) {
             {l.reset}
           </button>
         </section>
+      )}
+      </>
       )}
     </div>
   );

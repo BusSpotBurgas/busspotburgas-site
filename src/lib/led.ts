@@ -106,7 +106,8 @@ export function composeSign(cols: number, rows: number, s: SignContent, offset: 
       scrolling = true;
       const gap = Math.max(12, Math.floor(area / 3));
       period = t.w + gap;
-      const o = Math.floor(offset) % period;
+      // offset < 0 = „кадър от началото“ (за снимка на табелата): текстът започва веднага след номера
+      const o = offset < 0 ? area : Math.floor(offset) % period;
       blit(data, cols, rows, t, start + area - o, y, start, cols);
       blit(data, cols, rows, t, start + area - o - period, y, start, cols);
       blit(data, cols, rows, t, start + area - o + period, y, start, cols);
