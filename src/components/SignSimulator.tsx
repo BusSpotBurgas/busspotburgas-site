@@ -386,9 +386,9 @@ export function SignSimulator({ dests, l }: { dests: Dest[]; l: L }) {
     // Специални надписи (напр. „ЗА ГАРАЖ“) нямат номер – само текст отпред и отстрани
     const num = sel.line || undefined;
     // Отстрани е същото като отпред (главната табела)
-    const main: SignContent = { num, text: sel.front };
-    // „С Честит празник“: първо поздравът, после табелата – и така се редуват
-    const front = sel.holiday ? [{ text: "Честит празник!" }, main] : [main];
+    // „С Честит празник“: поздравът е в началото и се плъзга заедно с маршрута
+    const main: SignContent = { num, text: sel.holiday ? `Честит празник!   ${sel.front}` : sel.front };
+    const front = [main];
     return { front, side: front, rear: [num ? { num } : {}] };
   }, [mode, sel, custom]);
 
