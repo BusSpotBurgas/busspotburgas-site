@@ -61,21 +61,27 @@ function Sign({ cols, content, color, label, small }: { cols: number; content: S
   );
 }
 
-// ── Пултът Mobitec ICU ──────────────────────────────────────────────────
-function Key({ onClick, children, className = "", label }: { onClick: () => void; children: React.ReactNode; className?: string; label?: string }) {
+// ── Пултът на шофьора (два вида: Irizar – тъмен, Solaris – сив с овални бутони) ──
+type Variant = "irizar" | "solaris";
+
+function Key({ onClick, children, className = "", label, v }: { onClick: () => void; children: React.ReactNode; className?: string; label?: string; v: Variant }) {
+  const look =
+    v === "solaris"
+      ? "rounded-[50%] bg-gradient-to-b from-[#f1eee6] to-[#c8c2b4] text-[#3b3b3b] shadow-[inset_0_1px_0_rgba(255,255,255,.8),0_3px_0_rgba(0,0,0,.45)]"
+      : "rounded-[10px] bg-gradient-to-b from-[#2b2d33] to-[#16171a] text-white shadow-[inset_0_1px_0_rgba(255,255,255,.12),0_2px_0_rgba(0,0,0,.6)]";
   return (
     <button
       type="button"
       onClick={onClick}
       aria-label={label}
-      className={`grid select-none place-items-center rounded-[10px] bg-gradient-to-b from-[#2b2d33] to-[#16171a] text-white shadow-[inset_0_1px_0_rgba(255,255,255,.12),0_2px_0_rgba(0,0,0,.6)] transition active:translate-y-px active:brightness-125 ${className}`}
+      className={`grid select-none place-items-center transition active:translate-y-px active:brightness-110 ${look} ${className}`}
     >
       {children}
     </button>
   );
 }
 
-function Controller({ dests, selected, onSelect, onClear }: { dests: Dest[]; selected: Dest | null; onSelect: (d: Dest) => void; onClear: () => void }) {
+function Controller({ dests, selected, onSelect, onClear, v }: { dests: Dest[]; selected: Dest | null; onSelect: (d: Dest) => void; onClear: () => void; v: Variant }) {
   const [screen, setScreen] = useState<"home" | "list">("home");
   const [input, setInput] = useState("");
   const [idx, setIdx] = useState(0);
@@ -94,7 +100,7 @@ function Controller({ dests, selected, onSelect, onClear }: { dests: Dest[]; sel
       if (i >= 0) setIdx(i);
       return;
     }
-    setInput((v) => (v + d).slice(0, 3));
+    setInput((x) => (x + d).slice(0, 3));
   };
   const ok = () => {
     if (screen === "list") {
@@ -123,6 +129,16 @@ function Controller({ dests, selected, onSelect, onClear }: { dests: Dest[]; sel
     }
     setIdx((i) => Math.min(list.length - 1, Math.max(0, i + step)));
   };
+  const home = () => {
+    setScreen("home");
+    setInput("");
+    setErr(false);
+  };
+  const f1 = () => (screen === "home" ? move(0) : setByLine((x) => !x));
+  const f5 = () => screen === "home" && onClear();
+  // ← и →: в списъка прелистват по 3, на началния екран ← трие последната цифра
+  const left = () => (screen === "list" ? move(-3) : setInput((x) => x.slice(0, -1)));
+  const right = () => (screen === "list" ? move(3) : undefined);
 
   // Клавиатура на компютъра: цифри, Enter, Esc, стрелки
   useEffect(() => {
@@ -134,6 +150,8 @@ function Controller({ dests, selected, onSelect, onClear }: { dests: Dest[]; sel
       else if (e.key === "Escape" || e.key === "Backspace") cancel();
       else if (e.key === "ArrowDown") move(1);
       else if (e.key === "ArrowUp") move(-1);
+      else if (e.key === "ArrowLeft") left();
+      else if (e.key === "ArrowRight") right();
       else return;
       e.preventDefault();
     };
@@ -144,103 +162,182 @@ function Controller({ dests, selected, onSelect, onClear }: { dests: Dest[]; sel
   const keys: [string, string][] = [
     ["1", ""], ["2", "ABC"], ["3", "DEF"], ["4", "GHI"], ["5", "JKL"], ["6", "MNO"], ["7", "PQRS"], ["8", "TUV"], ["9", "WXYZ"],
   ];
+  const sol = v === "solaris";
+  const ink = sol ? "#0d2450" : "#29307f";
+  const hl = sol ? "bg-[#0d2450] text-[#8fdcff]" : "bg-[#29307f] text-[#dceaf8]";
 
-  return (
-    <div className="mx-auto w-full max-w-[640px] rounded-[26px] bg-gradient-to-b from-[#26282e] to-[#101114] p-3 shadow-lift ring-1 ring-black/50 sm:p-4">
-      <div className="flex flex-col gap-3 sm:flex-row">
-        {/* Дисплей + F бутони */}
-        <div className="min-w-0 flex-1">
-          <div className="rounded-lg border-4 border-[#0c0d10] bg-gradient-to-b from-[#dceaf8] to-[#bcd5ee] p-2 font-mono text-[12px] leading-tight text-[#29307f] shadow-[inset_0_0_12px_rgba(0,0,0,.25)] sm:text-[13px]">
-            <div className="flex h-[104px] flex-col">
-              {screen === "home" ? (
-                <div className="flex flex-1 gap-2">
-                  <div className="flex min-w-0 flex-1 items-center">
-                    {selected && (
-                      <div className="w-full truncate rounded-sm border-2 border-[#29307f] px-1 py-0.5 text-[15px] font-bold">
-                        <span className="mr-1 text-[18px]">{selected.line}</span>
-                        {selected.side}
-                      </div>
-                    )}
-                  </div>
-                  <div className="w-[86px] shrink-0 self-center">
-                    <p>Line : {selected?.line ?? ""}</p>
-                    <p className={err ? "animate-pulse font-bold text-red-700" : ""}>
-                      Dest : {input ? input + (err ? "?" : "_") : selected?.code ?? ""}
-                    </p>
-                    <p>Extr :</p>
-                  </div>
-                </div>
-              ) : (
-                <div className="flex flex-1 flex-col">
-                  <div className="grid grid-cols-[34px_44px_1fr] opacity-80">
-                    <span>Dest</span>
-                    <span>Line</span>
-                    <span>Destination</span>
-                  </div>
-                  <ul className="mt-0.5 flex-1 border border-[#29307f]/60">
-                    {list.slice(top, top + 3).map((d, i) => (
-                      <li key={d.code}>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setIdx(top + i);
-                            onSelect(d);
-                            setScreen("home");
-                          }}
-                          className={`grid w-full grid-cols-[34px_44px_1fr] px-0.5 text-left ${top + i === idx ? "bg-[#29307f] text-[#dceaf8]" : ""}`}
-                        >
-                          <span>{d.code}</span>
-                          <span>{d.line}</span>
-                          <span className="truncate">{d.front}</span>
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
+  // ── Дисплеят (общ за двата пулта, само цветовете се различават) ──
+  const lcd = (
+    <div
+      className={`relative rounded-lg border-4 p-2 font-mono text-[12px] leading-tight shadow-[inset_0_0_12px_rgba(0,0,0,.25)] sm:text-[13px] ${
+        sol ? "border-[#2c2e31] bg-gradient-to-b from-[#7fd6ff] to-[#3fb0f2]" : "border-[#0c0d10] bg-gradient-to-b from-[#dceaf8] to-[#bcd5ee]"
+      }`}
+      style={{ color: ink }}
+    >
+      {sol && <span className="absolute right-1.5 top-0.5 text-[9px] font-bold opacity-70">GPS</span>}
+      <div className="flex h-[104px] flex-col">
+        {screen === "home" ? (
+          <div className="flex flex-1 gap-2">
+            <div className="flex min-w-0 flex-1 items-center">
+              {selected && (
+                <div className="w-full truncate rounded-sm border-2 px-1 py-0.5 text-[15px] font-bold" style={{ borderColor: ink }}>
+                  {selected.line && <span className="mr-1 text-[18px]">{selected.line}</span>}
+                  {selected.line ? selected.side : selected.front}
                 </div>
               )}
-              <div className="mt-1 flex justify-between">
-                <span className="rounded-sm bg-[#3d5fae] px-3 font-bold text-white">{screen === "home" ? "Dest" : "Sort"}</span>
-                {screen === "home" && selected && <span className="rounded-sm bg-[#7a4fb0] px-2 font-bold text-white">Clear all</span>}
+            </div>
+            <div className="w-[86px] shrink-0 self-center">
+              <p>Line : {selected?.line ?? ""}</p>
+              <p className={err ? "animate-pulse font-bold text-red-700" : ""}>Dest : {input ? input + (err ? "?" : "_") : selected?.code ?? ""}</p>
+              <p>Extr :</p>
+            </div>
+          </div>
+        ) : (
+          <div className="flex flex-1 flex-col">
+            <div className="grid grid-cols-[34px_44px_1fr] opacity-80">
+              <span>Dest</span>
+              <span>Line</span>
+              <span>Destination</span>
+            </div>
+            <ul className="mt-0.5 flex-1 border" style={{ borderColor: `${ink}99` }}>
+              {list.slice(top, top + 3).map((d, i) => (
+                <li key={d.code}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIdx(top + i);
+                      onSelect(d);
+                      setScreen("home");
+                    }}
+                    className={`grid w-full grid-cols-[34px_44px_1fr] px-0.5 text-left ${top + i === idx ? hl : ""}`}
+                  >
+                    <span>{d.code}</span>
+                    <span>{d.line}</span>
+                    <span className="truncate">{d.front}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+        <div className="mt-1 flex justify-between">
+          <span className={`rounded-sm px-3 font-bold ${sol ? "bg-[#1c4f9c] text-[#bfe9ff]" : "bg-[#3d5fae] text-white"}`}>{screen === "home" ? "Dest" : "Sort"}</span>
+          {screen === "home" && selected && (
+            <span className={`rounded-sm px-2 font-bold ${sol ? "bg-[#1c4f9c] text-[#bfe9ff]" : "bg-[#7a4fb0] text-white"}`}>Clear all</span>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+
+  const fLabel = sol ? "text-base font-bold" : "text-sm font-bold italic text-[#e9a51b]";
+  const digitKeys = keys.map(([n, s]) => (
+    <Key key={n} v={v} label={n} className={sol ? "h-11 w-14" : "h-10 w-14"} onClick={() => digit(n)}>
+      {sol ? (
+        <span className="flex flex-col items-center leading-none">
+          <span className="text-lg font-semibold">{n}</span>
+          <span className="text-[8px] font-semibold">{s}</span>
+        </span>
+      ) : (
+        <span className="text-lg font-bold leading-none">
+          {n}
+          <span className="ml-0.5 align-top text-[8px] font-semibold text-[#e9a51b]">{s}</span>
+        </span>
+      )}
+    </Key>
+  ));
+  const zero = (
+    <Key v={v} label="0" className={sol ? "h-11 w-14" : "h-10 w-14"} onClick={() => digit("0")}>
+      <span className={sol ? "flex flex-col items-center leading-none" : ""}>
+        <span className="text-lg font-bold">0</span>
+        {sol && <span className="text-[9px]">␣</span>}
+      </span>
+    </Key>
+  );
+  const no = (
+    <Key v={v} label="Отказ" className={sol ? "h-12 w-16" : "h-9 w-14"} onClick={cancel}>
+      <span className="text-xl font-black text-[#e23b3b]">✗</span>
+    </Key>
+  );
+  const yes = (
+    <Key v={v} label="Потвърди" className={sol ? "h-12 w-16" : "h-9 w-14"} onClick={ok}>
+      <span className="text-xl font-black text-[#2fae4e]">✓</span>
+    </Key>
+  );
+
+  if (sol) {
+    // Solaris: сива кутия, дисплей вляво, цифри и ✗ ✓ вдясно, долу ⌂ F1–F5 ← ↓ →
+    return (
+      <div className="mx-auto w-full max-w-[680px] rounded-[22px] bg-gradient-to-b from-[#202124] to-[#0f1012] p-2.5 shadow-lift">
+        <div className="rounded-[16px] bg-gradient-to-b from-[#5e6166] to-[#45484c] p-3 ring-1 ring-black/40 sm:p-4">
+          <div className="flex flex-col gap-3 sm:flex-row">
+            <div className="min-w-0 flex-1 self-center">{lcd}</div>
+            <div className="grid shrink-0 grid-cols-[auto_auto] items-start gap-2 self-center">
+              <div className="grid grid-cols-3 gap-1.5">
+                {digitKeys}
+                <Key v={v} label="Нагоре" className="h-11 w-14" onClick={() => move(-1)}>
+                  <span className="text-lg font-black">↑</span>
+                </Key>
+                {zero}
+              </div>
+              <div className="mt-[6.2rem] grid gap-2">
+                {no}
+                {yes}
               </div>
             </div>
           </div>
-          <div className="mt-2.5 grid grid-cols-6 gap-1.5">
-            <Key label="Начало" className="h-9" onClick={() => { setScreen("home"); setInput(""); setErr(false); }}>
-              <span className="text-[#e9a51b]">⌂</span>
+          <div className="mt-3 grid grid-cols-9 gap-1.5">
+            <Key v={v} label="Начало" className="h-10" onClick={home}>
+              <span className="text-lg">⌂</span>
             </Key>
-            <Key className="h-9 text-sm font-bold italic text-[#e9a51b]" onClick={() => (screen === "home" ? move(0) : setByLine((v) => !v))}>F1</Key>
-            <Key className="h-9 text-sm font-bold italic text-[#e9a51b]" onClick={() => {}}>F2</Key>
-            <Key className="h-9 text-sm font-bold italic text-[#e9a51b]" onClick={() => {}}>F3</Key>
-            <Key className="h-9 text-sm font-bold italic text-[#e9a51b]" onClick={() => {}}>F4</Key>
-            <Key className="h-9 text-sm font-bold italic text-[#e9a51b]" onClick={() => screen === "home" && onClear()}>F5</Key>
+            <Key v={v} className={`h-10 ${fLabel}`} onClick={f1}>F1</Key>
+            <Key v={v} className={`h-10 ${fLabel}`} onClick={() => {}}>F2</Key>
+            <Key v={v} className={`h-10 ${fLabel}`} onClick={() => {}}>F3</Key>
+            <Key v={v} className={`h-10 ${fLabel}`} onClick={() => {}}>F4</Key>
+            <Key v={v} className={`h-10 ${fLabel}`} onClick={f5}>F5</Key>
+            <Key v={v} label="Наляво" className="h-10" onClick={left}>
+              <span className="font-black">←</span>
+            </Key>
+            <Key v={v} label="Надолу" className="h-10" onClick={() => move(1)}>
+              <span className="font-black">↓</span>
+            </Key>
+            <Key v={v} label="Надясно" className="h-10" onClick={right}>
+              <span className="font-black">→</span>
+            </Key>
           </div>
         </div>
+      </div>
+    );
+  }
 
-        {/* Цифри, стрелки, ✓ ✗ */}
+  // Irizar: тъмен пулт
+  return (
+    <div className="mx-auto w-full max-w-[640px] rounded-[26px] bg-gradient-to-b from-[#26282e] to-[#101114] p-3 shadow-lift ring-1 ring-black/50 sm:p-4">
+      <div className="flex flex-col gap-3 sm:flex-row">
+        <div className="min-w-0 flex-1">
+          {lcd}
+          <div className="mt-2.5 grid grid-cols-6 gap-1.5">
+            <Key v={v} label="Начало" className="h-9" onClick={home}>
+              <span className="text-[#e9a51b]">⌂</span>
+            </Key>
+            <Key v={v} className={`h-9 ${fLabel}`} onClick={f1}>F1</Key>
+            <Key v={v} className={`h-9 ${fLabel}`} onClick={() => {}}>F2</Key>
+            <Key v={v} className={`h-9 ${fLabel}`} onClick={() => {}}>F3</Key>
+            <Key v={v} className={`h-9 ${fLabel}`} onClick={() => {}}>F4</Key>
+            <Key v={v} className={`h-9 ${fLabel}`} onClick={f5}>F5</Key>
+          </div>
+        </div>
         <div className="grid shrink-0 grid-cols-[auto_auto] items-end gap-3 self-center">
           <div className="grid grid-cols-3 gap-1.5">
-            {keys.map(([n, s]) => (
-              <Key key={n} label={n} className="h-10 w-14" onClick={() => digit(n)}>
-                <span className="text-lg font-bold leading-none">
-                  {n}
-                  <span className="ml-0.5 align-top text-[8px] font-semibold text-[#e9a51b]">{s}</span>
-                </span>
-              </Key>
-            ))}
+            {digitKeys}
             <span />
-            <Key label="0" className="h-10 w-14" onClick={() => digit("0")}>
-              <span className="text-lg font-bold">0</span>
-            </Key>
+            {zero}
           </div>
           <div className="grid gap-1.5">
-            <Key label="Отказ" className="h-9 w-14" onClick={cancel}>
-              <span className="text-xl font-black text-[#e23b3b]">✗</span>
-            </Key>
-            <Key label="Нагоре" className="h-9 w-14" onClick={() => move(-1)}>↑</Key>
-            <Key label="Надолу" className="h-9 w-14" onClick={() => move(1)}>↓</Key>
-            <Key label="Потвърди" className="h-9 w-14" onClick={ok}>
-              <span className="text-xl font-black text-[#3ccf62]">✓</span>
-            </Key>
+            {no}
+            <Key v={v} label="Нагоре" className="h-9 w-14" onClick={() => move(-1)}>↑</Key>
+            <Key v={v} label="Надолу" className="h-9 w-14" onClick={() => move(1)}>↓</Key>
+            {yes}
           </div>
         </div>
       </div>
@@ -266,7 +363,9 @@ export function SignSimulator({ dests, l }: { dests: Dest[]; l: L }) {
       };
     }
     if (!sel) return { front: {}, side: {}, rear: {} };
-    return { front: { num: sel.line, text: sel.front }, side: { num: sel.line, text: sel.side }, rear: { num: sel.line } };
+    // Специални надписи (напр. „ЗА ГАРАЖ“) нямат номер – само текст отпред и отстрани
+    const num = sel.line || undefined;
+    return { front: { num, text: sel.front }, side: { num, text: sel.side }, rear: num ? { num } : {} };
   }, [mode, sel, custom]);
 
   const tab = (on: boolean) => `rounded-full px-4 py-2 text-sm font-semibold transition ${on ? "bg-sea-600 text-white" : "bg-surface text-ink ring-1 ring-line hover:ring-sea-300"}`;
@@ -317,7 +416,7 @@ export function SignSimulator({ dests, l }: { dests: Dest[]; l: L }) {
 
       {mode === "mobitec" ? (
         <section className="space-y-3">
-          <Controller dests={dests} selected={sel} onSelect={setSel} onClear={() => setSel(null)} />
+          <Controller v={bus} dests={dests} selected={sel} onSelect={setSel} onClear={() => setSel(null)} />
           <p className="text-center text-sm text-muted">{l.hint}</p>
         </section>
       ) : (

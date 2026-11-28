@@ -14,7 +14,9 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/signs">): 
 export default async function SignsPage({ params }: PageProps<"/[lang]/signs">) {
   const { lang } = await params;
   if (!hasLocale(lang)) notFound();
-  const [t, dests] = await Promise.all([getDictionary(lang), getSignDestinations()]);
+  const [t, lineDests] = await Promise.all([getDictionary(lang), getSignDestinations()]);
+  // Специални надписи без номер на линия (кодът им е условен, докато не знаем истинския от пулта)
+  const dests = [...lineDests, { code: 999, line: "", kind: "bus" as const, front: "ЗА ГАРАЖ", side: "ЗА ГАРАЖ" }];
   return (
     <div className="mx-auto max-w-4xl px-4 py-8 sm:py-10">
       <h1 className="font-display text-3xl font-extrabold tracking-tight sm:text-4xl">{t.signs.title}</h1>

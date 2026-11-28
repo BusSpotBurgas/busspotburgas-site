@@ -29,7 +29,7 @@ export function Header({ lang, t }: { lang: Locale; t: Dictionary }) {
           <form
             action={`/${lang}/search`}
             role="search"
-            className="hidden items-center gap-2 rounded-full border border-line bg-canvas px-3 py-2 text-sm text-muted focus-within:border-sea-500 md:flex"
+            className="hidden items-center gap-2 rounded-full border border-line bg-canvas px-3 py-2 text-sm text-muted focus-within:border-sea-500 xl:flex"
           >
             <IconSearch className="size-4" />
             <input
@@ -41,7 +41,7 @@ export function Header({ lang, t }: { lang: Locale; t: Dictionary }) {
               className="w-44 bg-transparent outline-none placeholder:text-muted/70 xl:w-56"
             />
           </form>
-          <Link href={`/${lang}/search`} aria-label={t.search.title} className="grid size-9 place-items-center text-muted md:hidden">
+          <Link href={`/${lang}/search`} aria-label={t.search.title} className="grid size-9 place-items-center text-muted xl:hidden">
             <IconSearch className="size-5" />
           </Link>
           <Suspense fallback={<span className="grid size-9 place-items-center text-muted"><IconBell className="size-5" /></span>}>
