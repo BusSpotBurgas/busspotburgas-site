@@ -205,9 +205,14 @@ export default async function HelpPage({ params }: PageProps<"/[lang]/help">) {
             <h2 className="font-display text-xl font-bold">
               {s.icon} {s.title}
             </h2>
-            <ol className="mt-3 list-decimal space-y-1.5 pl-5 text-[15px]">
+            <ol className="mt-4 space-y-2.5 text-[15px] leading-relaxed">
               {s.steps.map((x, j) => (
-                <li key={j}>{x}</li>
+                <li key={j} className="flex gap-3">
+                  <span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-sea-100 text-xs font-bold text-sea-600" aria-hidden="true">
+                    {j + 1}
+                  </span>
+                  <span className="min-w-0">{x}</span>
+                </li>
               ))}
             </ol>
             {s.link && (
