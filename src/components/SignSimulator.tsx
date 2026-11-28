@@ -22,8 +22,8 @@ const COLORS: { id: keyof L["colors"]; hex: string }[] = [
 
 // Размери на табелите в точки (редове × колони), по снимките
 const BUSES = {
-  solaris: { name: "Solaris Urbino", device: "Mobitec ICU 600", front: 144, side: 112, rear: 40 },
-  irizar: { name: "Irizar ie bus", device: "Mobitec ICU 620", front: 160, side: 112, rear: 40 },
+  solaris: { name: "Solaris Urbino", front: 144, side: 112, rear: 40 },
+  irizar: { name: "Irizar ie bus", front: 160, side: 112, rear: 40 },
 } as const;
 const ROWS = 16;
 const SPEED = 22; // точки в секунда при плъзгане
@@ -75,7 +75,7 @@ function Key({ onClick, children, className = "", label }: { onClick: () => void
   );
 }
 
-function Controller({ dests, device, selected, onSelect, onClear }: { dests: Dest[]; device: string; selected: Dest | null; onSelect: (d: Dest) => void; onClear: () => void }) {
+function Controller({ dests, selected, onSelect, onClear }: { dests: Dest[]; selected: Dest | null; onSelect: (d: Dest) => void; onClear: () => void }) {
   const [screen, setScreen] = useState<"home" | "list">("home");
   const [input, setInput] = useState("");
   const [idx, setIdx] = useState(0);
@@ -147,7 +147,6 @@ function Controller({ dests, device, selected, onSelect, onClear }: { dests: Des
 
   return (
     <div className="mx-auto w-full max-w-[640px] rounded-[26px] bg-gradient-to-b from-[#26282e] to-[#101114] p-3 shadow-lift ring-1 ring-black/50 sm:p-4">
-      <p className="mb-2 px-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-white/40">{device}</p>
       <div className="flex flex-col gap-3 sm:flex-row">
         {/* Дисплей + F бутони */}
         <div className="min-w-0 flex-1">
@@ -282,7 +281,7 @@ export function SignSimulator({ dests, l }: { dests: Dest[]; l: L }) {
           <span className="text-muted">{l.bus}</span>
           <select value={bus} onChange={(e) => setBus(e.target.value as keyof typeof BUSES)} className="rounded-lg border border-line bg-surface px-2 py-1.5">
             {Object.entries(BUSES).map(([k, v]) => (
-              <option key={k} value={k}>{v.name} · {v.device}</option>
+              <option key={k} value={k}>{v.name}</option>
             ))}
           </select>
         </label>
@@ -318,7 +317,7 @@ export function SignSimulator({ dests, l }: { dests: Dest[]; l: L }) {
 
       {mode === "mobitec" ? (
         <section className="space-y-3">
-          <Controller dests={dests} device={b.device} selected={sel} onSelect={setSel} onClear={() => setSel(null)} />
+          <Controller dests={dests} selected={sel} onSelect={setSel} onClear={() => setSel(null)} />
           <p className="text-center text-sm text-muted">{l.hint}</p>
         </section>
       ) : (

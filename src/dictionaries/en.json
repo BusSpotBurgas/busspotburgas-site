@@ -618,11 +618,11 @@
   },
   "signs": {
     "title": "Signs",
-    "lead": "A simulator of the LED destination signs on Burgas buses and of the Mobitec ICU controller the driver uses to change them. Pick a destination – front, side and rear show the same as on the real bus.",
+    "lead": "A simulator of the LED destination signs on Burgas buses and of the console the driver uses to change them. Pick a destination – front, side and rear show the same as on the real bus.",
     "front": "Front",
     "side": "Side",
     "rear": "Rear",
-    "mobitec": "Mobitec controller",
+    "mobitec": "Driver's console",
     "custom": "My sign",
     "bus": "Bus",
     "color": "Colour",

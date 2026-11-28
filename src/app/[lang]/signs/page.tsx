@@ -10,7 +10,7 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/signs">): 
   return { title: (await getDictionary(lang)).signs.title };
 }
 
-/** Симулатор на табелите и на пулта Mobitec ICU. */
+/** Симулатор на табелите и на пулта на шофьора. */
 export default async function SignsPage({ params }: PageProps<"/[lang]/signs">) {
   const { lang } = await params;
   if (!hasLocale(lang)) notFound();
