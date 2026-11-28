@@ -102,6 +102,8 @@ export function Footer({ t, lang }: { t: Dictionary; lang: Locale }) {
       <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-8 text-sm text-muted sm:flex-row sm:items-center sm:justify-between">
         <p>{t.footer.tagline}</p>
         <nav className="flex flex-wrap gap-x-5 gap-y-2">
+          <Link href={`/${lang}/help`} className="hover:text-ink">❓ {t.footer.help}</Link>
+          <Link href={`/${lang}/ideas`} className="hover:text-ink">💡 {t.footer.ideas}</Link>
           <Link href={`/${lang}/rules`} className="hover:text-ink">{t.footer.rules}</Link>
           <Link href={`/${lang}/privacy`} className="hover:text-ink">{t.footer.privacy}</Link>
           <a href="https://www.tiktok.com/@busspotburgas_site" target="_blank" rel="noopener noreferrer" className="hover:text-ink">

@@ -27,6 +27,8 @@ async function News({ lang }: { lang: Locale }) {
   }
   // Предишните новини – админът също ги получава, затова ги виждаме от неговите известия
   const db = await createSessionClient();
+  const { data: people } = await db.from("profiles").select("id,display_name").order("display_name").limit(2000);
+  const users = (people ?? []).filter((p) => p.id !== user.id).map((p) => ({ id: p.id as string, name: (p.display_name as string | null) ?? "spotter" }));
   const { data: past } = await db
     .from("notifications")
     .select("id,data,created_at")
@@ -42,7 +44,10 @@ async function News({ lang }: { lang: Locale }) {
       </Link>
       <h1 className="font-display text-3xl font-extrabold">📢 {n.title}</h1>
       <p className="text-muted">{n.lead}</p>
-      <AdminNews t={{ placeholder: n.placeholder, send: n.send, confirm: n.confirm, sent: n.sent, error: t.errors.generic, preview: n.preview }} />
+      <AdminNews
+        users={users}
+        t={{ placeholder: n.placeholder, send: n.send, confirm: n.confirm, confirmOne: n.confirmOne, sent: n.sent, sentOne: n.sentOne, error: t.errors.generic, preview: n.preview, to: n.to, everyone: n.everyone, filter: n.filter }}
+      />
       {past && past.length > 0 && (
         <section className="space-y-2">
           <h2 className="font-display text-lg font-bold">{n.past}</h2>

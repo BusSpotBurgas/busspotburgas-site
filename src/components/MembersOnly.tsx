@@ -19,6 +19,8 @@ export async function MembersOnly({
   next,
   show = "page",
   perm,
+  cardTitle,
+  cardLead,
   children,
 }: {
   lang: string;
@@ -27,6 +29,9 @@ export async function MembersOnly({
   show?: "page" | "card" | "none";
   /** нужно разрешение от ролята (админът има всичко) */
   perm?: Perm;
+  /** свой текст за картата (иначе – текстът за колата) */
+  cardTitle?: string;
+  cardLead?: string;
   children: ReactNode;
 }) {
   const user = await getCurrentUser();
@@ -58,8 +63,8 @@ export async function MembersOnly({
   if (show === "card") {
     return (
       <div className="rounded-card border border-dashed border-sea-500/40 bg-sea-50/50 p-5 text-center">
-        <p className="font-semibold">🔒 {t.members.cardTitle}</p>
-        <p className="mt-1 text-sm text-muted">{t.members.cardLead}</p>
+        <p className="font-semibold">🔒 {cardTitle ?? t.members.cardTitle}</p>
+        <p className="mt-1 text-sm text-muted">{cardLead ?? t.members.cardLead}</p>
         {buttons}
       </div>
     );

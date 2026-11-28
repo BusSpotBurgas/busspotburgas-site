@@ -15,6 +15,8 @@ export type NotifData = {
   count?: number;
   /** текстът на новина от админа */
   text?: string;
+  /** статус на идея */
+  status?: string;
 };
 
 type L = "bg" | "en";
@@ -49,6 +51,13 @@ const T: Record<string, (d: NotifData, l: L) => string> = {
   vehicle_scrapped: (d, l) =>
     l === "bg" ? `${d.fleet} е бракувана – избери си друга кола за титуляр` : `${d.fleet} was scrapped – pick another vehicle`,
   news: (d) => `📢 ${d.text ?? ""}`,
+  message: (d, l) => (l === "bg" ? `✉️ От админа: ${d.text ?? ""}` : `✉️ From the admin: ${d.text ?? ""}`),
+  idea_new: (d, l) => (l === "bg" ? `💡 Нова идея от ${d.author}: ${d.text ?? ""}` : `💡 New idea from ${d.author}: ${d.text ?? ""}`),
+  idea_status: (d, l) => {
+    const bg: Record<string, string> = { new: "е отново нова", planned: "е в плана ✅", done: "е направена 🎉", rejected: "няма да се прави" };
+    const en: Record<string, string> = { new: "is new again", planned: "is planned ✅", done: "is done 🎉", rejected: "will not be done" };
+    return l === "bg" ? `💡 Идеята ти „${d.text}“ ${bg[d.status ?? ""] ?? ""}` : `💡 Your idea "${d.text}" ${en[d.status ?? ""] ?? ""}`;
+  },
   admin_pending: (d, l) => (l === "bg" ? `Ново за одобрение (${d.count ?? 1})` : `New items to approve (${d.count ?? 1})`),
 };
 
@@ -58,6 +67,8 @@ export function notifText(type: string, data: NotifData, lang: L): string {
 
 export function notifHref(type: string, data: NotifData, lang: L): string {
   if (type === "admin_pending") return `/${lang}/admin/queue`;
+  if (type === "idea_new") return `/${lang}/admin/ideas`;
+  if (type === "idea_status") return `/${lang}/ideas`;
   if (type === "badge" || type === "rank") return `/${lang}/me`;
   if (type.startsWith("invite") || type.startsWith("owner_")) return `/${lang}/me#holders-activity`;
   if (type === "vehicle_scrapped") return `/${lang}/settings/holders`;

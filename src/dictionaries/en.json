@@ -28,7 +28,9 @@
     "rules": "Terms",
     "privacy": "Privacy",
     "contact": "Contact the admin",
-    "tagline": "A community site for Burgasbus spotters. No ads."
+    "tagline": "A community site for Burgasbus spotters. No ads.",
+    "help": "How to use",
+    "ideas": "Ideas for the site"
   },
   "home": {
     "kicker": "Burgasbus spotters",
@@ -734,14 +736,19 @@
     "noTop": "No points yet this month."
   },
   "adminNews": {
-    "title": "Message to everyone",
-    "lead": "Write news – every registered spotter gets it in the bell and as a phone push (if they allowed notifications).",
+    "title": "Messages",
+    "lead": "Send news to everyone or a personal message to one spotter – they get it in the bell and as a phone push (if they allowed notifications).",
     "placeholder": "E.g. \"Today at 18:00 – spotters meetup at Terminal Yug!\"",
-    "send": "Send to everyone",
+    "send": "Send",
     "confirm": "Send this news to all spotters?",
     "sent": "Sent to {n} spotters ✔",
     "preview": "Preview",
-    "past": "Sent so far"
+    "past": "Sent so far",
+    "to": "To",
+    "everyone": "All spotters",
+    "filter": "Find a spotter…",
+    "confirmOne": "Send the message to {name}?",
+    "sentOne": "Sent to {name} ✔"
   },
   "challenges": {
     "title": "Challenges",
@@ -794,5 +801,37 @@
     "photos": "photos",
     "unmatched": "{n} photos have a place we could not find on the map.",
     "empty": "No photos with a place we can find on the map yet."
+  },
+  "help": {
+    "title": "How to use the site",
+    "lead": "A short guide – from signing up to points. Click a section to jump there."
+  },
+  "ideas": {
+    "title": "Ideas for the site",
+    "lead": "What should we add or improve? Write your idea – both admins get it right away and answer you here.",
+    "placeholder": "E.g. “A filter by build year in the fleet”",
+    "send": "Send idea",
+    "sent": "Thanks! Idea sent ✔",
+    "short": "Write at least 5 characters.",
+    "rateLimit": "You sent 5 ideas today – try again tomorrow 🙂",
+    "mine": "My ideas",
+    "answer": "Admin answer",
+    "status": {
+      "new": "New",
+      "planned": "Planned",
+      "done": "Done",
+      "rejected": "Declined"
+    },
+    "adminTitle": "Ideas from spotters",
+    "adminLead": "New: {n}. Change the status and write an answer – the author gets a notification.",
+    "none": "No ideas yet.",
+    "note": "Answer to the author (optional)",
+    "save": "Save",
+    "saved": "Saved ✔",
+    "del": "Delete",
+    "confirmDel": "Delete this idea?",
+    "anon": "Deleted account",
+    "guestTitle": "Sign in to send an idea",
+    "guestLead": "Only registered spotters can send ideas."
   }
 }
