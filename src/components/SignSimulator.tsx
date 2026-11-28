@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { composeSign, drawLed, type SignContent } from "@/lib/led";
 
-export type Dest = { code: number; line: string; kind: "bus" | "express" | "trolley"; front: string; side: string };
+export type Dest = { code: number; line: string; kind: "bus" | "express" | "trolley"; front: string; side: string; holiday?: boolean };
 
 type L = {
   front: string; side: string; rear: string; mobitec: string; custom: string; bus: string; color: string;
@@ -29,7 +29,8 @@ const ROWS = 16;
 const SPEED = 22; // точки в секунда при плъзгане
 
 // ── Една табела ─────────────────────────────────────────────────────────
-function Sign({ cols, content, color, label, small }: { cols: number; content: SignContent; color: string; label: string; small?: boolean }) {
+/** Табела. Ако има няколко „страници“, те се редуват: неподвижна стои 3,5 с, плъзгаща се – докато мине веднъж. */
+function Sign({ cols, pages, color, label, small }: { cols: number; pages: SignContent[]; color: string; label: string; small?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const cv = ref.current;
@@ -40,22 +41,32 @@ function Sign({ cols, content, color, label, small }: { cols: number; content: S
     const ctx = cv.getContext("2d")!;
     let raf = 0;
     let off = 0;
-    let last = performance.now();
+    let page = 0;
+    let pageStart = performance.now();
+    let last = pageStart;
     const frame = (now: number) => {
       off += ((now - last) / 1000) * SPEED;
       last = now;
-      const { data, scrolling } = composeSign(cols, ROWS, content, off);
+      const { data, scrolling, period } = composeSign(cols, ROWS, pages[page] ?? {}, off);
       drawLed(ctx, data, cols, ROWS, color, pitch);
-      if (scrolling) raf = requestAnimationFrame(frame);
+      if (pages.length > 1) {
+        const dur = scrolling ? (period / SPEED) * 1000 : 3500;
+        if (now - pageStart >= dur) {
+          page = (page + 1) % pages.length;
+          pageStart = now;
+          off = 0;
+        }
+      }
+      if (scrolling || pages.length > 1) raf = requestAnimationFrame(frame);
     };
     raf = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(raf);
-  }, [cols, content, color]);
+  }, [cols, pages, color]);
   return (
     <figure className={small ? "mx-auto w-full max-w-[220px]" : "w-full"}>
       <figcaption className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-muted">{label}</figcaption>
       <div className="rounded-xl bg-[#1b1c1f] p-2 shadow-card ring-1 ring-black/40">
-        <canvas ref={ref} className="block h-auto w-full rounded-md" aria-label={`${label}: ${[content.num, content.text].filter(Boolean).join(" ")}`} role="img" />
+        <canvas ref={ref} className="block h-auto w-full rounded-md" aria-label={`${label}: ${pages.map((p) => [p.num, p.text].filter(Boolean).join(" ")).join(" / ")}`} role="img" />
       </div>
     </figure>
   );
@@ -366,15 +377,19 @@ export function SignSimulator({ dests, l }: { dests: Dest[]; l: L }) {
   const signs = useMemo(() => {
     if (mode === "custom") {
       return {
-        front: { num: custom.num || undefined, text: custom.front || undefined },
-        side: { num: custom.num || undefined, text: custom.side || undefined },
-        rear: { num: custom.num || undefined },
+        front: [{ num: custom.num || undefined, text: custom.front || undefined }],
+        side: [{ num: custom.num || undefined, text: custom.side || undefined }],
+        rear: [{ num: custom.num || undefined }],
       };
     }
-    if (!sel) return { front: {}, side: {}, rear: {} };
+    if (!sel) return { front: [{}], side: [{}], rear: [{}] };
     // Специални надписи (напр. „ЗА ГАРАЖ“) нямат номер – само текст отпред и отстрани
     const num = sel.line || undefined;
-    return { front: { num, text: sel.front }, side: { num, text: sel.side }, rear: num ? { num } : {} };
+    // Отстрани е същото като отпред (главната табела)
+    const main: SignContent = { num, text: sel.front };
+    // „С Честит празник“: първо поздравът, после табелата – и така се редуват
+    const front = sel.holiday ? [{ text: "Честит празник!" }, main] : [main];
+    return { front, side: front, rear: [num ? { num } : {}] };
   }, [mode, sel, custom]);
 
   const tab = (on: boolean) => `rounded-full px-4 py-2 text-sm font-semibold transition ${on ? "bg-sea-600 text-white" : "bg-surface text-ink ring-1 ring-line hover:ring-sea-300"}`;
@@ -397,10 +412,10 @@ export function SignSimulator({ dests, l }: { dests: Dest[]; l: L }) {
 
       {/* Трите табели */}
       <section className="space-y-4 rounded-card border border-line bg-surface p-4 shadow-card">
-        <Sign cols={b.front} content={signs.front} color={color} label={l.front} />
+        <Sign cols={b.front} pages={signs.front} color={color} label={l.front} />
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-[2fr_1fr]">
-          <Sign cols={b.side} content={signs.side} color={color} label={l.side} />
-          <Sign cols={b.rear} content={signs.rear} color={color} label={l.rear} small />
+          <Sign cols={b.side} pages={signs.side} color={color} label={l.side} />
+          <Sign cols={b.rear} pages={signs.rear} color={color} label={l.rear} small />
         </div>
         <div className="flex flex-wrap items-center gap-2 pt-1">
           <span className="text-sm text-muted">{l.color}</span>

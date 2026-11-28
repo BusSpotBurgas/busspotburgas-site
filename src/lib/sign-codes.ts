@@ -11,7 +11,7 @@ export type SignCode = {
   front: string;
   /** текстът отстрани (накъде) */
   side: string;
-  /** версия „с Честит празник“ */
+  /** версия „с Честит празник“ – табелата първо показва „Честит празник!“, после маршрута */
   holiday?: boolean;
 };
 
@@ -78,11 +78,11 @@ function route(code: number, line: string, from?: string, holiday = false): Sign
     front = `${full(from)} - ${full(to)}`;
     side = full(to);
   }
-  return { code, line, kind: kindOf(line), front: holiday ? `${front} - Честит празник!` : front, side, ...(holiday ? { holiday } : {}) };
+  return { code, line, kind: kindOf(line), front, side, ...(holiday ? { holiday } : {}) };
 }
 /** Курсове без номер на линия (напр. „Запад - Българово“) */
 function plain(code: number, front: string, side: string, holiday = false): SignCode {
-  return { code, line: "", kind: "bus", front: holiday ? `${front} - Честит празник!` : front, side, ...(holiday ? { holiday } : {}) };
+  return { code, line: "", kind: "bus", front, side, ...(holiday ? { holiday } : {}) };
 }
 
 // [код, линия, от]  – от листа, в същия ред
@@ -126,5 +126,5 @@ export const SIGN_CODES: SignCode[] = [
   plain(33, "ЗА ГАРАЖ", "ЗА ГАРАЖ"),
   plain(38, "НОЩНА", "НОЩНА"),
   ...HOLIDAY.map(([c, l, f]) => route(c, l, f, true)),
-  plain(107, "НОЩНА - Честит празник!", "НОЩНА", true),
+  plain(107, "НОЩНА", "НОЩНА", true),
 ].sort((a, b) => a.code - b.code);

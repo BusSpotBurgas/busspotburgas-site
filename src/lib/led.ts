@@ -83,7 +83,7 @@ export type SignContent = { num?: string; text?: string };
  * Ако текстът не се събира, се плъзга (offset расте с времето).
  * Връща и дали текстът се плъзга.
  */
-export function composeSign(cols: number, rows: number, s: SignContent, offset: number): { data: Uint8Array; scrolling: boolean } {
+export function composeSign(cols: number, rows: number, s: SignContent, offset: number): { data: Uint8Array; scrolling: boolean; period: number } {
   const data = new Uint8Array(cols * rows);
   let start = 0;
   if (s.num) {
@@ -93,6 +93,7 @@ export function composeSign(cols: number, rows: number, s: SignContent, offset: 
     start = x + n.w + 3;
   }
   let scrolling = false;
+  let period = 0;
   if (s.text) {
     const th = Math.max(7, rows - 4);
     const t = textBits(s.text, th, true, 0.98);
@@ -104,14 +105,14 @@ export function composeSign(cols: number, rows: number, s: SignContent, offset: 
     } else {
       scrolling = true;
       const gap = Math.max(12, Math.floor(area / 3));
-      const period = t.w + gap;
+      period = t.w + gap;
       const o = Math.floor(offset) % period;
       blit(data, cols, rows, t, start + area - o, y, start, cols);
       blit(data, cols, rows, t, start + area - o - period, y, start, cols);
       blit(data, cols, rows, t, start + area - o + period, y, start, cols);
     }
   }
-  return { data, scrolling };
+  return { data, scrolling, period };
 }
 
 /** Рисува точките като светещи диоди. */
