@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { Uploader } from "@/components/Uploader";
 import { can, requireUser } from "@/lib/auth";
 import { getFleet } from "@/lib/fleet";
+import { getStops } from "@/lib/photo-map";
 import { getDictionary, hasLocale, type Locale } from "@/lib/i18n";
 
 export const metadata: Metadata = { robots: { index: false } };
@@ -21,7 +22,7 @@ export default async function UploadPage({ params, searchParams }: PageProps<"/[
 
 async function Upload({ lang, searchParams }: { lang: Locale; searchParams: PageProps<"/[lang]/upload">["searchParams"] }) {
   const user = await requireUser(lang, `/${lang}/upload`);
-  const [t, fleet, sp] = await Promise.all([getDictionary(lang), getFleet(), searchParams]);
+  const [t, fleet, sp, stops] = await Promise.all([getDictionary(lang), getFleet(), searchParams, getStops()]);
   if (!can(user, "upload")) {
     return (
       <div className="mx-auto max-w-md px-4 py-16 text-center">
@@ -52,6 +53,7 @@ async function Upload({ lang, searchParams }: { lang: Locale; searchParams: Page
       isAdmin={user.profile.role === "admin" && user.aal === "aal2"}
       vehicles={vehicles}
       initialFleet={pre}
+      stops={stops.map((s) => s.name).sort((a, b) => a.localeCompare(b, "bg"))}
     />
   );
 }

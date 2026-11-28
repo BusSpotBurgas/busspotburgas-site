@@ -22,6 +22,7 @@ export default async function FleetPage({ params }: PageProps<"/[lang]/fleet">) 
       <p className="mt-2 max-w-xl text-muted">{t.fleet.lead}</p>
       <div className="mt-4 flex flex-wrap gap-2">
         <Link href={`/${lang}/missing`} className="rounded-full bg-sand px-4 py-1.5 text-sm font-semibold hover:bg-sand/70">📷 {t.missing.link} →</Link>
+        <Link href={`/${lang}/map`} className="rounded-full bg-sand px-4 py-1.5 text-sm font-semibold hover:bg-sand/70">🗺️ {t.map.link} →</Link>
       </div>
       <div className="mt-6">
         {fleet.ok ? (

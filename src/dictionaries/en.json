@@ -786,5 +786,13 @@
     "c_line": "Shoot {n} different vehicles on line {x}",
     "c_kind": "Shoot {n} vehicles {x}",
     "c_night": "Take night photos of {n} different vehicles"
+  },
+  "map": {
+    "title": "Photo map",
+    "link": "Photo map",
+    "lead": "Each dot is a stop where buses were photographed – based on the place the spotter wrote. Click a dot to see the photos.",
+    "photos": "photos",
+    "unmatched": "{n} photos have a place we could not find on the map.",
+    "empty": "No photos with a place we can find on the map yet."
   }
 }
