@@ -104,7 +104,9 @@ export function Footer({ t, lang }: { t: Dictionary; lang: Locale }) {
         <nav className="flex flex-wrap gap-x-5 gap-y-2">
           <Link href={`/${lang}/rules`} className="hover:text-ink">{t.footer.rules}</Link>
           <Link href={`/${lang}/privacy`} className="hover:text-ink">{t.footer.privacy}</Link>
-          <span title={t.nav.soon}>TikTok</span>
+          <a href="https://www.tiktok.com/@busspotburgas_site" target="_blank" rel="noopener noreferrer" className="hover:text-ink">
+            TikTok
+          </a>
           <a href="mailto:busspotburgas@gmail.com" className="text-sea-600 hover:underline">
             {t.footer.contact}
           </a>
