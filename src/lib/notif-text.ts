@@ -13,6 +13,8 @@ export type NotifData = {
   invite?: number;
   election?: number;
   count?: number;
+  /** текстът на новина от админа */
+  text?: string;
 };
 
 type L = "bg" | "en";
@@ -46,6 +48,7 @@ const T: Record<string, (d: NotifData, l: L) => string> = {
   rank: (d, l) => (l === "bg" ? `Нов ранг: ${RANK_BG[d.rank ?? ""] ?? d.rank} 🎉` : `New rank: ${RANK_EN[d.rank ?? ""] ?? d.rank} 🎉`),
   vehicle_scrapped: (d, l) =>
     l === "bg" ? `${d.fleet} е бракувана – избери си друга кола за титуляр` : `${d.fleet} was scrapped – pick another vehicle`,
+  news: (d) => `📢 ${d.text ?? ""}`,
   admin_pending: (d, l) => (l === "bg" ? `Ново за одобрение (${d.count ?? 1})` : `New items to approve (${d.count ?? 1})`),
 };
 

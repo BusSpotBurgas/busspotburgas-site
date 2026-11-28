@@ -1,0 +1,61 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import { AdminNews } from "@/components/AdminNews";
+import { requireUser } from "@/lib/auth";
+import { getDictionary, hasLocale, type Locale } from "@/lib/i18n";
+import { createSessionClient } from "@/lib/supabase/server";
+
+export const metadata: Metadata = { robots: { index: false, follow: false } };
+
+export default async function AdminNewsPage({ params }: PageProps<"/[lang]/admin/news">) {
+  const { lang } = await params;
+  if (!hasLocale(lang)) notFound();
+  return (
+    <Suspense fallback={<div className="mx-auto h-96 max-w-3xl animate-pulse px-4 py-8" />}>
+      <News lang={lang} />
+    </Suspense>
+  );
+}
+
+async function News({ lang }: { lang: Locale }) {
+  const user = await requireUser(lang, `/${lang}/admin/news`);
+  const t = await getDictionary(lang);
+  if (user.profile.role !== "admin" || user.aal !== "aal2") {
+    return <p className="mx-auto max-w-3xl px-4 py-16 text-center text-muted">{t.admin.notAdmin}</p>;
+  }
+  // Предишните новини – админът също ги получава, затова ги виждаме от неговите известия
+  const db = await createSessionClient();
+  const { data: past } = await db
+    .from("notifications")
+    .select("id,data,created_at")
+    .eq("user_id", user.id)
+    .eq("type", "news")
+    .order("created_at", { ascending: false })
+    .limit(20);
+  const n = t.adminNews;
+  return (
+    <div className="mx-auto max-w-3xl space-y-5 px-4 py-8">
+      <Link href={`/${lang}/admin`} className="text-sm font-semibold text-sea-600 hover:underline">
+        ← {t.admin.title}
+      </Link>
+      <h1 className="font-display text-3xl font-extrabold">📢 {n.title}</h1>
+      <p className="text-muted">{n.lead}</p>
+      <AdminNews t={{ placeholder: n.placeholder, send: n.send, confirm: n.confirm, sent: n.sent, error: t.errors.generic, preview: n.preview }} />
+      {past && past.length > 0 && (
+        <section className="space-y-2">
+          <h2 className="font-display text-lg font-bold">{n.past}</h2>
+          <ul className="space-y-2">
+            {past.map((p) => (
+              <li key={p.id} className="rounded-card border border-line bg-surface p-3 text-sm shadow-card">
+                <p className="text-xs text-muted">{new Date(p.created_at as string).toLocaleString(lang === "bg" ? "bg-BG" : "en-GB", { timeZone: "Europe/Sofia" })}</p>
+                <p className="mt-1">📢 {(p.data as { text?: string })?.text}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </div>
+  );
+}
