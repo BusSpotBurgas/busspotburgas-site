@@ -17,7 +17,7 @@ async function Gate({ children, params }: { children: ReactNode; params: LayoutP
   if (!hasLocale(lang)) notFound();
   const t = await getDictionary(lang);
   return (
-    <MembersOnly lang={lang} t={t} next={`/${lang}/lines`}>
+    <MembersOnly lang={lang} t={t} perm="lines" next={`/${lang}/lines`}>
       {children}
     </MembersOnly>
   );

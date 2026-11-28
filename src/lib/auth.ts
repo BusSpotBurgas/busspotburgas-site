@@ -6,6 +6,7 @@ import { connection } from "next/server";
 import { redirect } from "next/navigation";
 import { hasSupabase } from "./supabase/env";
 import { createSessionClient } from "./supabase/server";
+import { PERMS, isPerm, type Perm } from "./perms";
 
 export type OnboardingStep = "consent" | "profile" | "holders" | "tour" | "done";
 
@@ -18,6 +19,7 @@ export type Profile = {
   locale: "bg" | "en";
   age_confirmed: boolean;
   onboarding_step: OnboardingStep;
+  role_id: number | null;
 };
 
 export type CurrentUser = {
@@ -28,9 +30,11 @@ export type CurrentUser = {
   /** Има потвърден фактор за 2FA, но още не е въвел кода в тази сесия */
   needsMfa: boolean;
   profile: Profile;
+  /** какво позволява ролята му (админът – всичко) */
+  perms: Perm[];
 };
 
-const PROFILE_COLS = "id,display_name,avatar_url,tiktok,role,locale,age_confirmed,onboarding_step";
+const PROFILE_COLS = "id,display_name,avatar_url,tiktok,role,locale,age_confirmed,onboarding_step,role_id,roles(perms)";
 
 /**
  * Влезлият спотър или null. Чете бисквитките – само в <Suspense>.
@@ -52,6 +56,14 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
   ]);
   if (!profile) return null;
 
+  // Разрешенията от ролята; без роля → ролята по подразбиране
+  let rolePerms = ((profile as unknown as { roles: { perms: string[] } | null }).roles?.perms ?? null) as string[] | null;
+  if (!rolePerms) {
+    const { data: def } = await db.from("roles").select("perms").eq("is_default", true).maybeSingle();
+    rolePerms = (def?.perms as string[] | undefined) ?? [];
+  }
+  const perms: Perm[] = profile.role === "admin" ? [...PERMS] : rolePerms.filter(isPerm);
+
   // Ако по бисквитката още не е потвърден – питаме Supabase (може да е потвърдил току-що)
   let confirmed = Boolean(sess.session?.user?.email_confirmed_at);
   if (!confirmed) {
@@ -65,7 +77,8 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
     emailConfirmed: confirmed,
     aal: aal?.currentLevel === "aal2" ? "aal2" : "aal1",
     needsMfa: aal?.nextLevel === "aal2" && aal.currentLevel !== "aal2",
-    profile: profile as Profile,
+    profile: profile as unknown as Profile,
+    perms,
   };
 });
 
@@ -105,4 +118,9 @@ export function publicOrigin(req: { headers: Headers; nextUrl: URL }): string {
   const proto = req.headers.get("x-forwarded-proto") ?? "https";
   if (host && !host.includes("--")) return `${proto}://${host}`;
   return process.env.URL ?? req.nextUrl.origin;
+}
+
+/** Позволява ли ролята на спотъра това. */
+export function can(user: CurrentUser | null, perm: Perm) {
+  return Boolean(user && user.perms.includes(perm));
 }

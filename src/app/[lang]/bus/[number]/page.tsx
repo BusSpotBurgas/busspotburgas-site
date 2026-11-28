@@ -319,6 +319,7 @@ async function ViewerRating({ vehicleId, fleet, lang, t }: { vehicleId: number; 
   if (!user) {
     return <Link href={`/${lang}/login`} className="text-sm font-semibold text-sea-600 hover:underline">{t.social.loginToRate}</Link>;
   }
+  if (!user.perms.includes("rate")) return null; // ролята не позволява оценки
   const view = await getViewerVehicle(user.id, vehicleId, fleet);
   return <RateForm fleet={fleet} initial={view.rating} t={t.social} />;
 }

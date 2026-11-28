@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Avatar } from "@/components/ProfileForm";
+import { RoleSelect } from "@/components/AdminRoles";
 import { requireUser } from "@/lib/auth";
 import { getDictionary, hasLocale, type Locale } from "@/lib/i18n";
 import { createAdminClient } from "@/lib/supabase/server";
@@ -25,6 +26,7 @@ type Row = {
   name: string | null;
   avatar: string | null;
   role: string;
+  roleId: number | null;
   created: string;
   lastSignIn: string | null;
   confirmed: boolean;
@@ -44,12 +46,14 @@ async function Users({ lang }: { lang: Locale }) {
   }
 
   const admin = createAdminClient();
-  const [auth, profiles, photos, points] = await Promise.all([
+  const [auth, profiles, photos, points, roles] = await Promise.all([
     admin.auth.admin.listUsers({ perPage: 1000 }),
-    admin.from("profiles").select("id,display_name,avatar_url,role,onboarding_step"),
+    admin.from("profiles").select("id,display_name,avatar_url,role,onboarding_step,role_id"),
     admin.from("photos").select("user_id,status"),
     admin.from("user_points").select("user_id,total"),
+    admin.from("roles").select("id,name").order("id"),
   ]);
+  const roleList = (roles.data ?? []) as { id: number; name: string }[];
   const prof = new Map((profiles.data ?? []).map((p) => [p.id as string, p]));
   const pts = new Map((points.data ?? []).map((p) => [p.user_id as string, Number(p.total)]));
   const count = (uid: string, status: string) => (photos.data ?? []).filter((p) => p.user_id === uid && p.status === status).length;
@@ -63,6 +67,7 @@ async function Users({ lang }: { lang: Locale }) {
         name: (p?.display_name as string | null) ?? null,
         avatar: (p?.avatar_url as string | null) ?? null,
         role: (p?.role as string) ?? "spotter",
+        roleId: (p?.role_id as number | null) ?? null,
         created: u.created_at,
         lastSignIn: u.last_sign_in_at ?? null,
         confirmed: Boolean(u.email_confirmed_at),
@@ -120,6 +125,11 @@ async function Users({ lang }: { lang: Locale }) {
                   {r.step !== "done" && <span className="rounded-full bg-canvas px-2 py-0.5 text-xs text-muted">{u.onboarding}</span>}
                 </div>
                 <p className="truncate text-sm text-muted">{r.email}</p>
+                {r.role !== "admin" && (
+                  <div className="mt-2">
+                    <RoleSelect userId={r.id} value={r.roleId} roles={roleList} label={t.roles.role} />
+                  </div>
+                )}
                 <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-xs sm:grid-cols-4">
                   <div>
                     <dt className="text-muted">{u.created}</dt>

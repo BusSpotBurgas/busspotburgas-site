@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { getCurrentUser } from "@/lib/auth";
+import type { Perm } from "@/lib/perms";
 import type { Dictionary } from "@/lib/i18n";
 
 /**
@@ -17,17 +18,32 @@ export async function MembersOnly({
   t,
   next,
   show = "page",
+  perm,
   children,
 }: {
   lang: string;
   t: Dictionary;
   next?: string;
   show?: "page" | "card" | "none";
+  /** нужно разрешение от ролята (админът има всичко) */
+  perm?: Perm;
   children: ReactNode;
 }) {
   const user = await getCurrentUser();
-  if (user) return children;
+  if (user && (!perm || user.perms.includes(perm))) return children;
   if (show === "none") return null;
+  if (user) {
+    // Влязъл е, но ролята му не дава достъп
+    return show === "card" ? (
+      <div className="rounded-card border border-dashed border-line bg-surface p-5 text-center text-sm text-muted">🔒 {t.members.noPerm}</div>
+    ) : (
+      <div className="mx-auto max-w-md px-4 py-16 text-center">
+        <p className="text-5xl" aria-hidden="true">🔒</p>
+        <h1 className="mt-4 font-display text-2xl font-extrabold">{t.members.noPermTitle}</h1>
+        <p className="mt-2 text-muted">{t.members.noPerm}</p>
+      </div>
+    );
+  }
   const q = next ? `?next=${encodeURIComponent(next)}` : "";
   const buttons = (
     <div className="mt-4 flex flex-wrap justify-center gap-2">

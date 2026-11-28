@@ -125,7 +125,7 @@ async function Viewer({ photoId, authorId, t, lang }: { photoId: string; authorI
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center gap-3">
-        <LikeButton photoId={photoId} liked={view.liked} count={social.likes} t={t.social} canLike={Boolean(user)} />
+        <LikeButton photoId={photoId} liked={view.liked} count={social.likes} t={t.social} canLike={Boolean(user?.perms.includes("comment"))} />
         {user && authorId && !isAuthor && <FollowButton type="spotter" id={authorId} following={view.followsAuthor} t={t.social} />}
         {isAuthor && <DownloadOriginal id={photoId} label={t.photo.download} />}
         {user && !isAuthor && <ClaimButton id={photoId} t={t.photo} />}

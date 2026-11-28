@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Uploader } from "@/components/Uploader";
-import { requireUser } from "@/lib/auth";
+import { can, requireUser } from "@/lib/auth";
 import { getFleet } from "@/lib/fleet";
 import { getDictionary, hasLocale, type Locale } from "@/lib/i18n";
 
@@ -22,6 +22,14 @@ export default async function UploadPage({ params, searchParams }: PageProps<"/[
 async function Upload({ lang, searchParams }: { lang: Locale; searchParams: PageProps<"/[lang]/upload">["searchParams"] }) {
   const user = await requireUser(lang, `/${lang}/upload`);
   const [t, fleet, sp] = await Promise.all([getDictionary(lang), getFleet(), searchParams]);
+  if (!can(user, "upload")) {
+    return (
+      <div className="mx-auto max-w-md px-4 py-16 text-center">
+        <p className="text-5xl" aria-hidden="true">🔒</p>
+        <p className="mt-4 text-muted">{t.members.noPerm}</p>
+      </div>
+    );
+  }
   if (!user.emailConfirmed || user.profile.onboarding_step !== "done") {
     return (
       <div className="mx-auto max-w-md px-4 py-16 text-center">

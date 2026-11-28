@@ -123,7 +123,8 @@
     "avatarTooBig": "Photo is too large.",
     "mfaInvalid": "Wrong code. Try again.",
     "deleteConfirm": "Type the word exactly to confirm.",
-    "captchaRetry": "The \"not a robot\" check failed – retrying…"
+    "captchaRetry": "The \"not a robot\" check failed – retrying…",
+    "noPerm": "Your role does not allow this."
   },
   "onboarding": {
     "stepOf": "Step {n} of {total}",
@@ -597,7 +598,9 @@
     "lead": "Sign in or create a free profile to see lines, rankings, search, ratings, comments and spotter profiles.",
     "cardTitle": "More about this vehicle – members only",
     "cardLead": "Owners, description, ratings and comments are visible to signed-in spotters.",
-    "register": "Sign up for free"
+    "register": "Sign up for free",
+    "noPermTitle": "No access",
+    "noPerm": "Your role does not allow this. If you think it is a mistake, contact the admin."
   },
   "adminUsers": {
     "title": "Registered users",
@@ -641,5 +644,32 @@
       "blue": "Blue",
       "own": "Own colour"
     }
+  },
+  "perms": {
+    "lines": "Lines & timetables",
+    "rankings": "Rankings",
+    "signs": "Signs",
+    "search": "Search",
+    "spotters": "Spotter profiles",
+    "upload": "Uploading photos",
+    "comment": "Comments & likes",
+    "rate": "Vehicle ratings"
+  },
+  "roles": {
+    "title": "Roles",
+    "lead": "A role = what a spotter may do. The fleet and photos are open to everyone. Admins (your two accounts) have everything and do not depend on roles.",
+    "name": "Role name",
+    "add": "New role",
+    "create": "Create",
+    "save": "Save",
+    "saved": "Saved ✔",
+    "del": "Delete",
+    "confirmDel": "Delete this role? Its spotters move to the default role.",
+    "isDefault": "Default",
+    "makeDefault": "Make default",
+    "defaultNote": "New sign-ups get this role.",
+    "users": "spotters",
+    "role": "Role",
+    "always": "Always: fleet and photos"
   }
 }

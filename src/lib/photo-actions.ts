@@ -142,6 +142,7 @@ export async function submitPhotoAction(input: {
 }): Promise<ActionResult> {
   const user = await getCurrentUser();
   if (!user) return { error: "not_authenticated" };
+  if (!user.perms.includes("upload")) return { error: "noPerm" };
   if (!user.emailConfirmed) return { error: "emailNotConfirmed" };
   if (!UUID_RE.test(input.id)) return { error: "generic" };
 
