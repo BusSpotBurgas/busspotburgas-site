@@ -5,6 +5,7 @@ import { IconArrow } from "@/components/icons";
 import { PhotoCard } from "@/components/PhotoCard";
 import { MonthlyBlock, PhotoOfMonthHero } from "@/components/Monthly";
 import { MembersOnly } from "@/components/MembersOnly";
+import { PhotoOfDay } from "@/components/PhotoOfDay";
 import { Suspense } from "react";
 import { getFleet } from "@/lib/fleet";
 import { getLatestPhotos } from "@/lib/photos";
@@ -73,6 +74,10 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
           </div>
         </div>
       </section>
+
+      <Suspense>
+        <PhotoOfDay lang={lang} t={{ title: t.home.photoOfDay, likes: t.home.likes, by: t.home.by, former: t.photo.formerSpotter }} />
+      </Suspense>
 
       <Suspense>
         <MembersOnly lang={lang} t={t} show="none">

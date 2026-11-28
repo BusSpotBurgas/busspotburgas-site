@@ -7,6 +7,7 @@ import { GalleryTabs } from "@/components/GalleryTabs";
 import { PhotoCard } from "@/components/PhotoCard";
 import { Avatar } from "@/components/ProfileForm";
 import { MembersOnly } from "@/components/MembersOnly";
+import { BeforeAfter } from "@/components/BeforeAfter";
 import { DescriptionEditor, FollowButton, LeaveVehicle, RateForm, RemovePartner, RequestPartner } from "@/components/Social";
 import { getCurrentUser } from "@/lib/auth";
 import { getFleet } from "@/lib/fleet";
@@ -222,6 +223,18 @@ async function Bus({ params }: { params: PageProps<"/[lang]/bus/[number]">["para
           <h2 className="mb-3 font-display text-lg font-bold">
             {t.bus.gallery} <span className="text-muted">· {photos.length}</span>
           </h2>
+          {(() => {
+            // „Преди и сега“ – само от снимките отвън, от най-старата към най-новата
+            const ext = photos.filter((p) => p.kind === "exterior").sort((x, y) => x.created_at.localeCompare(y.created_at));
+            return ext.length >= 2 ? (
+              <div className="mb-5">
+                <BeforeAfter
+                  photos={ext.map((p) => ({ id: p.id, url: publicPhotoUrl(p.id, "display"), date: date(p.created_at), ad: p.ad }))}
+                  t={t.beforeAfter}
+                />
+              </div>
+            ) : null;
+          })()}
           {photos.length === 0 && <p className="mb-4 rounded-card border border-line bg-surface p-6 text-center text-muted">{t.bus.noPhotos}</p>}
           {(
             <GalleryTabs

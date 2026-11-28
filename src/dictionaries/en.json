@@ -42,7 +42,10 @@
     "modelsTitle": "Models",
     "stageNote": "The site is being built in stages. Coming next: lines and timetables, history and search.",
     "latest": "Latest photos",
-    "noPhotos": "No approved photos yet. Upload the first one!"
+    "noPhotos": "No approved photos yet. Upload the first one!",
+    "photoOfDay": "Photo of the day",
+    "likes": "likes",
+    "by": "by"
   },
   "fleet": {
     "title": "Fleet",
@@ -671,5 +674,31 @@
     "users": "spotters",
     "role": "Role",
     "always": "Always: fleet and photos"
+  },
+  "missing": {
+    "title": "Missing vehicles",
+    "lead": "Vehicles in service that still have no photo. The first photo of a vehicle earns +20 bonus points – tap a number to upload.",
+    "count": "vehicles without a photo",
+    "none": "Every vehicle already has a photo!",
+    "upload": "Upload the first photo",
+    "link": "Missing vehicles"
+  },
+  "beforeAfter": {
+    "title": "Then and now",
+    "before": "Then",
+    "now": "Now",
+    "hint": "Drag across the photo to compare how the vehicle looked – ads, colours, changes."
+  },
+  "compare": {
+    "title": "Compare spotters",
+    "lead": "Pick two spotters and see who has which vehicles in their album – shared, only one of them and by model.",
+    "go": "Compare",
+    "both": "Shared vehicles",
+    "byModel": "By model",
+    "model": "Model",
+    "of": "Total",
+    "only": "Only",
+    "notEnough": "At least two spotters with photos are needed.",
+    "link": "Compare"
   }
 }
