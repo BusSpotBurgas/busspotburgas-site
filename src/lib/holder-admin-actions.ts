@@ -40,3 +40,14 @@ export async function adminRemoveHolderAction(fleet: string, userId: string): Pr
   refresh(fleet);
   return { ok: true };
 }
+
+/** Админът одобрява профил (тогава спотърът може да избира титуляри) или маха одобрението. */
+export async function adminApproveUserAction(userId: string, ok: boolean): Promise<R> {
+  if (!UUID_RE.test(userId)) return { error: "bad" };
+  const db = await adminDb();
+  if (!db) return { error: "not_admin" };
+  const { data, error } = await db.rpc("admin_approve_user", { p_user: userId, p_ok: ok });
+  if (error || data !== "ok") return { error: "generic" };
+  updateTag("spotters");
+  return { ok: true };
+}

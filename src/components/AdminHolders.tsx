@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
-import { adminRemoveHolderAction, adminSetHolderAction } from "@/lib/holder-admin-actions";
+import { adminApproveUserAction, adminRemoveHolderAction, adminSetHolderAction } from "@/lib/holder-admin-actions";
 
 type Role = "owner" | "partner";
 type T = {
@@ -97,5 +97,32 @@ export function AdminHolders({
       </div>
       {msg && <p className="text-xs">{msg}</p>}
     </div>
+  );
+}
+
+/** Бутон „Одобри“ / „Махни одобрението“ за профил (в „Регистрирани“). */
+export function ApproveUser({ userId, approved, t }: { userId: string; approved: boolean; t: { approve: string; unapprove: string; confirmUnapprove: string; error: string } }) {
+  const router = useRouter();
+  const [pending, start] = useTransition();
+  const [err, setErr] = useState(false);
+  return (
+    <span className="inline-flex items-center gap-2">
+      <button
+        type="button"
+        disabled={pending}
+        onClick={() =>
+          (approved ? confirm(t.confirmUnapprove) : true) &&
+          start(async () => {
+            const r = await adminApproveUserAction(userId, !approved);
+            setErr(!("ok" in r));
+            if ("ok" in r) router.refresh();
+          })
+        }
+        className={approved ? "text-xs font-semibold text-muted hover:text-scrapped hover:underline" : "rounded-lg bg-run px-3 py-1.5 text-xs font-bold text-white disabled:opacity-60"}
+      >
+        {pending ? "…" : approved ? t.unapprove : `✓ ${t.approve}`}
+      </button>
+      {err && <span className="text-xs text-scrapped">{t.error}</span>}
+    </span>
   );
 }

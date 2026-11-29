@@ -53,6 +53,8 @@ const T: Record<string, (d: NotifData, l: L) => string> = {
   vehicle_scrapped: (d, l) =>
     l === "bg" ? `${d.fleet} е бракувана – избери си друга кола за титуляр` : `${d.fleet} was scrapped – pick another vehicle`,
   news: (d) => `📢 ${d.text ?? ""}`,
+  user_pending: (d, l) => (l === "bg" ? `👤 Нов спотър чака одобрение: ${d.author} (${d.text})` : `👤 New spotter waiting for approval: ${d.author} (${d.text})`),
+  account_approved: (_d, l) => (l === "bg" ? "✅ Профилът ти е одобрен! Вече можеш да си избереш титуляр." : "✅ Your profile is approved! You can now pick a holder vehicle."),
   holder_set: (d, l) =>
     l === "bg"
       ? `🛡 Админът те сложи като ${d.role === "owner" ? "собственик" : "ортак"} на ${d.fleet}`
@@ -74,6 +76,8 @@ export function notifText(type: string, data: NotifData, lang: L): string {
 export function notifHref(type: string, data: NotifData, lang: L): string {
   if (type === "admin_pending") return `/${lang}/admin/queue`;
   if (type === "idea_new") return `/${lang}/admin/ideas`;
+  if (type === "user_pending") return `/${lang}/admin/users`;
+  if (type === "account_approved") return `/${lang}/settings/holders`;
   if (type === "idea_status") return `/${lang}/ideas`;
   if (type === "badge" || type === "rank") return `/${lang}/me`;
   if (type.startsWith("invite") || type.startsWith("owner_")) return `/${lang}/me#holders-activity`;

@@ -334,6 +334,7 @@ async function ViewerFavorite({ fleet, t }: { fleet: string; t: Dictionary }) {
 async function ViewerHolder({ vehicleId, fleet, hasOwner, active, t }: { vehicleId: number; fleet: string; hasOwner: boolean; active: boolean; t: Dictionary }) {
   const user = await getCurrentUser();
   if (!user || user.profile.onboarding_step !== "done") return null;
+  if (user.profile.role !== "admin" && (!user.profile.approved || !user.perms.includes("holders"))) return null;
   const view = await getViewerVehicle(user.id, vehicleId, fleet);
   if (view.role) return <div className="mt-3 text-right"><LeaveVehicle fleet={fleet} t={t.social} /></div>;
   if (hasOwner && active) return <div className="mt-3"><RequestPartner fleet={fleet} pending={view.invitePending} t={t.social} /></div>;

@@ -20,6 +20,10 @@ export type Profile = {
   age_confirmed: boolean;
   onboarding_step: OnboardingStep;
   role_id: number | null;
+  /** градът на спотъра */
+  city: string | null;
+  /** одобрен от админ (чак тогава може да избира титуляри) */
+  approved: boolean;
 };
 
 export type CurrentUser = {
@@ -34,7 +38,7 @@ export type CurrentUser = {
   perms: Perm[];
 };
 
-const PROFILE_COLS = "id,display_name,avatar_url,tiktok,role,locale,age_confirmed,onboarding_step,role_id,roles(perms)";
+const PROFILE_COLS = "id,display_name,avatar_url,tiktok,role,locale,age_confirmed,onboarding_step,role_id,city,approved,roles(perms)";
 
 /**
  * Влезлият спотър или null. Чете бисквитките – само в <Suspense>.
