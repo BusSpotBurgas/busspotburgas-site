@@ -81,6 +81,26 @@ const HELP: Record<"bg" | "en", Section[]> = {
       link: { href: "/settings", label: "Настройки" },
     },
     {
+      icon: "🎮",
+      title: "Игри",
+      steps: [
+        "„Кой модел е това?“ – виждаш част от снимка и познаваш модела.",
+        "„Отгатни номера“ – снимката се изяснява бавно; колкото по-бързо познаеш номера, толкова повече точки.",
+        "„Дуел на снимки“ – избираш по-хубавата от две снимки. Всяка седмица има класиране.",
+      ],
+      link: { href: "/games", label: "Игри" },
+    },
+    {
+      icon: "📲",
+      title: "Приложение и тъмен режим",
+      steps: [
+        "Долу на страницата натисни „📲 Инсталирай приложението“ – сайтът се отваря като приложение с икона.",
+        "На iPhone: в Safari „Сподели“ → „Добави към началния екран“.",
+        "Бутонът 🌙 горе включва тъмен режим за нощно спотване.",
+        "В „Профил“ има ⭐ Любими коли и бутон „Сподели профила“ – картинка за Instagram/TikTok.",
+      ],
+    },
+    {
       icon: "💡",
       title: "Идеи и помощ",
       steps: [
@@ -163,6 +183,26 @@ const HELP: Record<"bg" | "en", Section[]> = {
         "For phone notifications: “Settings” → allow push. The admin can send news to everyone or a personal message to you.",
       ],
       link: { href: "/settings", label: "Settings" },
+    },
+    {
+      icon: "🎮",
+      title: "Games",
+      steps: [
+        "“Which model is it?” – see part of a photo and guess the model.",
+        "“Guess the number” – the photo slowly gets sharper; the faster you guess, the more points.",
+        "“Photo duel” – pick the better of two photos. There is a weekly ranking.",
+      ],
+      link: { href: "/games", label: "Games" },
+    },
+    {
+      icon: "📲",
+      title: "App and dark mode",
+      steps: [
+        "At the bottom of the page press “📲 Install the app” – the site opens like an app with an icon.",
+        "On iPhone: in Safari “Share” → “Add to Home Screen”.",
+        "The 🌙 button at the top turns on dark mode for night spotting.",
+        "Your “Profile” has ⭐ Favourite vehicles and a “Share profile” button – a picture for Instagram/TikTok.",
+      ],
     },
     {
       icon: "💡",

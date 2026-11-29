@@ -4,6 +4,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { getUnreadCount } from "@/lib/social";
 import type { Dictionary, Locale } from "@/lib/i18n";
 import { IconBell, IconSearch } from "./icons";
+import { InstallApp, ThemeToggle } from "./Extras";
 import { Logo } from "./Logo";
 import { LangSwitch, LangSwitchView, TopNav, TopNavView } from "./Nav";
 import { Avatar } from "./ProfileForm";
@@ -47,6 +48,7 @@ export function Header({ lang, t }: { lang: Locale; t: Dictionary }) {
           <Suspense fallback={<span className="grid size-9 place-items-center text-muted"><IconBell className="size-5" /></span>}>
             <Bell lang={lang} label={t.nav.notifications} />
           </Suspense>
+          <ThemeToggle label={t.extras.theme} />
           <Suspense fallback={<LangSwitchView lang={lang} label={t.nav.language} pathname={`/${lang}`} />}>
             <LangSwitch lang={lang} label={t.nav.language} />
           </Suspense>
@@ -104,6 +106,9 @@ export function Footer({ t, lang }: { t: Dictionary; lang: Locale }) {
         <nav className="flex flex-wrap gap-x-5 gap-y-2">
           <Link href={`/${lang}/help`} className="hover:text-ink">❓ {t.footer.help}</Link>
           <Link href={`/${lang}/ideas`} className="hover:text-ink">💡 {t.footer.ideas}</Link>
+          <Link href={`/${lang}/games`} className="hover:text-ink">🎮 {t.games.title}</Link>
+          <Link href={`/${lang}/models`} className="hover:text-ink">⚖️ {t.models.title}</Link>
+          <InstallApp t={t.extras.install} />
           <Link href={`/${lang}/rules`} className="hover:text-ink">{t.footer.rules}</Link>
           <Link href={`/${lang}/privacy`} className="hover:text-ink">{t.footer.privacy}</Link>
           <a href="https://www.tiktok.com/@busspotburgas_site" target="_blank" rel="noopener noreferrer" className="hover:text-ink">

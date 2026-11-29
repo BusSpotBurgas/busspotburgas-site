@@ -24,7 +24,7 @@ export async function PhotoOfMonthHero({ lang, t }: { lang: string; t: Dictionar
             <p className="text-xs font-semibold uppercase tracking-widest text-sea-200">🏆 {t.game.potmTitle} · {month}</p>
             <p className="font-display text-2xl font-extrabold">{fmt(t.game.potmBy, { author: m.authorName ?? "" })}</p>
           </div>
-          <Link href={`/${lang}/register`} className="rounded-xl bg-white px-4 py-2.5 font-semibold text-ink hover:bg-sea-50">
+          <Link href={`/${lang}/register`} className="rounded-xl bg-white px-4 py-2.5 font-semibold text-[#0F1B26] hover:bg-[#EEF7FC]">
             {t.game.createProfile}
           </Link>
         </div>

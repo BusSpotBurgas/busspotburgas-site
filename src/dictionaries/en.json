@@ -833,5 +833,95 @@
     "anon": "Deleted account",
     "guestTitle": "Sign in to send an idea",
     "guestLead": "Only registered spotters can send ideas."
+  },
+  "extras": {
+    "theme": "Dark / light mode",
+    "fav": {
+      "add": "Favourite",
+      "remove": "Favourite ✓",
+      "title": "Favourite vehicles",
+      "empty": "No favourites yet. Open a vehicle and press ☆ Favourite."
+    },
+    "avatar": {
+      "title": "Avatar from my photo",
+      "lead": "Pick one of your approved photos as your profile picture.",
+      "none": "You have no approved photos yet.",
+      "remove": "Remove avatar",
+      "saved": "Avatar changed ✔"
+    },
+    "card": {
+      "points": "points",
+      "vehicles": "vehicles",
+      "badges": "badges",
+      "collection": "Collection",
+      "share": "Share profile",
+      "making": "Making…",
+      "failed": "Failed – try again"
+    },
+    "install": {
+      "install": "Install the app",
+      "installed": "The app is installed",
+      "iosTitle": "Add to Home Screen",
+      "iosSteps": "1. Tap the Share button (square with an arrow) in Safari.\n2. Choose “Add to Home Screen”.\n3. Tap “Add” – the busspotburgas icon appears with your other apps.",
+      "close": "Got it"
+    }
+  },
+  "games": {
+    "title": "Games",
+    "lead": "Three games with the spotters' photos. The more photos get uploaded, the better they get.",
+    "guestTitle": "Sign in to play",
+    "guestLead": "The games are for registered spotters.",
+    "tabs": {
+      "model": "Which model is it?",
+      "number": "Guess the number",
+      "duel": "Photo duel"
+    },
+    "notEnough": "Not enough approved photos for this game yet. Upload some and come back! 📸",
+    "score": "Correct",
+    "streak": "In a row",
+    "best": "Best",
+    "right": "Correct! 🎉",
+    "wrong": "No – it is {x}",
+    "next": "Next",
+    "model": {
+      "hint": "You see only part of the photo (a light, a door, a wheel…). Which model is it?"
+    },
+    "number": {
+      "hint": "The photo starts blurred and gets sharper. Guess the fleet number – the faster, the more points.",
+      "points": "Points",
+      "time": "s"
+    },
+    "duel": {
+      "hint": "Which photo is better? Tap it. Your own photos are not shown.",
+      "skip": "Skip",
+      "thanks": "thanks for voting",
+      "week": "This week",
+      "all": "All time",
+      "empty": "No photos with at least 3 duels yet.",
+      "wins": "wins",
+      "rateLimit": "You voted a lot today – come back tomorrow 🙂",
+      "error": "Failed – try again",
+      "noMore": "You voted on every pair for now 👏"
+    }
+  },
+  "models": {
+    "title": "Compare models",
+    "lead": "Pick up to 3 models and see them side by side. The best number in each row is green.",
+    "pick": "Model",
+    "type": "Type",
+    "since": "In Burgas since",
+    "length": "Length (approx.)",
+    "total": "Vehicles",
+    "active": "In service",
+    "photographed": "Photographed",
+    "photos": "Photos",
+    "look": "Looks",
+    "comfort": "Comfort",
+    "sound": "Sound",
+    "rarity": "Rarity",
+    "votes": "Ratings",
+    "ratings": "Spotter ratings",
+    "none": "—",
+    "note": "Vehicle and photo counts come from the site and update automatically. Length is approximate by vehicle type."
   }
 }

@@ -30,7 +30,7 @@ function roundRect(c: CanvasRenderingContext2D, x: number, y: number, w: number,
 }
 
 /** Логото на сайта, нарисувано с canvas (същото като LogoMark). */
-function drawLogo(c: CanvasRenderingContext2D, x: number, y: number, s: number) {
+export function drawLogo(c: CanvasRenderingContext2D, x: number, y: number, s: number) {
   const k = s / 64;
   const box = (bx: number, by: number, w: number, h: number, r: number, fill: string) => {
     c.fillStyle = fill;

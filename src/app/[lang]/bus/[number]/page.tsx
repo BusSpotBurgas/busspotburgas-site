@@ -18,6 +18,7 @@ import { getVehiclePage, type Holder } from "@/lib/photos";
 import { adsTimeline, getVehicleSocial, getViewerVehicle, type RatingStats } from "@/lib/social";
 import { createSessionClient } from "@/lib/supabase/server";
 import { VideoForm } from "@/components/GameClient";
+import { FavoriteButton } from "@/components/Extras";
 import { getVehicleVideos, youtubeId, type Video } from "@/lib/game";
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/bus/[number]">): Promise<Metadata> {
@@ -128,6 +129,7 @@ async function Bus({ params }: { params: PageProps<"/[lang]/bus/[number]">["para
           <div className="flex flex-wrap gap-2">
             <Suspense>
               <ViewerFollow fleet={v.fleet_number} t={t} />
+              <ViewerFavorite fleet={v.fleet_number} t={t} />
             </Suspense>
             <Link href={`/${lang}/upload?bus=${v.fleet_number}`} className="rounded-xl bg-sea-500 px-4 py-2.5 font-semibold text-white hover:bg-sea-600">
               📷 {photos.length ? t.bus.upload : t.bus.beFirst}
@@ -309,6 +311,14 @@ async function ViewerFollow({ fleet, t }: { fleet: string; t: Dictionary }) {
   const db = await createSessionClient();
   const { data } = await db.from("follows").select("target_id").eq("user_id", user.id).eq("target_type", "vehicle").eq("target_id", fleet).maybeSingle();
   return <FollowButton type="vehicle" id={fleet} following={Boolean(data)} t={t.social} />;
+}
+
+async function ViewerFavorite({ fleet, t }: { fleet: string; t: Dictionary }) {
+  const user = await getCurrentUser();
+  if (!user) return null;
+  const db = await createSessionClient();
+  const { data } = await db.from("favorites").select("vehicle_id,vehicles!inner(fleet_number)").eq("user_id", user.id).eq("vehicles.fleet_number", fleet).maybeSingle();
+  return <FavoriteButton fleet={fleet} on={Boolean(data)} t={t.extras.fav} />;
 }
 
 async function ViewerHolder({ vehicleId, fleet, hasOwner, active, t }: { vehicleId: number; fleet: string; hasOwner: boolean; active: boolean; t: Dictionary }) {

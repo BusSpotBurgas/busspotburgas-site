@@ -50,7 +50,7 @@ export function BeforeAfter({ photos, t }: { photos: BAPhoto[]; t: { title: stri
           draggable={false}
         />
         <div className="pointer-events-none absolute inset-y-0 w-0.5 bg-white shadow-[0_0_8px_rgba(0,0,0,.6)]" style={{ left: `${pos}%` }}>
-          <span className="absolute left-1/2 top-1/2 grid size-9 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-white text-ink shadow-lift">⇆</span>
+          <span className="absolute left-1/2 top-1/2 grid size-9 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-white text-[#0F1B26] shadow-lift">⇆</span>
         </div>
         <span className="absolute left-2 top-2 rounded-md bg-black/55 px-2 py-0.5 text-xs font-semibold text-white">{t.before}</span>
         <span className="absolute right-2 top-2 rounded-md bg-black/55 px-2 py-0.5 text-xs font-semibold text-white">{t.now}</span>
