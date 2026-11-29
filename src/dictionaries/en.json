@@ -22,7 +22,8 @@
     "settings": "Settings",
     "admin": "Admin",
     "signOut": "Log out",
-    "signs": "Signs"
+    "signs": "Signs",
+    "spotters": "Spotters"
   },
   "footer": {
     "rules": "Terms",

@@ -53,14 +53,14 @@ export function TopNavView({ lang, items, soon, pathname }: { lang: string; item
           <Link
             key={it.label}
             href={it.href}
-            className={`whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+            className={`whitespace-nowrap rounded-lg px-2.5 py-2 text-sm font-medium transition-colors ${
               isActive(pathname, it.href, lang) ? "bg-sea-50 text-sea-600" : "text-muted hover:bg-canvas hover:text-ink"
             }`}
           >
             {it.label}
           </Link>
         ) : (
-          <span key={it.label} title={soon} className="cursor-default whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium text-muted/50">
+          <span key={it.label} title={soon} className="cursor-default whitespace-nowrap rounded-lg px-2.5 py-2 text-sm font-medium text-muted/50">
             {it.label}
           </span>
         )
