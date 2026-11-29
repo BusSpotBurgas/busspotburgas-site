@@ -26,7 +26,7 @@ export async function getSpotterGame(uid: string) {
   "use cache";
   cacheLife("minutes");
   cacheTag("photos", `game:${uid}`);
-  if (!hasSupabase) return { total: 0, month: 0, rank: "rookie" as Rank, badges: [] as Badge[], collected: [] as string[] };
+  if (!hasSupabase) return { total: 0, month: 0, rank: "rookie" as Rank, badges: [] as Badge[], collected: [] as string[], photos: 0 };
   const db = createPublicClient();
   const [pts, badges, photos] = await Promise.all([
     db.from("user_points").select("total,month_total,rank").eq("user_id", uid).maybeSingle(),
@@ -42,6 +42,7 @@ export async function getSpotterGame(uid: string) {
     rank: (pts.data?.rank as Rank) ?? "rookie",
     badges: (badges.data ?? []) as Badge[],
     collected,
+    photos: (photos.data ?? []).length,
   };
 }
 

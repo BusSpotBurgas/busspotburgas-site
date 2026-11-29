@@ -179,6 +179,7 @@
     "noHolderPerm": "Your role does not allow holder vehicles (e.g. “From another city”). If this is a mistake, write to the admin."
   },
   "me": {
+    "photoStats": "📸 Total photos: {photos} · 🚌 Different buses: {buses}",
     "title": "My profile",
     "settings": "Settings",
     "holders": "My buses",

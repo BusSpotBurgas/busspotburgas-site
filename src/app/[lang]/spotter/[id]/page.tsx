@@ -10,6 +10,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { createSessionClient } from "@/lib/supabase/server";
 import { getDictionary, hasLocale, type Locale } from "@/lib/i18n";
 import { createPublicClient } from "@/lib/supabase/server";
+import { fmt } from "@/lib/fmt";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -53,6 +54,7 @@ async function Spotter({ params }: { params: PageProps<"/[lang]/spotter/[id]">["
         rank={t.ranks[game.rank]}
         points={game.total}
         pointsLabel={t.me.points}
+        stats={fmt(t.me.photoStats, { photos: game.photos, buses: game.collected.length })}
       />
       <Suspense>
         <FollowSpotter id={id} label={t.social} />
