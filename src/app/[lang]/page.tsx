@@ -125,7 +125,6 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
         ) : (
           <p className="mt-4 rounded-card border border-line bg-sand p-4 text-sm">{t.fleet.dbMissing}</p>
         )}
-        <p className="mt-8 rounded-card border border-sea-100 bg-sea-50 p-4 text-sm text-sea-800">{t.home.stageNote}</p>
       </section>
     </>
   );
