@@ -20,7 +20,7 @@ import {
   type Box,
 } from "@/lib/image";
 import { claimPhotoAction, findSimilarAction, submitPhotoAction, discardUploadAction, uploadUrlsAction } from "@/lib/photo-actions";
-import { FILE_LIMITS, LINE_RE, PHOTO_KINDS, type PhotoKind } from "@/lib/photo-shared";
+import { FILE_LIMITS, LINE_RE, MAX_ALSO, PHOTO_KINDS, sofiaDay, type PhotoKind } from "@/lib/photo-shared";
 import { createClient } from "@/lib/supabase/client";
 import { AdInput } from "./AdInput";
 import { FormError, fmt } from "./ui";
@@ -83,6 +83,9 @@ export function Uploader({
   const [place, setPlace] = useState("");
   const [kind, setKind] = useState<PhotoKind | "">("");
   const [ad, setAd] = useState("");
+  const [shotOn, setShotOn] = useState("");
+  const [also, setAlso] = useState<string[]>([]);
+  const [alsoInput, setAlsoInput] = useState("");
   const [description, setDescription] = useState("");
   const [rights, setRights] = useState(false);
   const [result, setResult] = useState<"pending" | "approved">();
@@ -124,6 +127,8 @@ export function Uploader({
       }
       base.current = c;
       setTakenAt(taken);
+      // Датата от снимката (ако я има) – спотърът може да я смени
+      setShotOn(taken ? sofiaDay(taken) : "");
       findSimilarAction(dhash(c)).then(setSimilar).catch(() => {});
       // Без автоматично търсене на лица – спотърът сам докосва, ако иска да замаже нещо
       setBoxes([]);
@@ -209,6 +214,8 @@ export function Uploader({
         height: clean.height,
         dhash: dhash(clean),
         takenAt,
+        shotOn,
+        also,
       });
       if (!r.ok) throw new Error(r.error ?? "generic");
       setResult(r.status === "approved" ? "approved" : "pending");
@@ -238,6 +245,9 @@ export function Uploader({
     setPlace("");
     setKind("");
     setAd("");
+    setShotOn("");
+    setAlso([]);
+    setAlsoInput("");
     setDescription("");
     setRights(false);
     setResult(undefined);
@@ -386,6 +396,45 @@ export function Uploader({
                 </li>
               ))}
             </ul>
+            <div className="rounded-xl border border-line bg-canvas p-3">
+              <p className="text-sm font-medium">🚌 {u.also}</p>
+              <p className="mt-0.5 text-xs text-muted">{u.alsoHint}</p>
+              {also.length > 0 && (
+                <ul className="mt-2 flex flex-wrap gap-2">
+                  {also.map((n) => (
+                    <li key={n}>
+                      <button type="button" onClick={() => setAlso(also.filter((x) => x !== n))} className="num rounded-lg bg-sea-500 px-2.5 py-1 text-sm font-bold text-white" aria-label={`${n} ✕`}>
+                        {n} ✕
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {also.length < MAX_ALSO && (
+                <div className="mt-2 flex gap-2">
+                  <input
+                    className={`${input} num`}
+                    inputMode="numeric"
+                    value={alsoInput}
+                    placeholder={u.vehiclePlaceholder}
+                    onChange={(e) => setAlsoInput(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const n = alsoInput;
+                      if (!vehicles.some((v) => v.fleet_number === n) || n === fleet) return setErr(u.errors.also);
+                      setErr(undefined);
+                      if (!also.includes(n)) setAlso([...also, n]);
+                      setAlsoInput("");
+                    }}
+                    className="shrink-0 rounded-xl border border-line bg-surface px-4 font-semibold hover:border-sea-300"
+                  >
+                    + {u.alsoAdd}
+                  </button>
+                </div>
+              )}
+            </div>
             <FormError message={err} />
             <Nav onBack={() => setStep(1)} onNext={() => (vehicles.some((v) => v.fleet_number === fleet) ? (setErr(undefined), setStep(3)) : setErr(u.errors.vehicle))} t={u} />
           </div>
@@ -402,12 +451,18 @@ export function Uploader({
               <input className={input} value={place} maxLength={80} list="bsb-stops" autoComplete="off" placeholder={u.placePlaceholder} onChange={(e) => setPlace(e.target.value)} />
               <datalist id="bsb-stops">{stops.map((s) => <option key={s} value={s} />)}</datalist>
             </label>
+            <label className="block">
+              <span className="mb-1.5 block text-sm font-medium">📅 {u.shotOn}</span>
+              <input type="date" className={input} value={shotOn} min="2000-01-01" max={sofiaDay()} onChange={(e) => setShotOn(e.target.value)} />
+              <span className="mt-1 block text-xs text-muted">{takenAt ? u.shotOnFromPhoto : u.shotOnHint}</span>
+            </label>
             <FormError message={err} />
             <Nav
               onBack={() => setStep(2)}
               onNext={() => {
                 if (!LINE_RE.test(line.trim())) return setErr(u.errors.line);
                 if (place.trim().length < 2) return setErr(u.errors.place);
+                if (shotOn && (shotOn < "2000-01-01" || shotOn > sofiaDay())) return setErr(u.errors.date);
                 setErr(undefined);
                 setStep(4);
               }}

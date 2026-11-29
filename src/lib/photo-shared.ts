@@ -17,6 +17,12 @@ export const FILE_LIMITS: Record<(typeof PHOTO_FILES)[number], number> = {
 /** Ключ за сравнение на реклами: без главни букви, кавички и интервали („Бургас Инвест″ = БургасИнвест). */
 export const adKey = (s: string) => s.toLocaleLowerCase("bg").replace(/["'„“”″«»`]/g, "").replace(/\s+/g, "");
 
+/** До толкова допълнителни автобуса на една снимка. */
+export const MAX_ALSO = 4;
+export const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+/** Ден (ГГГГ-ММ-ДД) по българско време. */
+export const sofiaDay = (d: Date | string = new Date()) => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Sofia" }).format(new Date(d));
+
 export const LINE_RE = /^[0-9A-Za-zА-Яа-я\- ]{1,12}$/;
 export const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -39,11 +45,15 @@ export type PhotoRow = {
   edited_by_admin: boolean;
   is_night: boolean;
   is_rain: boolean;
+  /** датата на снимане (ГГГГ-ММ-ДД), ако е посочена */
+  shot_on: string | null;
+  /** още автобуси на снимката (номера) */
+  also_fleet: string[];
   vehicles?: { fleet_number: string; model_id: string } | null;
 };
 
 export const PHOTO_COLS =
-  "id,vehicle_id,user_id,author_name,status,kind,line,place,ad,description,width,height,created_at,reject_reason,reject_note,edited_by_admin,is_night,is_rain,vehicles(fleet_number,model_id)";
+  "id,vehicle_id,user_id,author_name,status,kind,line,place,ad,description,width,height,created_at,reject_reason,reject_note,edited_by_admin,is_night,is_rain,shot_on,also_fleet,vehicles(fleet_number,model_id)";
 
 /** Къде са публичните снимки: Cloudflare R2 (ако е зададен адресът) или Supabase Storage. */
 export const PHOTOS_URL = (process.env.NEXT_PUBLIC_PHOTOS_URL ?? "").replace(/\/+$/, "");
