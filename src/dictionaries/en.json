@@ -659,7 +659,7 @@
     },
     "guess": {
       "title": "Guess the line",
-      "hint": "You see half of the front sign, without the number. Which line is it?",
+      "hint": "You see the front sign without the line number. Which line is it?",
       "score": "Correct",
       "streak": "In a row",
       "best": "Best",
