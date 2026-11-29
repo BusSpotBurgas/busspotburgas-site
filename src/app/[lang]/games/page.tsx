@@ -7,7 +7,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { getFleet } from "@/lib/fleet";
 import { getDuelTop, getGamePhotos, weekStart } from "@/lib/games";
 import { getDictionary, hasLocale, type Locale } from "@/lib/i18n";
-import { supabaseUrl } from "@/lib/supabase/env";
+import { photosBase } from "@/lib/photo-shared";
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/games">): Promise<Metadata> {
   const { lang } = await params;
@@ -49,7 +49,7 @@ async function Inner({ lang }: { lang: Locale }) {
       photos={photos}
       models={fleet.models.map((m) => ({ id: m.id, name: m.name }))}
       uid={user.id}
-      base={`${supabaseUrl}/storage/v1/object/public/photos-public`}
+      base={photosBase}
       lang={lang}
       top={{ week, all }}
       t={t.games}

@@ -19,7 +19,7 @@ export function SpotterDirectory({ spotters, models, ranks, lang, t }: { spotter
   const list = useMemo(() => {
     const s = q.trim().toLowerCase();
     const filtered = spotters.filter(
-      (p) => (!only || p.holders.length > 0) && (!s || p.name.toLowerCase().includes(s) || p.holders.some((h) => h.fleet.includes(s)))
+      (p) => (!only || p.holders.length > 0) && (!s || p.name.toLowerCase().includes(s) || (p.city ?? "").toLowerCase().includes(s) || p.holders.some((h) => h.fleet.includes(s)))
     );
     const cmp: Record<Sort, (a: SpotterCard, b: SpotterCard) => number> = {
       points: (a, b) => b.points - a.points,
@@ -70,6 +70,7 @@ export function SpotterDirectory({ spotters, models, ranks, lang, t }: { spotter
                     {p.isAdmin && <span className="rounded-full bg-sea-500 px-2 py-0.5 text-[10px] font-bold uppercase text-white">{t.admin}</span>}
                   </div>
                   <p className="text-xs text-muted">
+                    {p.city && <>📍 {p.city} · </>}
                     {ranks[p.rank]} · ⭐ {p.points} {t.points} · 📸 {p.photos} {t.photos}
                     {p.tiktok && (
                       <>

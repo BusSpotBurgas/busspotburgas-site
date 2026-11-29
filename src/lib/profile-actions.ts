@@ -2,8 +2,11 @@
 
 import { updateTag } from "next/cache";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import type { OnboardingStep } from "./auth";
+import { photosBase } from "./photo-shared";
 import { supabaseUrl } from "./supabase/env";
+import { notifyUsers } from "./notify";
 import { createAdminClient, createSessionClient } from "./supabase/server";
 import type { FormState } from "./auth-actions";
 
@@ -45,26 +48,47 @@ export async function saveProfileAction(_: FormState, f: FormData): Promise<Form
   const name = String(f.get("display_name") ?? "").trim().replace(/\s+/g, " ");
   const tiktok = String(f.get("tiktok") ?? "").trim().replace(/^@/, "");
   const avatar = String(f.get("avatar_url") ?? "").trim();
+  const city = String(f.get("city") ?? "").trim().replace(/s+/g, " ");
 
   if (name.length < 2 || name.length > 32 || NAME_BAD.test(name)) return { error: "nameInvalid" };
   if (tiktok && !TIKTOK_RE.test(tiktok)) return { error: "tiktokInvalid" };
+  if (city.length < 2 || city.length > 40 || /[<>{}[]\]/.test(city)) return { error: "cityInvalid" };
   // Снимката трябва да е в собствената папка на спотъра в нашия Supabase
   // или негова одобрена снимка (базата проверява, че е негова)
   const avatarPrefix = `${supabaseUrl}/storage/v1/object/public/avatars/${uid}/`;
-  const photoAvatar = new RegExp(`^${supabaseUrl.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}/storage/v1/object/public/photos-public/[0-9a-f-]{36}/thumb$`);
-  if (avatar && !avatar.startsWith(avatarPrefix) && !photoAvatar.test(avatar)) return { error: "avatarType" };
+  const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const photoAvatar = new RegExp(`^${esc(supabaseUrl)}/storage/v1/object/public/photos-public/[0-9a-f-]{36}/thumb$`);
+  const r2Avatar = new RegExp(`^${esc(photosBase)}/[0-9a-f-]{36}/thumb$`);
+  if (avatar && !avatar.startsWith(avatarPrefix) && !photoAvatar.test(avatar) && !r2Avatar.test(avatar)) return { error: "avatarType" };
 
   const { error } = await db
     .from("profiles")
-    .update({ display_name: name, tiktok: tiktok || null, avatar_url: avatar || null })
+    .update({ display_name: name, tiktok: tiktok || null, avatar_url: avatar || null, city })
     .eq("id", uid);
   if (error)
     return { error: error.code === "23505" ? "nameTaken" : error.code === "23514" ? "nameInvalid" : error.message.includes("bad_avatar") ? "avatarType" : "generic" };
-  if (f.get("advance") === "1") await advance(db, uid, "holders");
+  if (f.get("advance") === "1") {
+    // Без стъпка за титуляри – първо админът одобрява профила
+    await advance(db, uid, "tour");
+    after(() => notifyAdminsNewUser(uid, name, city));
+  }
   return { ok: true };
 }
 
-export type HolderResult = "owner" | "already" | "taken" | "inactive" | "not_found" | "released" | "not_holder" | "has_partners" | "ok" | "has_holders" | "error";
+export type HolderResult = "owner" | "already" | "taken" | "inactive" | "not_found" | "released" | "not_holder" | "has_partners" | "ok" | "has_holders" | "not_approved" | "no_perm" | "error";
+
+/** Нов спотър → известие (и push) до админите, за да го одобрят. */
+async function notifyAdminsNewUser(uid: string, name: string, city: string) {
+  try {
+    const admin = createAdminClient();
+    const { data: me } = await admin.from("profiles").select("approved").eq("id", uid).single();
+    if (me?.approved) return;
+    const { data: admins } = await admin.from("profiles").select("id").eq("role", "admin");
+    await notifyUsers((admins ?? []).map((a) => a.id as string), "user_pending", { author: name, text: city });
+  } catch (e) {
+    console.error("notify admins:", e);
+  }
+}
 
 export async function claimVehicleAction(fleet: string): Promise<HolderResult> {
   const { db } = await session();

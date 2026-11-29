@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Avatar } from "@/components/ProfileForm";
 import { RoleSelect } from "@/components/AdminRoles";
+import { ApproveUser, DeleteUser } from "@/components/AdminHolders";
 import { requireUser } from "@/lib/auth";
 import { getDictionary, hasLocale, type Locale } from "@/lib/i18n";
 import { createAdminClient } from "@/lib/supabase/server";
@@ -36,6 +37,9 @@ type Row = {
   pending: number;
   points: number;
   holders: { fleet: string; role: "owner" | "partner"; model: string }[];
+  city: string | null;
+  /** профилът е одобрен от админ */
+  accepted: boolean;
   noHolder: string[];
 };
 
@@ -50,7 +54,7 @@ async function Users({ lang }: { lang: Locale }) {
   const admin = createAdminClient();
   const [auth, profiles, photos, points, roles, holders, noHolder, models] = await Promise.all([
     admin.auth.admin.listUsers({ perPage: 1000 }),
-    admin.from("profiles").select("id,display_name,avatar_url,role,onboarding_step,role_id"),
+    admin.from("profiles").select("id,display_name,avatar_url,role,onboarding_step,role_id,city,approved"),
     admin.from("photos").select("user_id,status"),
     admin.from("user_points").select("user_id,total"),
     admin.from("roles").select("id,name").order("id"),
@@ -83,6 +87,8 @@ async function Users({ lang }: { lang: Locale }) {
         approved: count(u.id, "approved"),
         pending: count(u.id, "pending"),
         points: pts.get(u.id) ?? 0,
+        city: (p?.city as string | null) ?? null,
+        accepted: Boolean(p?.approved) || p?.role === "admin",
         holders: holderRows
           .filter((h) => h.user_id === u.id && h.vehicles)
           .map((h) => ({ fleet: h.vehicles!.fleet_number, role: h.role, model: modelName.get(h.vehicles!.model_id) ?? "" }))
@@ -90,7 +96,8 @@ async function Users({ lang }: { lang: Locale }) {
         noHolder: (noHolder.data ?? []).filter((n) => n.user_id === u.id).map((n) => modelName.get(n.model_id as string) ?? String(n.model_id)),
       };
     })
-    .sort((a, b) => b.created.localeCompare(a.created));
+    // Чакащите одобрение – най-отгоре
+    .sort((a, b) => Number(a.accepted) - Number(b.accepted) || b.created.localeCompare(a.created));
 
   const loc = lang === "bg" ? "bg-BG" : "en-GB";
   const when = (s: string | null) => (s ? new Date(s).toLocaleString(loc, { dateStyle: "medium", timeStyle: "short", timeZone: "Europe/Sofia" }) : "—");
@@ -101,6 +108,7 @@ async function Users({ lang }: { lang: Locale }) {
     { label: u.finished, value: rows.filter((r) => r.step === "done").length },
     { label: u.withPhotos, value: rows.filter((r) => r.approved > 0).length },
     { label: u.withHolder, value: rows.filter((r) => r.holders.length > 0).length },
+    { label: u.waiting, value: rows.filter((r) => !r.accepted).length },
   ];
 
   return (
@@ -110,7 +118,7 @@ async function Users({ lang }: { lang: Locale }) {
       </Link>
       <h1 className="font-display text-3xl font-extrabold">👥 {u.title}</h1>
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
         {stats.map((s) => (
           <div key={s.label} className="rounded-card border border-line bg-surface p-4 text-center shadow-card">
             <p className="num text-3xl font-extrabold">{s.value}</p>
@@ -136,8 +144,19 @@ async function Users({ lang }: { lang: Locale }) {
                   {r.role === "admin" && <span className="rounded-full bg-sea-500 px-2 py-0.5 text-xs font-bold text-white">{u.admin}</span>}
                   {!r.confirmed && <span className="rounded-full bg-sand px-2 py-0.5 text-xs font-semibold">{u.unconfirmed}</span>}
                   {r.step !== "done" && <span className="rounded-full bg-canvas px-2 py-0.5 text-xs text-muted">{u.onboarding}</span>}
+                  {!r.accepted && <span className="rounded-full bg-stop/15 px-2 py-0.5 text-xs font-semibold text-stop">⏳ {u.waitingBadge}</span>}
                 </div>
                 <p className="truncate text-sm text-muted">{r.email}</p>
+                <p className="text-sm">📍 {r.city ?? <span className="text-muted">{u.noCity}</span>}</p>
+                {r.role !== "admin" && (
+                  <div className="mt-2">
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                      <ApproveUser userId={r.id} approved={r.accepted} t={{ approve: u.approve, unapprove: u.unapprove, confirmUnapprove: u.confirmUnapprove, error: t.errors.generic }} />
+                      <Link href={`/${lang}/admin/messages/${r.id}`} className="text-xs font-semibold text-sea-600 hover:underline">✉️ {u.write}</Link>
+                      <DeleteUser userId={r.id} name={r.name ?? r.email} t={{ del: u.del, confirm1: u.delConfirm1, confirm2: u.delConfirm2, error: t.errors.generic }} />
+                    </div>
+                  </div>
+                )}
                 {r.role !== "admin" && (
                   <div className="mt-2">
                     <RoleSelect userId={r.id} value={r.roleId} roles={roleList} label={t.roles.role} />

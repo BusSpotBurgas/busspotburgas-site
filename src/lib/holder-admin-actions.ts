@@ -2,7 +2,7 @@
 
 import { updateTag } from "next/cache";
 import { getCurrentUser } from "./auth";
-import { createSessionClient } from "./supabase/server";
+import { createAdminClient, createSessionClient } from "./supabase/server";
 
 type R = { ok: true } | { error: string };
 const FLEET_RE = /^[0-9A-Za-z-]{1,10}$/;
@@ -38,5 +38,36 @@ export async function adminRemoveHolderAction(fleet: string, userId: string): Pr
   const { data, error } = await db.rpc("admin_remove_holder", { p_fleet_number: fleet, p_user: userId });
   if (error || data !== "ok") return { error: "generic" };
   refresh(fleet);
+  return { ok: true };
+}
+
+/** Админът одобрява профил (тогава спотърът може да избира титуляри) или маха одобрението. */
+export async function adminApproveUserAction(userId: string, ok: boolean): Promise<R> {
+  if (!UUID_RE.test(userId)) return { error: "bad" };
+  const db = await adminDb();
+  if (!db) return { error: "not_admin" };
+  const { data, error } = await db.rpc("admin_approve_user", { p_user: userId, p_ok: ok });
+  if (error || data !== "ok") return { error: "generic" };
+  updateTag("spotters");
+  return { ok: true };
+}
+
+/** Админът трие профил на спотър (не и на админ). Снимките остават като „Бивш спотър“. */
+export async function adminDeleteUserAction(userId: string): Promise<R> {
+  if (!UUID_RE.test(userId)) return { error: "bad" };
+  const db = await adminDb();
+  if (!db) return { error: "not_admin" };
+  const admin = createAdminClient();
+  const { data: p } = await admin.from("profiles").select("role").eq("id", userId).maybeSingle();
+  if (!p) return { error: "not_found" };
+  if (p.role === "admin") return { error: "is_admin" };
+  // Снимката на профила
+  const { data: files } = await admin.storage.from("avatars").list(userId);
+  if (files?.length) await admin.storage.from("avatars").remove(files.map((x) => `${userId}/${x.name}`));
+  const { error } = await admin.auth.admin.deleteUser(userId);
+  if (error) return { error: "generic" };
+  updateTag("spotters");
+  updateTag("fleet");
+  updateTag("photos");
   return { ok: true };
 }

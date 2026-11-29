@@ -29,7 +29,13 @@ async function Holders({ lang }: { lang: Locale }) {
       </Link>
       <h1 className="mt-2 font-display text-3xl font-extrabold">{t.onboarding.holdersTitle}</h1>
       <p className="mt-2 mb-6 text-sm text-muted">{t.onboarding.holdersLead}</p>
+      {!user.profile.approved && user.profile.role !== "admin" ? (
+        <p className="rounded-card border border-stop/30 bg-sand p-5">⏳ {t.onboarding.pendingApproval}</p>
+      ) : !user.perms.includes("holders") ? (
+        <p className="rounded-card border border-line bg-surface p-5 text-muted">🔒 {t.onboarding.noHolderPerm}</p>
+      ) : (
       <HoldersEditor models={data.models} vehicles={data.vehicles} noHolder={data.noHolder} t={{ onboarding: t.onboarding, errors: t.errors, social: t.social }} />
+      )}
     </div>
   );
 }

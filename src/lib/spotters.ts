@@ -10,6 +10,7 @@ export type SpotterCard = {
   name: string;
   avatar: string | null;
   tiktok: string | null;
+  city: string | null;
   isAdmin: boolean;
   points: number;
   rank: Rank;
@@ -25,7 +26,7 @@ export async function getSpotterDirectory(): Promise<SpotterCard[]> {
   if (!hasSupabase) return [];
   const db = createPublicClient();
   const [profiles, holders, points, photos] = await Promise.all([
-    db.from("profiles").select("id,display_name,avatar_url,tiktok,role").not("display_name", "is", null).limit(5000),
+    db.from("profiles").select("id,display_name,avatar_url,tiktok,role,city").not("display_name", "is", null).limit(5000),
     db.from("vehicle_holders").select("user_id,role,vehicles(fleet_number,model_id)").limit(10000),
     db.from("user_points").select("user_id,total,rank").limit(5000),
     db.from("photos").select("user_id").eq("status", "approved").limit(50000),
@@ -49,6 +50,7 @@ export async function getSpotterDirectory(): Promise<SpotterCard[]> {
         name: p.display_name as string,
         avatar: (p.avatar_url as string | null) ?? null,
         tiktok: (p.tiktok as string | null) ?? null,
+        city: (p.city as string | null) ?? null,
         isAdmin: p.role === "admin",
         points: Number(pt?.total ?? 0),
         rank: ((pt?.rank as Rank) ?? "rookie") as Rank,

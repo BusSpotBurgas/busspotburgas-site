@@ -129,7 +129,8 @@
     "mfaInvalid": "Wrong code. Try again.",
     "deleteConfirm": "Type the word exactly to confirm.",
     "captchaRetry": "The \"not a robot\" check failed – retrying…",
-    "noPerm": "Your role does not allow this."
+    "noPerm": "Your role does not allow this.",
+    "cityInvalid": "Enter your city (2–40 characters)."
   },
   "onboarding": {
     "stepOf": "Step {n} of {total}",
@@ -171,7 +172,11 @@
         "title": "Rankings",
         "text": "Every month: top spotters, photo of the month and spotter of the month. Complete the album!"
       }
-    ]
+    ],
+    "city": "City",
+    "cityHint": "Where are you from? E.g. Burgas, Aytos, Pomorie…",
+    "pendingApproval": "Your profile is waiting for admin approval. After that you can pick a holder vehicle – you will get a notification.",
+    "noHolderPerm": "Your role does not allow holder vehicles (e.g. “From another city”). If this is a mistake, write to the admin."
   },
   "me": {
     "title": "My profile",
@@ -628,7 +633,17 @@
     "noHolders": "No holder vehicle yet.",
     "owner": "owner",
     "partner": "co-owner",
-    "noHolderFor": "“No holder” for"
+    "noHolderFor": "“No holder” for",
+    "waiting": "Waiting for approval",
+    "waitingBadge": "Waiting for approval",
+    "approve": "Approve",
+    "unapprove": "Remove approval",
+    "confirmUnapprove": "Remove the approval? The spotter will not be able to pick new holder vehicles.",
+    "noCity": "no city given",
+    "write": "Write",
+    "del": "Delete profile",
+    "delConfirm1": "Delete the profile of {name}? Their photos stay as “Former spotter”; their points, holder vehicles and comments are removed. This can NOT be undone.",
+    "delConfirm2": "To confirm, type the name: {name}"
   },
   "signs": {
     "title": "Signs",
@@ -682,7 +697,8 @@
     "spotters": "Spotter profiles",
     "upload": "Uploading photos",
     "comment": "Comments & likes",
-    "rate": "Vehicle ratings"
+    "rate": "Vehicle ratings",
+    "holders": "Holder vehicles"
   },
   "roles": {
     "title": "Roles",
@@ -947,7 +963,7 @@
   "spotters": {
     "title": "Spotters",
     "lead": "All spotters on the site and their holder vehicles. Click a name for the profile or a number for the vehicle.",
-    "search": "Search by name or fleet number…",
+    "search": "Search by name, city or fleet number…",
     "sort": "Sort",
     "byPoints": "By points",
     "byPhotos": "By photos",
@@ -962,5 +978,24 @@
     "partner": "co-owner",
     "none": "No spotters found.",
     "count": "{n} spotters"
+  },
+  "threads": {
+    "myTitle": "Messages from the admin",
+    "myLead": "Messages from the admin to you. You can reply once the admin has written to you.",
+    "adminTitle": "Conversations",
+    "adminLead": "Conversations with spotters. Unread replies are on top.",
+    "none": "No conversations yet. Write to a spotter from “Registered” → “✉️ Write”.",
+    "ui": {
+      "admin": "Admin",
+      "you": "You",
+      "spotter": "Spotter",
+      "placeholder": "Write a message…",
+      "send": "Send",
+      "empty": "No messages yet.",
+      "noThread": "You can reply once the admin writes to you.",
+      "rateLimit": "Too many messages – try again in a bit.",
+      "error": "Failed – try again",
+      "read": "read"
+    }
   }
 }

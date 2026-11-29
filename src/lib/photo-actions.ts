@@ -16,6 +16,7 @@ import {
   type PhotoKind,
   type RejectReason,
 } from "./photo-shared";
+import * as store from "./photo-store";
 import { createAdminClient, createSessionClient } from "./supabase/server";
 
 export type ActionResult = { ok?: boolean; error?: string; id?: string; status?: string };
@@ -51,16 +52,12 @@ function hasMetadata(buf: Uint8Array): boolean {
 
 /** Проверява трите качени файла в частната папка на спотъра. */
 async function verifyUpload(uid: string, id: string): Promise<string | null> {
-  const admin = createAdminClient();
-  const { data: list, error } = await admin.storage.from("photos-private").list(`${uid}/${id}`);
-  if (error || !list) return "upload_missing";
-  for (const f of PHOTO_FILES) {
-    const obj = list.find((o) => o.name === f);
-    const size = Number(obj?.metadata?.size ?? 0);
-    const type = String(obj?.metadata?.mimetype ?? "");
-    if (!obj || size <= 0 || size > FILE_LIMITS[f] || !["image/webp", "image/jpeg"].includes(type)) return "upload_invalid";
-    const { data: blob } = await admin.storage.from("photos-private").download(`${uid}/${id}/${f}`);
-    if (!blob || hasMetadata(new Uint8Array(await blob.arrayBuffer()))) return "upload_metadata";
+  const files = await Promise.all(PHOTO_FILES.map((f) => store.readPrivate(uid, id, f)));
+  for (let i = 0; i < PHOTO_FILES.length; i++) {
+    const obj = files[i];
+    if (!obj) return "upload_missing";
+    if (obj.size <= 0 || obj.size > FILE_LIMITS[PHOTO_FILES[i]] || !["image/webp", "image/jpeg"].includes(obj.type)) return "upload_invalid";
+    if (hasMetadata(obj.bytes)) return "upload_metadata";
   }
   return null;
 }
@@ -68,20 +65,11 @@ async function verifyUpload(uid: string, id: string): Promise<string | null> {
 /** Премества display + thumb в публичната кофа (при одобрение). */
 async function publish(uid: string | null, id: string) {
   if (!uid) return;
-  const admin = createAdminClient();
-  // Двата файла едновременно (всяка заявка минава през океана – Охайо → Франкфурт)
-  await admin.storage.from("photos-public").remove([`${id}/display`, `${id}/thumb`]);
-  const results = await Promise.all(
-    (["display", "thumb"] as const).map((f) =>
-      admin.storage.from("photos-private").copy(`${uid}/${id}/${f}`, `${id}/${f}`, { destinationBucket: "photos-public" })
-    )
-  );
-  const failed = results.find((r) => r.error);
-  if (failed?.error) throw failed.error;
+  await store.publish(uid, id);
 }
 
 async function unpublish(id: string) {
-  await createAdminClient().storage.from("photos-public").remove([`${id}/display`, `${id}/thumb`]);
+  await store.unpublish(id);
 }
 
 /** След одобрение: автор (камбанка), титуляри на колата и последователи на автора/колата. */
@@ -121,6 +109,25 @@ function refresh() {
 }
 
 // ── Спотър ───────────────────────────────────────────────────────────────
+
+/** Адреси за качване направо в Cloudflare R2 (null = качва се както досега в Supabase). */
+export async function uploadUrlsAction(id: string, types: Record<(typeof PHOTO_FILES)[number], string>): Promise<Record<(typeof PHOTO_FILES)[number], string> | null> {
+  const user = await getCurrentUser();
+  if (!user || !UUID_RE.test(id)) return null;
+  if (!user.perms.includes("upload")) return null;
+  for (const f of PHOTO_FILES) if (!["image/webp", "image/jpeg"].includes(types?.[f])) return null;
+  return store.uploadUrls(user.id, id, types);
+}
+
+/** Чисти качените файлове, ако качването не е завършило. */
+export async function discardUploadAction(id: string): Promise<void> {
+  const user = await getCurrentUser();
+  if (!user || !UUID_RE.test(id)) return;
+  const db = await createSessionClient();
+  const { data } = await db.from("photos").select("id").eq("id", id).maybeSingle();
+  if (data) return; // снимката вече е записана – не трием
+  await store.removePrivate(user.id, id);
+}
 
 export async function findSimilarAction(dhash: string) {
   if (!/^[0-9a-f]{16}$/.test(dhash)) return [];
@@ -230,8 +237,7 @@ export async function deletePhotoAction(id: string): Promise<ActionResult> {
   if (!p) return { error: "generic" };
   const { error } = await db.from("photos").delete().eq("id", id); // RLS: автор или админ
   if (error) return { error: "generic" };
-  const admin = createAdminClient();
-  if (p.user_id) await admin.storage.from("photos-private").remove(PHOTO_FILES.map((f) => `${p.user_id}/${id}/${f}`));
+  if (p.user_id) await store.removePrivate(p.user_id, id);
   await unpublish(id);
   refresh();
   return { ok: true };
@@ -244,8 +250,7 @@ export async function originalUrlAction(id: string): Promise<string | null> {
   const db = await createSessionClient();
   const { data: p } = await db.from("photos").select("user_id").eq("id", id).maybeSingle();
   if (!p || p.user_id !== user.id) return null;
-  const { data } = await db.storage.from("photos-private").createSignedUrl(`${user.id}/${id}/original`, 120, { download: `busspot-${id.slice(0, 8)}.webp` });
-  return data?.signedUrl ?? null;
+  return store.originalUrl(user.id, id);
 }
 
 /** „Това е моя снимка“. */

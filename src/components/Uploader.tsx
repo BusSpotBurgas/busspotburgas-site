@@ -19,7 +19,7 @@ import {
   type Area,
   type Box,
 } from "@/lib/image";
-import { claimPhotoAction, findSimilarAction, submitPhotoAction } from "@/lib/photo-actions";
+import { claimPhotoAction, findSimilarAction, submitPhotoAction, discardUploadAction, uploadUrlsAction } from "@/lib/photo-actions";
 import { FILE_LIMITS, LINE_RE, PHOTO_KINDS, type PhotoKind } from "@/lib/photo-shared";
 import { createClient } from "@/lib/supabase/client";
 import { FormError, fmt } from "./ui";
@@ -163,6 +163,7 @@ export function Uploader({
     const id = crypto.randomUUID();
     const db = createClient();
     const paths: string[] = [];
+    let r2Used = false;
     try {
       const clean = copyCanvas(c0);
       blurBoxes(clean, boxes);
@@ -173,15 +174,24 @@ export function Uploader({
         encode(display, FILE_LIMITS.display, 0.84),
         encode(cropThumb(clean, area), FILE_LIMITS.thumb, 0.8),
       ]);
-      for (const [name, blob] of [
+      const files = [
         ["original", original],
         ["display", displayBlob],
         ["thumb", thumb],
-      ] as const) {
-        const path = `${uid}/${id}/${name}`;
-        const { error } = await db.storage.from("photos-private").upload(path, blob, { contentType: blob.type, upsert: false });
-        if (error) throw new Error("upload_missing");
-        paths.push(path);
+      ] as const;
+      // Cloudflare R2: сървърът дава временни адреси и файловете отиват направо там
+      const urls = await uploadUrlsAction(id, { original: original.type, display: displayBlob.type, thumb: thumb.type });
+      if (urls) {
+        r2Used = true;
+        const res = await Promise.all(files.map(([name, blob]) => fetch(urls[name], { method: "PUT", body: blob, headers: { "content-type": blob.type } })));
+        if (res.some((r) => !r.ok)) throw new Error("upload_missing");
+      } else {
+        for (const [name, blob] of files) {
+          const path = `${uid}/${id}/${name}`;
+          const { error } = await db.storage.from("photos-private").upload(path, blob, { contentType: blob.type, upsert: false });
+          if (error) throw new Error("upload_missing");
+          paths.push(path);
+        }
       }
       const r = await submitPhotoAction({
         id,
@@ -202,6 +212,7 @@ export function Uploader({
       setStep(5);
     } catch (e) {
       if (paths.length) await db.storage.from("photos-private").remove(paths);
+      if (r2Used) await discardUploadAction(id).catch(() => {});
       const key = (e instanceof Error ? e.message : "generic") as keyof typeof u.errors;
       setErr(u.errors[key] ?? u.errors.generic);
       setPhase("crop");

@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { PhotoMap } from "@/components/PhotoMap";
 import { getDictionary, hasLocale } from "@/lib/i18n";
 import { getPhotoMap } from "@/lib/photo-map";
-import { supabaseUrl } from "@/lib/supabase/env";
+import { photosBase } from "@/lib/photo-shared";
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/map">): Promise<Metadata> {
   const { lang } = await params;
@@ -21,7 +21,7 @@ export default async function MapPage({ params }: PageProps<"/[lang]/map">) {
       <h1 className="font-display text-3xl font-extrabold tracking-tight sm:text-4xl">🗺️ {t.map.title}</h1>
       <p className="mt-2 max-w-2xl text-muted">{t.map.lead}</p>
       <div className="mt-6">
-        <PhotoMap markers={data.markers} lang={lang} thumbBase={`${supabaseUrl}/storage/v1/object/public/photos-public`} photosLabel={t.map.photos} />
+        <PhotoMap markers={data.markers} lang={lang} thumbBase={photosBase} photosLabel={t.map.photos} />
       </div>
       {data.markers.length === 0 ? (
         <p className="mt-4 text-sm text-muted">{t.map.empty}</p>

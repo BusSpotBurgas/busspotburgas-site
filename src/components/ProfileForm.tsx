@@ -50,7 +50,7 @@ export function ProfileForm({
 }: {
   uid: string;
   t: T;
-  initial: { display_name: string | null; tiktok: string | null; avatar_url: string | null };
+  initial: { display_name: string | null; tiktok: string | null; avatar_url: string | null; city?: string | null };
   submitLabel: string;
   advance?: boolean;
   onSaved?: () => void;
@@ -130,6 +130,22 @@ export function ProfileForm({
         required
         autoComplete="nickname"
       />
+      <Field
+        label={t.onboarding.city}
+        hint={t.onboarding.cityHint}
+        name="city"
+        defaultValue={initial.city ?? ""}
+        minLength={2}
+        maxLength={40}
+        required
+        list="bsb-cities"
+        autoComplete="address-level2"
+      />
+      <datalist id="bsb-cities">
+        {["Бургас", "Айтос", "Поморие", "Несебър", "Созопол", "Камено", "Карнобат", "Средец", "Приморско", "Царево", "Варна", "София", "Пловдив", "Ямбол", "Стара Загора"].map((c) => (
+          <option key={c} value={c} />
+        ))}
+      </datalist>
       <Field
         label={t.onboarding.tiktok}
         hint={t.onboarding.tiktokHint}

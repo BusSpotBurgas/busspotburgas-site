@@ -59,7 +59,9 @@ export function HolderPicker({
         else if (r === "taken") {
           onChange(vehicles.map((x) => (x === v ? { ...x, owner: "other" } : x)), noHolder);
           setErr(t.onboarding.takenHint);
-        } else setErr(t.errors.generic);
+        } else if (r === "not_approved") setErr(t.onboarding.pendingApproval);
+        else if (r === "no_perm") setErr(t.onboarding.noHolderPerm);
+        else setErr(t.errors.generic);
       }
       setBusyNum(undefined);
     });

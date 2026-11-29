@@ -1,6 +1,7 @@
 import "server-only";
 
 import { cacheLife, cacheTag } from "next/cache";
+import * as store from "./photo-store";
 import { PHOTO_COLS, UUID_RE, type PhotoRow } from "./photo-shared";
 import { hasSupabase } from "./supabase/env";
 import { createPublicClient, createSessionClient } from "./supabase/server";
@@ -119,10 +120,9 @@ async function withPrivatePreviews(
   privateRows: PhotoRow[],
   all: PhotoRow[]
 ): Promise<(PhotoRow & { preview?: string })[]> {
-  const paths = privateRows.filter((r) => r.user_id).map((r) => `${r.user_id}/${r.id}/display`);
-  const signed = paths.length ? (await db.storage.from("photos-private").createSignedUrls(paths, 3600)).data ?? [] : [];
-  const map = new Map(signed.map((s) => [s.path ?? "", s.signedUrl]));
-  return all.map((r) => ({ ...r, preview: (r.user_id && map.get(`${r.user_id}/${r.id}/display`)) || undefined }));
+  void db;
+  const map = await store.previews(privateRows.filter((r) => r.user_id).map((r) => ({ uid: r.user_id as string, id: r.id })));
+  return all.map((r) => ({ ...r, preview: map.get(r.id) }));
 }
 
 /** Снимка на деня: най-харесваната одобрена снимка от последните 7 дни (при равенство – по-новата). */
