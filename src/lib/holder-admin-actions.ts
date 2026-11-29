@@ -1,0 +1,42 @@
+"use server";
+
+import { updateTag } from "next/cache";
+import { getCurrentUser } from "./auth";
+import { createSessionClient } from "./supabase/server";
+
+type R = { ok: true } | { error: string };
+const FLEET_RE = /^[0-9A-Za-z-]{1,10}$/;
+const UUID_RE = /^[0-9a-f-]{36}$/i;
+
+async function adminDb() {
+  const user = await getCurrentUser();
+  if (!user || user.profile.role !== "admin" || user.aal !== "aal2") return null;
+  return createSessionClient();
+}
+
+function refresh(fleet: string) {
+  updateTag(`vehicle:${fleet}`);
+  updateTag("fleet");
+}
+
+/** Админът слага/сменя титуляр: собственик или ортак (може да има няколко собственика). Базата проверява пак. */
+export async function adminSetHolderAction(fleet: string, userId: string, role: "owner" | "partner"): Promise<R> {
+  if (!FLEET_RE.test(fleet) || !UUID_RE.test(userId) || !["owner", "partner"].includes(role)) return { error: "bad" };
+  const db = await adminDb();
+  if (!db) return { error: "not_admin" };
+  const { data, error } = await db.rpc("admin_set_holder", { p_fleet_number: fleet, p_user: userId, p_role: role });
+  if (error || data !== "ok") return { error: "generic" };
+  refresh(fleet);
+  return { ok: true };
+}
+
+/** Админът маха титуляр от колата. */
+export async function adminRemoveHolderAction(fleet: string, userId: string): Promise<R> {
+  if (!FLEET_RE.test(fleet) || !UUID_RE.test(userId)) return { error: "bad" };
+  const db = await adminDb();
+  if (!db) return { error: "not_admin" };
+  const { data, error } = await db.rpc("admin_remove_holder", { p_fleet_number: fleet, p_user: userId });
+  if (error || data !== "ok") return { error: "generic" };
+  refresh(fleet);
+  return { ok: true };
+}

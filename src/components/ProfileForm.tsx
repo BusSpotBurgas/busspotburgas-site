@@ -4,6 +4,7 @@ import { useActionState, useEffect, useRef, useState } from "react";
 import type { FormState } from "@/lib/auth-actions";
 import type { Dictionary } from "@/lib/i18n";
 import { saveProfileAction } from "@/lib/profile-actions";
+import { stripJpegMetadata } from "@/lib/jpeg-strip";
 import { createClient } from "@/lib/supabase/client";
 import { Field, FormError, FormOk, Submit } from "./ui";
 
@@ -13,14 +14,18 @@ type ErrKey = keyof Dictionary["errors"];
 const TYPES = ["image/jpeg", "image/png", "image/webp"];
 const MAX_IN = 10 * 1024 * 1024;
 
-/** Изрязва квадрат от средата и смалява до 512 px WebP (махат се и данните за GPS). */
+/** Изрязва квадрат от средата и смалява до 512 px WebP, а на iPhone – JPEG (махат се и данните за GPS). */
 async function toSquareWebp(file: File): Promise<Blob> {
   const bmp = await createImageBitmap(file);
   const side = Math.min(bmp.width, bmp.height);
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = 512;
   canvas.getContext("2d")!.drawImage(bmp, (bmp.width - side) / 2, (bmp.height - side) / 2, side, side, 0, 0, 512, 512);
-  return new Promise((res, rej) => canvas.toBlob((b) => (b ? res(b) : rej(new Error("blob"))), "image/webp", 0.86));
+  const as = (type: string) => new Promise<Blob>((res, rej) => canvas.toBlob((b) => (b ? res(b) : rej(new Error("blob"))), type, 0.86));
+  const webp = await as("image/webp");
+  // iPhone не записва WebP (връща PNG) – тогава JPEG без метаданни
+  if (webp.type === "image/webp") return webp;
+  return new Blob([new Uint8Array(stripJpegMetadata(new Uint8Array(await (await as("image/jpeg")).arrayBuffer())))], { type: "image/jpeg" });
 }
 
 export function Avatar({ url, name, size = "size-20" }: { url?: string | null; name?: string | null; size?: string }) {
@@ -71,8 +76,9 @@ export function ProfileForm({
     try {
       const blob = await toSquareWebp(file);
       const db = createClient();
-      const path = `${uid}/${Date.now()}.webp`;
-      const { error } = await db.storage.from("avatars").upload(path, blob, { contentType: "image/webp", upsert: false });
+      const ext = blob.type === "image/jpeg" ? "jpg" : "webp";
+      const path = `${uid}/${Date.now()}.${ext}`;
+      const { error } = await db.storage.from("avatars").upload(path, blob, { contentType: blob.type, upsert: false });
       if (error) throw error;
       // Махаме старите снимки от папката
       const { data: old } = await db.storage.from("avatars").list(uid);

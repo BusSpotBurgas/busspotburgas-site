@@ -63,10 +63,12 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
   return (
     <html lang={lang} className={`${unbounded.variable} ${inter.variable} antialiased`} suppressHydrationWarning>
       <head>
-        {/* Тъмен режим: избраното от човека, иначе както е телефонът – преди да се нарисува страницата */}
+        {/* 1) Netlify вмъква HTML коментар (и нов ред) в <head>, което чупи хидратацията на React (грешка #418) –
+               махаме коментарите и празните текстове от <head>, преди React да стигне дотук.
+            2) Тъмен режим: избраното от човека, иначе както е телефонът – преди да се нарисува страницата */}
         <script
           dangerouslySetInnerHTML={{
-            __html: `try{var t=localStorage.getItem("theme");if(t==="dark"||(!t&&matchMedia("(prefers-color-scheme: dark)").matches))document.documentElement.classList.add("dark")}catch(e){}`,
+            __html: `try{for(var n=document.head.firstChild;n;){var x=n.nextSibling;if(n.nodeType===8||(n.nodeType===3&&!n.data.trim()))n.remove();n=x}}catch(e){}try{var t=localStorage.getItem("theme");if(t==="dark"||(!t&&matchMedia("(prefers-color-scheme: dark)").matches))document.documentElement.classList.add("dark")}catch(e){}`,
           }}
         />
       </head>
