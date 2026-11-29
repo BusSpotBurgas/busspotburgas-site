@@ -22,7 +22,7 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/photo/[id]
 
 export default async function PhotoPage({ params }: PageProps<"/[lang]/photo/[id]">) {
   return (
-    <Suspense fallback={<div className="mx-auto aspect-video max-w-5xl animate-pulse bg-ink/90" />}>
+    <Suspense fallback={<div className="mx-auto aspect-video max-w-5xl animate-pulse bg-night/90" />}>
       <Photo params={params} />
     </Suspense>
   );
@@ -38,7 +38,7 @@ async function Photo({ params }: { params: PageProps<"/[lang]/photo/[id]">["para
   const href = (x: string | null) => (x ? `/${lang}/photo/${x}` : null);
 
   return (
-    <div className="bg-ink">
+    <div className="bg-night">
       <SwipeNav prev={href(prev)} next={href(next)}>
         <div className="relative mx-auto max-w-6xl">
           {/* eslint-disable-next-line @next/next/no-img-element */}

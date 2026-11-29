@@ -5,7 +5,7 @@ import { Suspense, type ReactNode } from "react";
 import { ProfileForm } from "@/components/ProfileForm";
 import { DeleteAccount, DownloadData, EmailPref } from "@/components/SettingsParts";
 import { PushToggle } from "@/components/Push";
-import { AvatarPicker } from "@/components/Extras";
+import { AvatarPicker, ThemeToggle } from "@/components/Extras";
 import { supabaseUrl } from "@/lib/supabase/env";
 import { createSessionClient } from "@/lib/supabase/server";
 import { requireUser } from "@/lib/auth";
@@ -74,6 +74,13 @@ async function Settings({ lang }: { lang: Locale }) {
         <div className="space-y-3">
           <EmailPref name="photo_review" label={t.settingsEmail.photoReview} initial={emailPrefs.photo_review !== false} />
           <EmailPref name="owner_vote" label={t.notif.ownerVoteEmail} initial={emailPrefs.owner_vote !== false} />
+        </div>
+      </Section>
+
+      <Section title={t.extras.theme}>
+        <div className="flex items-center gap-3">
+          <ThemeToggle label={t.extras.theme} always />
+          <span className="text-sm text-muted">{t.extras.themeLead}</span>
         </div>
       </Section>
 

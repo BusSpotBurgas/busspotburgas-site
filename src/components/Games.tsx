@@ -108,7 +108,7 @@ function ModelQuiz({ photos, models, base, t }: { photos: P[]; models: M[]; base
         <Score ok={s.ok} all={s.all} streak={s.streak} best={best} t={t} />
       </div>
       <div
-        className="aspect-video w-full overflow-hidden rounded-card bg-ink bg-no-repeat transition-all duration-700"
+        className="aspect-video w-full overflow-hidden rounded-card bg-night bg-no-repeat transition-all duration-700"
         style={{
           backgroundImage: `url(${base}/${q.p.id}/display)`,
           backgroundSize: picked ? "cover" : "320%",
@@ -154,6 +154,7 @@ function NumberQuiz({ photos, base, t }: { photos: P[]; base: string; t: GamesT 
   const [q, setQ] = useState<{ p: P; options: string[] } | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
   const [left, setLeft] = useState(SECONDS);
+  const [gain, setGain] = useState(0);
   const [s, setS] = useState({ ok: 0, all: 0, streak: 0, points: 0 });
   const [best, saveBest] = useBest("game-number-best");
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -192,7 +193,7 @@ function NumberQuiz({ photos, base, t }: { photos: P[]; base: string; t: GamesT 
           {t.number.points}: <b className="text-ink">{s.points}</b> · {t.streak}: <b className="text-ink">{s.streak}</b> · {t.best}: <b className="text-ink">{best}</b>
         </p>
       </div>
-      <div className="relative overflow-hidden rounded-card bg-ink">
+      <div className="relative overflow-hidden rounded-card bg-night">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={`${base}/${q.p.id}/display`} alt="" className="aspect-video w-full scale-110 object-cover transition-[filter] duration-100" style={{ filter: `blur(${blur}px)` }} />
         {!picked && (
@@ -213,6 +214,7 @@ function NumberQuiz({ photos, base, t }: { photos: P[]; base: string; t: GamesT 
                 setPicked(o);
                 const good = o === q.p.fleet;
                 const gained = good ? Math.max(1, Math.round(left * 10)) : 0;
+                setGain(gained);
                 setS((x) => {
                   const streak = good ? x.streak + 1 : 0;
                   const points = x.points + gained;
@@ -230,7 +232,7 @@ function NumberQuiz({ photos, base, t }: { photos: P[]; base: string; t: GamesT 
       {picked && (
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className={`font-semibold ${ok ? "text-[#2fae4e]" : "text-scrapped"}`}>
-            {ok ? `${t.right} +${Math.max(1, Math.round(left * 10))}` : t.wrong.replace("{x}", q.p.fleet)}
+            {ok ? `${t.right} +${gain}` : t.wrong.replace("{x}", q.p.fleet)}
           </p>
           <button type="button" onClick={next} className="rounded-lg bg-sea-500 px-4 py-2 font-semibold text-white hover:bg-sea-600">
             {t.next} →
@@ -262,6 +264,15 @@ function Duel({ photos, uid, base, lang, top, t }: { photos: P[]; uid: string; b
       setPair([a, b]);
       return;
     }
+    // Случайното търсене не намери – проверяваме всички двойки една по една
+    for (let i = 0; i < pool.length; i++)
+      for (let j = i + 1; j < pool.length; j++) {
+        const key = [pool[i].id, pool[j].id].sort().join("|");
+        if (seen.current.has(key)) continue;
+        seen.current.add(key);
+        setPair(Math.random() < 0.5 ? [pool[i], pool[j]] : [pool[j], pool[i]]);
+        return;
+      }
     setPair(null);
     setMsg(t.duel.noMore);
   };

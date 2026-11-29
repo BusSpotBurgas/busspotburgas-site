@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { challengeText } from "@/lib/challenge-text";
@@ -20,7 +21,7 @@ export default async function ChallengesPage({ params }: PageProps<"/[lang]/chal
   const t = await getDictionary(lang);
   return (
     <div className="mx-auto max-w-3xl px-4 py-8 sm:py-10">
-      <h1 className="font-display text-3xl font-extrabold tracking-tight sm:text-4xl">🎯 {t.challenges.title}</h1>
+      <h1 className="font-display text-[26px] font-extrabold tracking-tight min-[400px]:text-3xl sm:text-4xl">🎯 {t.challenges.title}</h1>
       <p className="mt-2 text-muted">{t.challenges.lead}</p>
       <Suspense fallback={<div className="mt-6 h-64 animate-pulse rounded-card bg-surface" />}>
         <List lang={lang} t={t} />
@@ -30,6 +31,7 @@ export default async function ChallengesPage({ params }: PageProps<"/[lang]/chal
 }
 
 async function List({ lang, t }: { lang: string; t: Dict }) {
+  await connection(); // днешната дата – винаги при заявката
   const [list, fleet, mine] = await Promise.all([getChallenges(), getFleet(), getMyChallengeProgress()]);
   const models = new Map(fleet.models.map((m) => [m.id, m.name]));
   const today = sofiaToday();

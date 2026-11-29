@@ -13,7 +13,7 @@ export async function PhotoOfMonthHero({ lang, t }: { lang: string; t: Dictionar
   if (!m.award?.photo_id) return null;
   const month = new Date(m.award.month).toLocaleDateString(lang === "bg" ? "bg-BG" : "en-GB", { month: "long", year: "numeric" });
   return (
-    <section className="relative overflow-hidden bg-ink">
+    <section className="relative overflow-hidden bg-night">
       <Link href={`/${lang}/photo/${m.award.photo_id}`} className="block">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={publicPhotoUrl(m.award.photo_id, "display")} alt="" className="mx-auto max-h-[70dvh] w-full object-cover opacity-90" />

@@ -35,7 +35,7 @@ export function QueueItem({ p, t, lang }: { p: PhotoRow & { preview?: string; ta
   return (
     <li className="overflow-hidden rounded-card border border-line bg-surface shadow-card">
       {p.preview && (
-        <a href={p.preview} target="_blank" rel="noreferrer" className="block bg-ink">
+        <a href={p.preview} target="_blank" rel="noreferrer" className="block bg-night">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={p.preview} alt="" className="mx-auto max-h-[60vh] w-auto" />
         </a>

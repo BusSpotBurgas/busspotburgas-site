@@ -29,7 +29,7 @@ export function LangSwitchView({ lang, label, pathname }: { lang: string; label:
           onClick={() => {
             document.cookie = `lang=${l}; path=/; max-age=31536000; samesite=lax`;
           }}
-          className={`rounded-full px-2.5 py-1 uppercase transition-colors ${
+          className={`rounded-full px-2 py-1 uppercase transition-colors min-[400px]:px-2.5 ${
             l === lang ? "bg-sea-500 text-white" : "text-muted hover:text-ink"
           }`}
         >

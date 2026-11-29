@@ -38,7 +38,7 @@ export function BeforeAfter({ photos, t }: { photos: BAPhoto[]; t: { title: stri
           <b>{t.now}:</b> {pick(b, setB)}
         </span>
       </div>
-      <div className="relative mt-3 aspect-video select-none overflow-hidden rounded-xl bg-ink">
+      <div className="relative mt-3 aspect-video select-none overflow-hidden rounded-xl bg-night">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={B.url} alt="" className="absolute inset-0 size-full object-cover" draggable={false} />
         {/* eslint-disable-next-line @next/next/no-img-element */}

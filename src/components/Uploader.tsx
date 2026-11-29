@@ -321,7 +321,7 @@ export function Uploader({
               <p className="font-semibold">{u.cropTitle}</p>
               <p className="text-sm text-muted">{u.cropHint}</p>
             </div>
-            <div className="relative aspect-video overflow-hidden rounded-xl bg-ink">
+            <div className="relative aspect-video overflow-hidden rounded-xl bg-night">
               <Cropper
                 image={preview}
                 crop={crop}

@@ -8,6 +8,11 @@ import { createAdminClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { robots: { index: false, follow: false } };
 
+/** Датата преди n дни (ISO) – извън компонента, за да е чист рендерът. */
+function daysAgo(n: number) {
+  return new Date(Date.now() - n * 864e5).toISOString();
+}
+
 export default async function AdminStatsPage({ params }: PageProps<"/[lang]/admin/stats">) {
   const { lang } = await params;
   if (!hasLocale(lang)) notFound();
@@ -62,7 +67,7 @@ async function Stats({ lang }: { lang: Locale }) {
   }
   const s = t.adminStats;
   const db = createAdminClient();
-  const since = new Date(Date.now() - DAYS * 864e5).toISOString();
+  const since = daysAgo(DAYS);
   const [auth, photos, comments, likes, points, profiles] = await Promise.all([
     db.auth.admin.listUsers({ perPage: 1000 }),
     db.from("photos").select("status,created_at"),
@@ -76,7 +81,7 @@ async function Stats({ lang }: { lang: Locale }) {
   const names = new Map((profiles.data ?? []).map((p) => [p.id as string, (p.display_name as string | null) ?? "—"]));
   const top = ((points.data ?? []) as { user_id: string; total: number; month_total: number }[]).filter((p) => p.month_total > 0);
   const newUsers = users.filter((u) => u.created_at >= since).length;
-  const active7 = users.filter((u) => u.last_sign_in_at && u.last_sign_in_at >= new Date(Date.now() - 7 * 864e5).toISOString()).length;
+  const active7 = users.filter((u) => u.last_sign_in_at && u.last_sign_in_at >= daysAgo(7)).length;
 
   const cards = [
     { v: users.length, l: s.users },

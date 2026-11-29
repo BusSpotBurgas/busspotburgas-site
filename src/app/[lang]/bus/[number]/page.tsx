@@ -108,7 +108,7 @@ async function Bus({ params }: { params: PageProps<"/[lang]/bus/[number]">["para
     <div className="mx-auto max-w-5xl space-y-8 px-4 py-6 sm:py-8">
       <section className="relative overflow-hidden rounded-[22px] border border-line bg-surface shadow-card">
         {hero ? (
-          <Link href={`/${lang}/photo/${hero.id}`} className="block aspect-video bg-ink">
+          <Link href={`/${lang}/photo/${hero.id}`} className="block aspect-video bg-night">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={publicPhotoUrl(hero.id, "display")} alt={`№ ${v.fleet_number}`} className="size-full object-cover" />
           </Link>
@@ -119,7 +119,7 @@ async function Bus({ params }: { params: PageProps<"/[lang]/bus/[number]">["para
         )}
         <div className="flex flex-wrap items-end justify-between gap-3 p-5">
           <div>
-            <p className="num text-4xl font-extrabold sm:text-5xl">{v.fleet_number}</p>
+            <h1 className="num text-4xl font-extrabold sm:text-5xl">{v.fleet_number}</h1>
             <p className="mt-1 flex flex-wrap items-center gap-2 text-muted">
               <span className="size-2.5 rounded-full" style={{ background: color }} />
               {model?.name} · {t.status[v.status]}
@@ -365,7 +365,7 @@ function VideoList({ videos, t }: { videos: Video[]; t: Dictionary }) {
                 className="aspect-video w-full"
               />
             ) : (
-              <a href={v.url} target="_blank" rel="noopener noreferrer nofollow" className="flex aspect-video items-center justify-center gap-2 bg-ink font-semibold text-white">
+              <a href={v.url} target="_blank" rel="noopener noreferrer nofollow" className="flex aspect-video items-center justify-center gap-2 bg-night font-semibold text-white">
                 ▶ {t.video.open}
               </a>
             )}

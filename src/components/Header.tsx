@@ -19,14 +19,14 @@ export function Header({ lang, t }: { lang: Locale; t: Dictionary }) {
   ];
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-surface/90 backdrop-blur">
-      <div className="mx-auto flex h-16 max-w-6xl items-center gap-2 px-3 sm:gap-3 sm:px-4">
+      <div className="mx-auto flex h-16 max-w-6xl items-center gap-1.5 px-2.5 min-[400px]:gap-2 min-[400px]:px-3 sm:gap-3 sm:px-4">
         <Link href={`/${lang}`} aria-label={t.nav.home} className="shrink-0">
           <Logo />
         </Link>
         <Suspense fallback={<TopNavView lang={lang} items={items} soon={t.nav.soon} pathname="" />}>
           <TopNav lang={lang} items={items} soon={t.nav.soon} />
         </Suspense>
-        <div className="ml-auto flex items-center gap-1 sm:gap-2">
+        <div className="ml-auto flex items-center gap-0.5 min-[400px]:gap-1 sm:gap-2">
           <form
             action={`/${lang}/search`}
             role="search"
@@ -42,17 +42,17 @@ export function Header({ lang, t }: { lang: Locale; t: Dictionary }) {
               className="w-44 bg-transparent outline-none placeholder:text-muted/70 xl:w-56"
             />
           </form>
-          <Link href={`/${lang}/search`} aria-label={t.search.title} className="grid size-9 place-items-center text-muted xl:hidden">
+          <Link href={`/${lang}/search`} aria-label={t.search.title} className="grid size-8 place-items-center text-muted min-[400px]:size-9 xl:hidden">
             <IconSearch className="size-5" />
           </Link>
-          <Suspense fallback={<span className="grid size-9 place-items-center text-muted"><IconBell className="size-5" /></span>}>
+          <Suspense fallback={<span className="grid size-8 place-items-center text-muted min-[400px]:size-9"><IconBell className="size-5" /></span>}>
             <Bell lang={lang} label={t.nav.notifications} />
           </Suspense>
           <ThemeToggle label={t.extras.theme} />
           <Suspense fallback={<LangSwitchView lang={lang} label={t.nav.language} pathname={`/${lang}`} />}>
             <LangSwitch lang={lang} label={t.nav.language} />
           </Suspense>
-          <Suspense fallback={<span className="size-9" />}>
+          <Suspense fallback={<span className="hidden size-9 sm:block" />}>
             <UserSlot lang={lang} t={t} />
           </Suspense>
         </div>
@@ -69,7 +69,7 @@ async function Bell({ lang, label }: { lang: Locale; label: string }) {
     <Link
       href={user ? `/${lang}/notifications` : `/${lang}/login`}
       aria-label={count ? `${label} (${count})` : label}
-      className="relative grid size-9 place-items-center rounded-full text-muted hover:bg-canvas hover:text-ink"
+      className="relative grid size-8 place-items-center rounded-full text-muted hover:bg-canvas hover:text-ink min-[400px]:size-9"
     >
       <IconBell className="size-5" />
       {count > 0 && (

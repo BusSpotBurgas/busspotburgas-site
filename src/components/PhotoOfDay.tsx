@@ -12,7 +12,7 @@ export async function PhotoOfDay({ lang, t }: { lang: string; t: { title: string
       <h2 className="font-display text-2xl font-bold tracking-tight">☀️ {t.title}</h2>
       <Link
         href={`/${lang}/photo/${p.id}`}
-        className="group relative mt-4 block overflow-hidden rounded-[22px] border border-line bg-ink shadow-card transition hover:shadow-lift"
+        className="group relative mt-4 block overflow-hidden rounded-[22px] border border-line bg-night shadow-card transition hover:shadow-lift"
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={publicPhotoUrl(p.id, "display")} alt={`№ ${p.vehicles?.fleet_number ?? ""}`} className="aspect-video w-full object-cover transition duration-500 group-hover:scale-[1.02]" />

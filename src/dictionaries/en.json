@@ -864,7 +864,8 @@
       "iosTitle": "Add to Home Screen",
       "iosSteps": "1. Tap the Share button (square with an arrow) in Safari.\n2. Choose “Add to Home Screen”.\n3. Tap “Add” – the busspotburgas icon appears with your other apps.",
       "close": "Got it"
-    }
+    },
+    "themeLead": "Press 🌙 / ☀️ to switch. Your choice is remembered on this device."
   },
   "games": {
     "title": "Games",

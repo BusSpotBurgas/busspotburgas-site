@@ -314,7 +314,7 @@ export function InstallApp({ t }: { t: { install: string; installed: string; ios
 
 // ── Тъмен режим ──────────────────────────────────────────────────────────
 
-export function ThemeToggle({ label }: { label: string }) {
+export function ThemeToggle({ label, always }: { label: string; always?: boolean }) {
   const [dark, setDark] = useState<boolean | null>(null);
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -333,7 +333,7 @@ export function ThemeToggle({ label }: { label: string }) {
         } catch {}
         setDark(next);
       }}
-      className="grid size-9 place-items-center rounded-full text-lg hover:bg-sea-50"
+      className={`${always ? "grid" : "hidden min-[350px]:grid"} size-8 place-items-center rounded-full text-base hover:bg-sea-50 min-[400px]:size-9 min-[400px]:text-lg`}
     >
       <span aria-hidden="true">{dark ? "☀️" : "🌙"}</span>
     </button>
