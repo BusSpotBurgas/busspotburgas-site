@@ -25,10 +25,11 @@ export function QueueItem({ p, t, lang }: { p: PhotoRow & { preview?: string; ta
   const [gone, setGone] = useState(false);
   const date = (s: string) => new Date(s).toLocaleString(lang === "bg" ? "bg-BG" : "en-GB", { dateStyle: "short", timeStyle: "short", timeZone: "Europe/Sofia" });
 
-  const run = (fn: () => Promise<{ ok?: boolean; error?: string }>, hide = false) =>
+  const run = (fn: () => Promise<{ ok?: boolean; error?: string }>, hide = false) => {
+    setErr(undefined);
+    // Махаме я от опашката ВЕДНАГА – извън прехода, иначе React чака сървъра да свърши
+    if (hide) setGone(true);
     start(async () => {
-      setErr(undefined);
-      if (hide) setGone(true); // махаме я от опашката веднага
       const r = await fn().catch(() => ({ error: "generic" }) as { ok?: boolean; error?: string });
       if (r.ok) router.refresh();
       else {
@@ -36,6 +37,7 @@ export function QueueItem({ p, t, lang }: { p: PhotoRow & { preview?: string; ta
         setErr(t.upload.errors[r.error as keyof typeof t.upload.errors] ?? t.upload.errors.generic);
       }
     });
+  };
 
   if (gone) return null;
 
