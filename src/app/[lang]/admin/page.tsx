@@ -59,6 +59,10 @@ async function Admin({ lang }: { lang: Locale }) {
         <span className="font-display text-lg font-bold">💡 {t.ideas.adminTitle}</span>
         <span className="font-semibold text-sea-600">→</span>
       </Link>
+      <Link href={`/${lang}/admin/messages`} className="flex items-center justify-between rounded-card border border-line bg-surface p-5 shadow-card transition hover:border-sea-300">
+        <span className="font-display text-lg font-bold">💬 {t.threads.adminTitle}</span>
+        <span className="font-semibold text-sea-600">→</span>
+      </Link>
       <Link href={`/${lang}/admin/news`} className="flex items-center justify-between rounded-card border border-line bg-surface p-5 shadow-card transition hover:border-sea-300">
         <span className="font-display text-lg font-bold">📢 {t.adminNews.title}</span>
         <span className="font-semibold text-sea-600">→</span>

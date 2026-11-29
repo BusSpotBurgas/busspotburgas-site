@@ -152,7 +152,7 @@ async function Users({ lang }: { lang: Locale }) {
                   <div className="mt-2">
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                       <ApproveUser userId={r.id} approved={r.accepted} t={{ approve: u.approve, unapprove: u.unapprove, confirmUnapprove: u.confirmUnapprove, error: t.errors.generic }} />
-                      <Link href={`/${lang}/admin/news?to=${r.id}`} className="text-xs font-semibold text-sea-600 hover:underline">✉️ {u.write}</Link>
+                      <Link href={`/${lang}/admin/messages/${r.id}`} className="text-xs font-semibold text-sea-600 hover:underline">✉️ {u.write}</Link>
                       <DeleteUser userId={r.id} name={r.name ?? r.email} t={{ del: u.del, confirm1: u.delConfirm1, confirm2: u.delConfirm2, error: t.errors.generic }} />
                     </div>
                   </div>

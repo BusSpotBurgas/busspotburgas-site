@@ -978,5 +978,24 @@
     "partner": "co-owner",
     "none": "No spotters found.",
     "count": "{n} spotters"
+  },
+  "threads": {
+    "myTitle": "Messages from the admin",
+    "myLead": "Messages from the admin to you. You can reply once the admin has written to you.",
+    "adminTitle": "Conversations",
+    "adminLead": "Conversations with spotters. Unread replies are on top.",
+    "none": "No conversations yet. Write to a spotter from “Registered” → “✉️ Write”.",
+    "ui": {
+      "admin": "Admin",
+      "you": "You",
+      "spotter": "Spotter",
+      "placeholder": "Write a message…",
+      "send": "Send",
+      "empty": "No messages yet.",
+      "noThread": "You can reply once the admin writes to you.",
+      "rateLimit": "Too many messages – try again in a bit.",
+      "error": "Failed – try again",
+      "read": "read"
+    }
   }
 }
