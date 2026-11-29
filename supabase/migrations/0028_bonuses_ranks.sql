@@ -69,3 +69,42 @@ revoke execute on function public.photos_bonus_cleanup() from public, anon, auth
 drop trigger if exists photos_bonus_cleanup on public.photos;
 create trigger photos_bonus_cleanup after update of status or delete on public.photos
   for each row execute function public.photos_bonus_cleanup();
+
+-- ── Серия 🔥: поредни седмици (пон–нед, българско време) с поне една одобрена снимка ──
+create or replace function public.photo_streak(p_user uuid, p_week date)
+returns int language plpgsql stable security definer set search_path = '' as $$
+declare
+  n int := 0;
+  d date := p_week;
+begin
+  loop
+    exit when not exists (
+      select 1 from public.photos
+      where user_id = p_user and status = 'approved'
+        and date_trunc('week', created_at at time zone 'Europe/Sofia')::date = d);
+    n := n + 1;
+    d := d - 7;
+  end loop;
+  return n;
+end; $$;
+revoke all on function public.photo_streak(uuid, date) from public, anon, authenticated;
+
+-- На всеки 4 седмици подред → +15 точки (веднъж за седмицата, в която е стигнато)
+create or replace function public.photos_streak_points()
+returns trigger language plpgsql security definer set search_path = '' as $$
+declare
+  wk date;
+  n int;
+begin
+  if new.user_id is null or new.status <> 'approved' or (tg_op = 'UPDATE' and old.status = 'approved') then return new; end if;
+  wk := date_trunc('week', new.created_at at time zone 'Europe/Sofia')::date;
+  n := public.photo_streak(new.user_id, wk);
+  if n >= 4 and n % 4 = 0 then
+    perform public.award(new.user_id, 'streak', to_char(wk, 'IYYY-"W"IW'), 15);
+  end if;
+  return new;
+end; $$;
+revoke execute on function public.photos_streak_points() from public, anon, authenticated;
+drop trigger if exists photos_streak_points on public.photos;
+create trigger photos_streak_points after insert or update of status on public.photos
+  for each row execute function public.photos_streak_points();

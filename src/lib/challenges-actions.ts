@@ -1,8 +1,14 @@
 "use server";
 
 import { updateTag } from "next/cache";
+import { after } from "next/server";
 import { getCurrentUser } from "./auth";
-import { createSessionClient } from "./supabase/server";
+import { challengeText } from "./challenge-text";
+import { getFleet } from "./fleet";
+import { getDictionary } from "./i18n";
+import { layout, sendMail, SITE } from "./mail";
+import { notifyUsers } from "./notify";
+import { createAdminClient, createSessionClient } from "./supabase/server";
 
 type R = { ok: true } | { error: string };
 const KINDS = ["vehicles", "model", "line", "kind", "night"];
@@ -42,7 +48,53 @@ export async function createChallengeAction(input: {
   const { error } = await db.from("challenges").insert({ title, description, kind, param, target, points, starts_on: input.starts_on, ends_on: input.ends_on });
   if (error) return { error: "generic" };
   updateTag("challenges");
+  // Известие + push + имейл до всички – след като админът вече е получил отговор
+  after(() => announceChallenge({ title, description, kind, param, target, points, starts_on: input.starts_on, ends_on: input.ends_on }));
   return { ok: true };
+}
+
+type NewChallenge = { title: string; description: string | null; kind: string; param: string | null; target: number; points: number; starts_on: string; ends_on: string };
+
+/** „🏁 Ново предизвикателство“ до всеки спотър: в камбанката, push и имейл (освен ако е спрял тези имейли). */
+async function announceChallenge(c: NewChallenge) {
+  try {
+    const admin = createAdminClient();
+    const { data: people } = await admin.from("profiles").select("id,locale,email_prefs");
+    const ids = (people ?? []).map((p) => p.id as string);
+    await notifyUsers(ids, "challenge_new", { text: c.title, count: c.points });
+
+    const fleet = await getFleet();
+    const models = new Map(fleet.models.map((m) => [m.id, m.name]));
+    const dicts = { bg: await getDictionary("bg"), en: await getDictionary("en") };
+    const day = (d: string, l: "bg" | "en") => new Date(`${d}T12:00:00Z`).toLocaleDateString(l === "bg" ? "bg-BG" : "en-GB", { day: "numeric", month: "long" });
+    for (const p of people ?? []) {
+      if ((p.email_prefs as Record<string, boolean> | null)?.challenges === false) continue;
+      const { data: u } = await admin.auth.admin.getUserById(p.id as string);
+      if (!u.user?.email) continue;
+      const l: "bg" | "en" = p.locale === "en" ? "en" : "bg";
+      const t = dicts[l].challenges as unknown as Record<string, string>;
+      const title = l === "bg" ? `🏁 Ново предизвикателство: ${c.title}` : `🏁 New challenge: ${c.title}`;
+      const lines = [
+        challengeText(c, t, models) + (l === "bg" ? ` – +${c.points} точки.` : ` – +${c.points} points.`),
+        ...(c.description ? [c.description] : []),
+        l === "bg" ? `От ${day(c.starts_on, l)} до ${day(c.ends_on, l)}.` : `From ${day(c.starts_on, l)} to ${day(c.ends_on, l)}.`,
+      ];
+      const href = `${SITE}/${l}/challenges`;
+      await sendMail(
+        u.user.email,
+        `${title} · busspotburgas`,
+        layout({
+          title,
+          lines,
+          button: { label: l === "bg" ? "Виж предизвикателството" : "See the challenge", href },
+          footer: l === "bg" ? "Можеш да спреш тези имейли от Настройки." : "You can turn off these emails in Settings.",
+        }),
+        [title, ...lines, href].join("\n")
+      );
+    }
+  } catch (e) {
+    console.error("announce challenge:", e);
+  }
 }
 
 export async function deleteChallengeAction(id: number): Promise<R> {

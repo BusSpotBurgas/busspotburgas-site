@@ -200,7 +200,8 @@
     "emailUnconfirmed": "Your email is not confirmed – you can't upload photos yet.",
     "publicProfile": "Public profile",
     "noHolderModels": "None",
-    "bio": "About me"
+    "bio": "About me",
+    "streak": "🔥 {n} weeks in a row"
   },
   "settings": {
     "title": "Settings",
@@ -427,7 +428,8 @@
   "settingsEmail": {
     "title": "Emails",
     "photoReview": "Email me when my photo is approved, rejected or corrected",
-    "saved": "Saved."
+    "saved": "Saved.",
+    "challenges": "New challenges"
   },
   "social": {
     "ratings": "Ratings",
@@ -582,6 +584,10 @@
       [
         "Admin bonus (sunset, rare line, event…)",
         "+5 to +15"
+      ],
+      [
+        "Streak: 4 weeks in a row with a photo 🔥",
+        "+15"
       ]
     ],
     "potmTitle": "Photo of the month",

@@ -74,6 +74,7 @@ async function Settings({ lang }: { lang: Locale }) {
         <div className="space-y-3">
           <EmailPref name="photo_review" label={t.settingsEmail.photoReview} initial={emailPrefs.photo_review !== false} />
           <EmailPref name="owner_vote" label={t.notif.ownerVoteEmail} initial={emailPrefs.owner_vote !== false} />
+          <EmailPref name="challenges" label={t.settingsEmail.challenges} initial={emailPrefs.challenges !== false} />
         </div>
       </Section>
 

@@ -62,7 +62,7 @@ async function Me({ lang }: { lang: Locale }) {
         rank={t.ranks[game.rank]}
         points={game.total}
         pointsLabel={t.me.points}
-        stats={fmt(t.me.photoStats, { photos: game.photos, buses: game.collected.length })}
+        stats={fmt(t.me.photoStats, { photos: game.photos, buses: game.collected.length }) + (game.streak > 0 ? ` · ${fmt(t.me.streak, { n: game.streak })}` : "")}
         bio={p.bio}
       />
 
