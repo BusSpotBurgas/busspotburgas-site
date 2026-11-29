@@ -6,7 +6,11 @@ import type { Dictionary } from "@/lib/i18n";
 import { saveProfileAction } from "@/lib/profile-actions";
 import { stripJpegMetadata } from "@/lib/jpeg-strip";
 import { createClient } from "@/lib/supabase/client";
+import { BIO_MAX, BIO_MIN, CITY_GROUPS, normalizeCity } from "@/lib/cities";
 import { Field, FormError, FormOk, Submit } from "./ui";
+
+const box =
+  "block w-full rounded-xl border border-line bg-surface px-3.5 py-2.5 text-[15px] text-ink outline-none transition placeholder:text-muted/60 focus:border-sea-400 focus:ring-4 focus:ring-sea-100";
 
 type T = Pick<Dictionary, "onboarding" | "errors" | "settings">;
 type ErrKey = keyof Dictionary["errors"];
@@ -50,11 +54,13 @@ export function ProfileForm({
 }: {
   uid: string;
   t: T;
-  initial: { display_name: string | null; tiktok: string | null; avatar_url: string | null; city?: string | null };
+  initial: { display_name: string | null; tiktok: string | null; avatar_url: string | null; city?: string | null; bio?: string | null };
   submitLabel: string;
   advance?: boolean;
   onSaved?: () => void;
 }) {
+  // Старите свободно написани градове („Burgas“) → към града от списъка, иначе празно (трябва да избере)
+  const initialCity = normalizeCity(initial.city) ?? "";
   const [state, action] = useActionState(saveProfileAction, undefined as FormState);
   const [avatar, setAvatar] = useState(initial.avatar_url ?? "");
   const [name, setName] = useState(initial.display_name ?? "");
@@ -130,22 +136,24 @@ export function ProfileForm({
         required
         autoComplete="nickname"
       />
-      <Field
-        label={t.onboarding.city}
-        hint={t.onboarding.cityHint}
-        name="city"
-        defaultValue={initial.city ?? ""}
-        minLength={2}
-        maxLength={40}
-        required
-        list="bsb-cities"
-        autoComplete="address-level2"
-      />
-      <datalist id="bsb-cities">
-        {["Бургас", "Айтос", "Поморие", "Несебър", "Созопол", "Камено", "Карнобат", "Средец", "Приморско", "Царево", "Варна", "София", "Пловдив", "Ямбол", "Стара Загора"].map((c) => (
-          <option key={c} value={c} />
-        ))}
-      </datalist>
+      <label className="block">
+        <span className="mb-1.5 block text-sm font-medium text-ink">{t.onboarding.city}</span>
+        <select name="city" defaultValue={initialCity} required className={box}>
+          <option value="" disabled>
+            {t.onboarding.cityPick}
+          </option>
+          {CITY_GROUPS.map((g, i) => (
+            <optgroup key={i} label={t.onboarding.cityGroups[i] ?? g.label.bg}>
+              {g.cities.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </optgroup>
+          ))}
+        </select>
+        <span className="mt-1 block text-xs text-muted">{t.onboarding.cityHint}</span>
+      </label>
       <Field
         label={t.onboarding.tiktok}
         hint={t.onboarding.tiktokHint}
@@ -153,8 +161,23 @@ export function ProfileForm({
         defaultValue={initial.tiktok ?? ""}
         maxLength={25}
         pattern="@?[A-Za-z0-9._]{2,24}"
+        required
         autoCapitalize="none"
       />
+      <label className="block">
+        <span className="mb-1.5 block text-sm font-medium text-ink">{t.onboarding.bio}</span>
+        <textarea
+          name="bio"
+          defaultValue={initial.bio ?? ""}
+          required
+          minLength={BIO_MIN}
+          maxLength={BIO_MAX}
+          rows={3}
+          placeholder={t.onboarding.bioPlaceholder}
+          className={box}
+        />
+        <span className="mt-1 block text-xs text-muted">{t.onboarding.bioHint}</span>
+      </label>
       <FormError message={state?.error ? (t.errors[state.error as ErrKey] ?? t.errors.generic) : undefined} />
       {!advance && <FormOk message={state?.ok ? t.settings.saved : undefined} />}
       <Submit disabled={uploading}>{submitLabel}</Submit>

@@ -12,6 +12,7 @@ export function ProfileHeader({
   points,
   pointsLabel,
   stats,
+  bio,
 }: {
   name: string;
   avatar: string | null;
@@ -21,6 +22,7 @@ export function ProfileHeader({
   points: number;
   pointsLabel: string;
   stats?: string;
+  bio?: string | null;
 }) {
   return (
     <div className="overflow-hidden rounded-card border border-line bg-surface shadow-card">
@@ -52,6 +54,7 @@ export function ProfileHeader({
             )}
           </p>
           {stats && <p className="mt-0.5 text-sm font-semibold text-ink">{stats}</p>}
+          {bio && <p className="mt-2 whitespace-pre-line break-words text-sm text-ink/80">💬 {bio}</p>}
         </div>
       </div>
     </div>

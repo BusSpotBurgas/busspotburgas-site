@@ -38,6 +38,7 @@ type Row = {
   points: number;
   holders: { fleet: string; role: "owner" | "partner"; model: string }[];
   city: string | null;
+  bio: string | null;
   /** профилът е одобрен от админ */
   accepted: boolean;
   noHolder: string[];
@@ -54,7 +55,7 @@ async function Users({ lang }: { lang: Locale }) {
   const admin = createAdminClient();
   const [auth, profiles, photos, points, roles, holders, noHolder, models] = await Promise.all([
     admin.auth.admin.listUsers({ perPage: 1000 }),
-    admin.from("profiles").select("id,display_name,avatar_url,role,onboarding_step,role_id,city,approved"),
+    admin.from("profiles").select("id,display_name,avatar_url,role,onboarding_step,role_id,city,bio,approved"),
     admin.from("photos").select("user_id,status"),
     admin.from("user_points").select("user_id,total"),
     admin.from("roles").select("id,name").order("id"),
@@ -88,6 +89,7 @@ async function Users({ lang }: { lang: Locale }) {
         pending: count(u.id, "pending"),
         points: pts.get(u.id) ?? 0,
         city: (p?.city as string | null) ?? null,
+        bio: (p?.bio as string | null) ?? null,
         accepted: Boolean(p?.approved) || p?.role === "admin",
         holders: holderRows
           .filter((h) => h.user_id === u.id && h.vehicles)
@@ -148,6 +150,7 @@ async function Users({ lang }: { lang: Locale }) {
                 </div>
                 <p className="truncate text-sm text-muted">{r.email}</p>
                 <p className="text-sm">📍 {r.city ?? <span className="text-muted">{u.noCity}</span>}</p>
+                {r.bio && <p className="mt-1 whitespace-pre-line break-words rounded-lg bg-canvas p-2 text-sm">💬 {r.bio}</p>}
                 {r.role !== "admin" && (
                   <div className="mt-2">
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-2">

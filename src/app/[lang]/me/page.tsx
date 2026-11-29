@@ -63,6 +63,7 @@ async function Me({ lang }: { lang: Locale }) {
         points={game.total}
         pointsLabel={t.me.points}
         stats={fmt(t.me.photoStats, { photos: game.photos, buses: game.collected.length })}
+        bio={p.bio}
       />
 
       <div className="flex flex-wrap gap-2">
