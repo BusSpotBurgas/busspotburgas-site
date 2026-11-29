@@ -15,7 +15,18 @@ export const FILE_LIMITS: Record<(typeof PHOTO_FILES)[number], number> = {
 };
 
 /** Ключ за сравнение на реклами: без главни букви, кавички и интервали („Бургас Инвест″ = БургасИнвест). */
-export const adKey = (s: string) => s.toLocaleLowerCase("bg").replace(/["'„“”″«»`]/g, "").replace(/\s+/g, "");
+export const adKey = (s: string) => {
+  const k = s.toLocaleLowerCase("bg").replace(/["'„“”″«»`]/g, "").replace(/\s+/g, "");
+  return AD_SAME[k] ?? k;
+};
+/** Различни изписвания на една и съща реклама (на кирилица/латиница, с грешка) → един ключ. */
+const AD_SAME: Record<string, string> = {
+  грандплаза: "grandplaza",
+  грантплаза: "grandplaza",
+  grantplaza: "grandplaza",
+  лабораториярамус: "рамус",
+  ramus: "рамус",
+};
 
 /** До толкова допълнителни автобуса на една снимка. */
 export const MAX_ALSO = 4;
