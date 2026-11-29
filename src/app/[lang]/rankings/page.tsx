@@ -23,7 +23,8 @@ export default async function RankingsPage({ params, searchParams }: PageProps<"
         <h1 className="font-display text-3xl font-extrabold">🏆 {t.game.rankingsTitle}</h1>
         <p className="mt-2 text-muted">{t.game.rankingsLead}</p>
         <Link href={`/${lang}/challenges`} className="mr-2 mt-3 inline-block rounded-full bg-sea-500 px-4 py-1.5 text-sm font-semibold text-white hover:bg-sea-600">🎯 {t.challenges.title} →</Link>
-        <Link href={`/${lang}/compare`} className="mt-3 inline-block rounded-full bg-sand px-4 py-1.5 text-sm font-semibold hover:bg-sand/70">⚖️ {t.compare.title} →</Link>
+        <Link href={`/${lang}/compare`} className="mr-2 mt-3 inline-block rounded-full bg-sand px-4 py-1.5 text-sm font-semibold hover:bg-sand/70">⚖️ {t.compare.title} →</Link>
+        <Link href={`/${lang}/spotters`} className="mt-3 inline-block rounded-full bg-sand px-4 py-1.5 text-sm font-semibold hover:bg-sand/70">👥 {t.spotters.title} →</Link>
       </div>
       <Suspense fallback={<div className="h-96 animate-pulse" />}>
         <Rankings lang={lang} searchParams={searchParams} />

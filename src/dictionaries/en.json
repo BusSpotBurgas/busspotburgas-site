@@ -250,8 +250,8 @@
     "chooseHint": "JPG, PNG or WebP up to 10 MB. GPS data is removed automatically.",
     "processing": "Processing the photo…",
     "faces": "Looking for faces to blur…",
-    "facesFound": "Faces blurred: {n}. Tap the photo to add or remove a blur.",
-    "facesNone": "No faces found. If there are any, tap them on the photo to blur them.",
+    "facesFound": "Blurred spots: {n}. Tap the photo to add or remove a blur.",
+    "facesNone": "If there are people's faces or car plates in the photo, you can blur them – tap them (optional).",
     "cropTitle": "Crop for the gallery (16:9)",
     "cropHint": "Move and zoom to pick the frame. The full photo is kept too.",
     "vehicle": "Fleet number",
@@ -942,5 +942,24 @@
     "find": "Find a name…",
     "saved": "Saved ✔",
     "error": "Failed – try again"
+  },
+  "spotters": {
+    "title": "Spotters",
+    "lead": "All spotters on the site and their holder vehicles. Click a name for the profile or a number for the vehicle.",
+    "search": "Search by name or fleet number…",
+    "sort": "Sort",
+    "byPoints": "By points",
+    "byPhotos": "By photos",
+    "byHolders": "By holder vehicles",
+    "byName": "By name",
+    "onlyHolders": "Only with a holder vehicle",
+    "points": "pts",
+    "photos": "photos",
+    "holders": "Holder vehicles",
+    "noHolders": "No holder vehicle yet.",
+    "owner": "owner",
+    "partner": "co-owner",
+    "none": "No spotters found.",
+    "count": "{n} spotters"
   }
 }
