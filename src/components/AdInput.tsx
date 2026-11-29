@@ -1,6 +1,7 @@
 "use client";
 
 import { useId } from "react";
+import { adKey } from "@/lib/photo-shared";
 
 /**
  * Поле за реклама: падащ списък с вече писаните реклами + може да се напише нова.
@@ -23,9 +24,8 @@ export function AdInput({
   hint?: string;
 }) {
   const id = useId();
-  const norm = (s: string) => s.trim().replace(/\s+/g, " ").toLocaleLowerCase("bg");
   const snap = () => {
-    const hit = ads.find((a) => norm(a) === norm(value));
+    const hit = ads.find((a) => adKey(a) === adKey(value));
     if (hit && hit !== value) onChange(hit);
   };
   return (

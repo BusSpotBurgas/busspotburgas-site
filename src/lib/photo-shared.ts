@@ -14,6 +14,9 @@ export const FILE_LIMITS: Record<(typeof PHOTO_FILES)[number], number> = {
   thumb: 200_000,
 };
 
+/** Ключ за сравнение на реклами: без главни букви, кавички и интервали („Бургас Инвест″ = БургасИнвест). */
+export const adKey = (s: string) => s.toLocaleLowerCase("bg").replace(/["'„“”″«»`]/g, "").replace(/\s+/g, "");
+
 export const LINE_RE = /^[0-9A-Za-zА-Яа-я\- ]{1,12}$/;
 export const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 

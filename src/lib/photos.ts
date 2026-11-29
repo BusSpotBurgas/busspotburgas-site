@@ -2,7 +2,7 @@ import "server-only";
 
 import { cacheLife, cacheTag } from "next/cache";
 import * as store from "./photo-store";
-import { PHOTO_COLS, UUID_RE, type PhotoRow } from "./photo-shared";
+import { PHOTO_COLS, UUID_RE, adKey, type PhotoRow } from "./photo-shared";
 import { hasSupabase } from "./supabase/env";
 import { createPublicClient, createSessionClient } from "./supabase/server";
 
@@ -159,8 +159,8 @@ export async function getAds() {
   const groups = new Map<string, Map<string, number>>();
   for (const r of (data ?? []) as { ad: string | null }[]) {
     const ad = (r.ad ?? "").trim().replace(/\s+/g, " ");
-    if (!ad) continue;
-    const key = ad.toLocaleLowerCase("bg");
+    const key = adKey(ad);
+    if (!key || key === "-") continue;
     const g = groups.get(key) ?? new Map<string, number>();
     g.set(ad, (g.get(ad) ?? 0) + 1);
     groups.set(key, g);
