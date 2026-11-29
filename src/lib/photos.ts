@@ -3,6 +3,7 @@ import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import * as store from "./photo-store";
 import { PHOTO_COLS, UUID_RE, adKey, type PhotoRow } from "./photo-shared";
+import { vehicleRarity } from "./rarity";
 import { hasSupabase } from "./supabase/env";
 import { createPublicClient, createSessionClient } from "./supabase/server";
 
@@ -42,9 +43,12 @@ export async function getVehiclePage(fleetNumber: string) {
     db.from("photos").select(PHOTO_COLS).or(`vehicle_id.eq.${v.id},also_fleet.cs.{${fleetNumber}}`).eq("status", "approved").order("created_at", { ascending: false }),
     db.from("vehicle_holders").select("user_id,role,profiles(display_name,avatar_url)").eq("vehicle_id", v.id),
   ]);
+  const rows = (photos.data ?? []) as unknown as PhotoRow[];
   return {
     vehicle: v as VehicleDetails,
-    photos: (photos.data ?? []) as unknown as PhotoRow[],
+    photos: rows,
+    // рядкостта зависи от „сега“ – смята се тук, в кешираната част (обновява се на минути)
+    rarity: vehicleRarity(rows),
     holders: ((holders.data ?? []) as unknown as { user_id: string; role: Holder["role"]; profiles: { display_name: string | null; avatar_url: string | null } | null }[]).map(
       (h) => ({ user_id: h.user_id, role: h.role, display_name: h.profiles?.display_name ?? null, avatar_url: h.profiles?.avatar_url ?? null })
     ),

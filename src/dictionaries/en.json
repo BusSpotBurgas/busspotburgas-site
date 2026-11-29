@@ -1071,5 +1071,18 @@
     "save": "Save bonuses",
     "saved": "Saved",
     "onPhoto": "Bonuses"
+  },
+  "rarity": {
+    "wanted": "Wanted – no photo yet",
+    "rare": "Rare",
+    "uncommon": "Not often photographed",
+    "common": "Often photographed",
+    "stats": "{n} by {s}",
+    "last": "last",
+    "hint": "Calculated automatically from the photos on the site: how many, by how many spotters and when the last one was taken.",
+    "photo1": "photo",
+    "photos": "photos",
+    "spotter1": "spotter",
+    "spotters": "spotters"
   }
 }

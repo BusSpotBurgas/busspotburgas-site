@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { agoText, RARITY_ICON } from "@/lib/rarity";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
@@ -67,7 +68,6 @@ function RatingSummary({ stats, t }: { stats: RatingStats; t: Dictionary["social
     ["look", stats.look],
     ["comfort", stats.comfort],
     ["sound", stats.sound],
-    ["rarity", stats.rarity],
   ] as const;
   return (
     <div className="flex gap-5">
@@ -104,6 +104,8 @@ async function Bus({ params }: { params: PageProps<"/[lang]/bus/[number]">["para
   const color = model?.color ?? "#0B6FA4";
   const ads = adsTimeline(photos);
   const date = (s: string) => new Date(s).toLocaleDateString(lang === "bg" ? "bg-BG" : "en-GB");
+  const rar = data.rarity;
+  const active = ["run", "new", "stop", "service"].includes(v.status);
 
   return (
     <div className="mx-auto max-w-5xl space-y-8 px-4 py-6 sm:py-8">
@@ -126,6 +128,19 @@ async function Bus({ params }: { params: PageProps<"/[lang]/bus/[number]">["para
               {model?.name} · {t.status[v.status]}
               {v.old_numbers.length > 0 && <span>· {t.bus.formerly} {v.old_numbers.join(", ")}</span>}
             </p>
+            {active && (
+              <p className="mt-2 inline-flex flex-wrap items-center gap-x-2 rounded-full bg-canvas px-3 py-1 text-sm" title={t.rarity.hint}>
+                <b>
+                  {RARITY_ICON[rar.level]} {t.rarity[rar.level]}
+                </b>
+                {rar.photos > 0 && (
+                  <span className="text-muted">
+                    · {fmt(t.rarity.stats, { n: `${rar.photos} ${rar.photos === 1 ? t.rarity.photo1 : t.rarity.photos}`, s: `${rar.spotters} ${rar.spotters === 1 ? t.rarity.spotter1 : t.rarity.spotters}` })}
+                    {rar.days !== null && <> · {t.rarity.last} {agoText(rar.days, lang)}</>}
+                  </span>
+                )}
+              </p>
+            )}
           </div>
           <div className="flex flex-wrap gap-2">
             <Suspense>
