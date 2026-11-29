@@ -6,6 +6,7 @@ import { getCurrentUser } from "./auth";
 import { layout, sendMail, SITE } from "./mail";
 import { deliver, notifyUsers, pingAdmins } from "./notify";
 import {
+  BONUS_KEYS,
   DAY_RE,
   FILE_LIMITS,
   LINE_RE,
@@ -252,7 +253,7 @@ export async function submitPhotoAction(input: {
 }
 
 /** Авторът поправя отказана/чакаща снимка → отива отново за одобрение. */
-export async function editPhotoAction(id: string, input: { fleet: string; kind: string; line: string; place: string; ad?: string; description?: string; shotOn?: string; also?: string }): Promise<ActionResult> {
+export async function editPhotoAction(id: string, input: { fleet: string; kind: string; line: string; place: string; ad?: string; description?: string; shotOn?: string; also?: string; lat?: number | null; lon?: number | null }): Promise<ActionResult> {
   if (!UUID_RE.test(id)) return { error: "generic" };
   const db = await createSessionClient();
   const kind = input.kind as PhotoKind;
@@ -267,12 +268,48 @@ export async function editPhotoAction(id: string, input: { fleet: string; kind: 
   if (shotOn === "bad") return { error: "date" };
   const also = await parseAlso(db, input.also, clean(input.fleet, 10));
   if (!also) return { error: "also" };
+  const point = parsePoint(input.lat, input.lon);
+  if (point === "bad") return { error: "generic" };
   const { error } = await db
     .from("photos")
-    .update({ vehicle_id: v.id, kind, line, place, ad: clean(input.ad, 80) || null, description: clean(input.description, 500) || null, shot_on: shotOn, also_fleet: also })
+    .update({ vehicle_id: v.id, kind, line, place, ad: clean(input.ad, 80) || null, description: clean(input.description, 500) || null, shot_on: shotOn, also_fleet: also, lat: point.lat, lon: point.lon })
     .eq("id", id);
   if (error) return { error: "generic" };
   await pingAdmins();
+  return { ok: true };
+}
+
+/**
+ * Авторът допълва вече одобрената си снимка – без ново одобрение, само „безопасните“ полета
+ * (място, точка, дата, реклама, описание, още автобуси). Базата пази останалото.
+ */
+export async function completeApprovedPhotoAction(
+  id: string,
+  input: { place: string; ad?: string; description?: string; shotOn?: string; also?: string; lat?: number | null; lon?: number | null }
+): Promise<ActionResult> {
+  if (!UUID_RE.test(id)) return { error: "generic" };
+  const user = await getCurrentUser();
+  if (!user) return { error: "not_authenticated" };
+  const db = await createSessionClient();
+  const { data: p } = await db.from("photos").select("user_id,status,also_fleet,vehicles(fleet_number)").eq("id", id).maybeSingle();
+  if (!p || p.user_id !== user.id || p.status !== "approved") return { error: "generic" };
+  const fleet = (p.vehicles as unknown as { fleet_number: string } | null)?.fleet_number ?? "";
+  const place = clean(input.place, 80);
+  if (place.length < 2) return { error: "place" };
+  const shotOn = parseDay(input.shotOn);
+  if (shotOn === "bad") return { error: "date" };
+  const also = await parseAlso(db, input.also, fleet);
+  if (!also) return { error: "also" };
+  const point = parsePoint(input.lat, input.lon);
+  if (point === "bad") return { error: "generic" };
+  const { error } = await db
+    .from("photos")
+    .update({ place, ad: clean(input.ad, 80) || null, description: clean(input.description, 500) || null, shot_on: shotOn, also_fleet: also, lat: point.lat, lon: point.lon })
+    .eq("id", id);
+  if (error) return { error: "generic" };
+  refresh();
+  updateTag(`photo:${id}`);
+  for (const n of new Set([fleet, ...also, ...((p.also_fleet as string[] | null) ?? [])])) if (n) updateTag(`vehicle:${n}`);
   return { ok: true };
 }
 
@@ -382,7 +419,33 @@ async function notifyAuthor(photoId: string, kind: "approved" | "rejected" | "ed
   }
 }
 
-export async function approvePhotoAction(id: string, flags: { night: boolean; rain: boolean }): Promise<ActionResult> {
+/** Бонусите на снимка (само позволените ключове). Връща колко точки са дадени. */
+async function setBonuses(db: Awaited<ReturnType<typeof createSessionClient>>, id: string, keys: unknown): Promise<number | null> {
+  const list = (Array.isArray(keys) ? keys : []).filter((k): k is string => typeof k === "string" && (BONUS_KEYS as string[]).includes(k));
+  const { data, error } = await db.rpc("admin_set_bonuses", { p_photo: id, p_keys: list });
+  return error ? null : Number(data ?? 0);
+}
+
+/** Админът сменя бонусите на вече одобрена снимка (от страницата ѝ). */
+export async function adminSetBonusesAction(id: string, keys: string[]): Promise<ActionResult> {
+  await requireAdmin();
+  if (!UUID_RE.test(id)) return { error: "generic" };
+  const db = await createSessionClient();
+  const { data: before } = await db.from("photos").select("user_id,bonuses,vehicles(fleet_number)").eq("id", id).maybeSingle();
+  const total = await setBonuses(db, id, keys);
+  if (total === null) return { error: "generic" };
+  refresh();
+  updateTag(`photo:${id}`);
+  const had = new Set((before?.bonuses as string[] | null) ?? []);
+  const added = keys.filter((k) => !had.has(k));
+  if (added.length && before?.user_id) {
+    const fleet = (before.vehicles as unknown as { fleet_number: string } | null)?.fleet_number ?? "";
+    after(() => notifyUsers([before.user_id as string], "bonus", { fleet, photo: id, count: total }));
+  }
+  return { ok: true };
+}
+
+export async function approvePhotoAction(id: string, flags: { night: boolean; rain: boolean }, bonuses: string[] = []): Promise<ActionResult> {
   await requireAdmin();
   if (!UUID_RE.test(id)) return { error: "generic" };
   const db = await createSessionClient();
@@ -394,9 +457,14 @@ export async function approvePhotoAction(id: string, flags: { night: boolean; ra
     .single();
   if (error || !p) return { error: "generic" };
   await publish(p.user_id, id);
+  const bonus = await setBonuses(db, id, bonuses);
   refresh();
   // Известия, push и имейл – след като админът вече е получил отговор
   after(async () => {
+    if (bonus && p.user_id) {
+      const { data: v } = await db.from("photos").select("vehicles(fleet_number)").eq("id", id).maybeSingle();
+      await notifyUsers([p.user_id], "bonus", { fleet: (v?.vehicles as unknown as { fleet_number: string } | null)?.fleet_number ?? "", photo: id, count: bonus });
+    }
     await fanOutApproved(id);
     await notifyAuthor(id, "approved");
   });

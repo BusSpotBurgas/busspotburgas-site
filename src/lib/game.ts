@@ -7,10 +7,10 @@ import { createPublicClient, createSessionClient } from "./supabase/server";
 export type Rank = "rookie" | "spotter" | "veteran" | "expert" | "legend";
 export const RANKS: { id: Rank; min: number }[] = [
   { id: "rookie", min: 0 },
-  { id: "spotter", min: 100 },
-  { id: "veteran", min: 400 },
-  { id: "expert", min: 1200 },
-  { id: "legend", min: 3000 },
+  { id: "spotter", min: 150 },
+  { id: "veteran", min: 600 },
+  { id: "expert", min: 2000 },
+  { id: "legend", min: 5000 },
 ];
 
 export function nextRank(total: number) {
@@ -26,12 +26,12 @@ export async function getSpotterGame(uid: string) {
   "use cache";
   cacheLife("minutes");
   cacheTag("photos", `game:${uid}`);
-  if (!hasSupabase) return { total: 0, month: 0, rank: "rookie" as Rank, badges: [] as Badge[], collected: [] as string[], photos: 0 };
+  if (!hasSupabase) return { total: 0, month: 0, rank: "rookie" as Rank, badges: [] as Badge[], collected: [] as string[], photos: 0, streak: 0 };
   const db = createPublicClient();
   const [pts, badges, photos] = await Promise.all([
     db.from("user_points").select("total,month_total,rank").eq("user_id", uid).maybeSingle(),
     db.from("user_badges").select("badge,ref,created_at").eq("user_id", uid).order("created_at"),
-    db.from("photos").select("vehicles(fleet_number)").eq("user_id", uid).eq("status", "approved"),
+    db.from("photos").select("created_at,vehicles(fleet_number)").eq("user_id", uid).eq("status", "approved"),
   ]);
   const collected = [
     ...new Set(((photos.data ?? []) as unknown as { vehicles: { fleet_number: string } | null }[]).map((p) => p.vehicles?.fleet_number).filter(Boolean) as string[]),
@@ -43,7 +43,32 @@ export async function getSpotterGame(uid: string) {
     badges: (badges.data ?? []) as Badge[],
     collected,
     photos: (photos.data ?? []).length,
+    streak: weekStreak(((photos.data ?? []) as { created_at: string }[]).map((p) => p.created_at)),
   };
+}
+
+/** Понеделникът (ГГГГ-ММ-ДД) на седмицата на дадена дата – по българско време. */
+function mondayOf(d: Date) {
+  const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Sofia" }).format(d);
+  const x = new Date(`${day}T12:00:00Z`);
+  x.setUTCDate(x.getUTCDate() - ((x.getUTCDay() + 6) % 7));
+  return x.toISOString().slice(0, 10);
+}
+
+/**
+ * Серия 🔥: колко поредни седмици (пон–нед) има поне една одобрена снимка.
+ * Ако тази седмица още няма – серията не е прекъсната, броим от миналата.
+ */
+export function weekStreak(dates: string[], now = new Date()) {
+  const weeks = new Set(dates.map((d) => mondayOf(new Date(d))));
+  const cur = new Date(`${mondayOf(now)}T12:00:00Z`);
+  if (!weeks.has(cur.toISOString().slice(0, 10))) cur.setUTCDate(cur.getUTCDate() - 7);
+  let n = 0;
+  while (weeks.has(cur.toISOString().slice(0, 10))) {
+    n++;
+    cur.setUTCDate(cur.getUTCDate() - 7);
+  }
+  return n;
 }
 
 export async function getLeaderboard(kind: BoardKind, model?: string, limit = 50) {

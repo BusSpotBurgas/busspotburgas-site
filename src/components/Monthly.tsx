@@ -4,8 +4,46 @@ import { fmt } from "@/lib/fmt";
 import { getLeaderboard, getMonthly, getMyPotmVote } from "@/lib/game";
 import type { Dictionary } from "@/lib/i18n";
 import { publicPhotoUrl } from "@/lib/photo-shared";
+import { getPhoto } from "@/lib/photos";
+import { BusSilhouette } from "./BusSilhouette";
 import { PotmVoteButton } from "./GameClient";
 import { Avatar } from "./ProfileForm";
+
+/**
+ * Картата вдясно в началото на сайта: снимката на месеца; докато още няма избрана –
+ * водещата в момента за този месец (по гласове, после по харесвания). Без снимки – нарисуван автобус.
+ */
+export async function HeroMonthCard({ lang, t }: { lang: string; t: Dictionary }) {
+  const m = await getMonthly();
+  const leader = [...m.candidates].sort((a, b) => b.votes - a.votes || b.likes - a.likes)[0];
+  const id = m.award?.photo_id ?? leader?.photo_id ?? null;
+  const data = id ? await getPhoto(id) : null;
+  if (!id || !data) {
+    return (
+      <div className="grid size-full place-items-center">
+        <div className="animate-drive">
+          <BusSilhouette kind="18m" color="#0B6FA4" className="w-[340px]" />
+        </div>
+      </div>
+    );
+  }
+  const p = data.photo;
+  const winner = Boolean(m.award?.photo_id);
+  const month = new Date(winner ? m.award!.month : (m.window?.month ?? new Date().toISOString())).toLocaleDateString(lang === "bg" ? "bg-BG" : "en-GB", { month: "long", year: "numeric", timeZone: "Europe/Sofia" });
+  return (
+    <Link href={`/${lang}/photo/${p.id}`} className="group relative block size-full">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={publicPhotoUrl(p.id, "display")} alt={`№ ${p.vehicles?.fleet_number ?? ""}`} className="size-full object-cover transition duration-500 group-hover:scale-[1.03]" />
+      <span className="num absolute right-4 top-4 rounded-lg bg-white/90 px-3 py-1 text-2xl font-bold text-sea-600 shadow">{p.vehicles?.fleet_number}</span>
+      <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent px-5 pb-4 pt-14 text-white">
+        <p className="text-xs font-semibold uppercase tracking-widest text-sea-200">
+          🏆 {winner ? t.game.potmTitle : t.game.potmLeading} · {month}
+        </p>
+        <p className="font-display text-xl font-extrabold">{fmt(t.game.potmBy, { author: p.author_name ?? t.photo.formerSpotter })}</p>
+      </div>
+    </Link>
+  );
+}
 
 /** Най-горе на началната: снимката на месеца (цял месец), с автор и „Създай профил“. */
 export async function PhotoOfMonthHero({ lang, t }: { lang: string; t: Dictionary }) {

@@ -200,7 +200,8 @@
     "emailUnconfirmed": "Your email is not confirmed – you can't upload photos yet.",
     "publicProfile": "Public profile",
     "noHolderModels": "None",
-    "bio": "About me"
+    "bio": "About me",
+    "streak": "🔥 {n} weeks in a row"
   },
   "settings": {
     "title": "Settings",
@@ -395,7 +396,9 @@
     "delete": "Delete",
     "deleteConfirm": "Are you sure? The photo is deleted forever.",
     "editedByAdmin": "The admin corrected the number or line.",
-    "autoDelete": "Rejected photos are deleted after 30 days unless you fix them."
+    "autoDelete": "Rejected photos are deleted after 30 days unless you fix them.",
+    "complete": "Complete the details",
+    "completeHint": "The photo is approved – you can add the place, map point, date, ad, description and more buses. The number, line and type can only be changed by the admin – write to them if something is wrong."
   },
   "queue": {
     "title": "Approval queue",
@@ -425,7 +428,8 @@
   "settingsEmail": {
     "title": "Emails",
     "photoReview": "Email me when my photo is approved, rejected or corrected",
-    "saved": "Saved."
+    "saved": "Saved.",
+    "challenges": "New challenges"
   },
   "social": {
     "ratings": "Ratings",
@@ -576,6 +580,14 @@
       [
         "Photo of the month",
         "+50"
+      ],
+      [
+        "Admin bonus (sunset, rare line, event…)",
+        "+5 to +15"
+      ],
+      [
+        "Streak: 4 weeks in a row with a photo 🔥",
+        "+15"
       ]
     ],
     "potmTitle": "Photo of the month",
@@ -591,7 +603,8 @@
     "votes": "votes",
     "sotmTitle": "Spotter of the month",
     "topSpotters": "Top spotters",
-    "createProfile": "Create a profile"
+    "createProfile": "Create a profile",
+    "potmLeading": "Leading for photo of the month"
   },
   "video": {
     "tab": "Video",
@@ -1040,5 +1053,23 @@
       "error": "Failed – try again",
       "read": "read"
     }
+  },
+  "bonuses": {
+    "golden": "Sunrise or sunset",
+    "weather": "Snow, fog or storm",
+    "several": "Several buses in the frame",
+    "new_ad": "First photo with a new ad",
+    "detail": "Interesting detail or interior",
+    "rare_line": "Vehicle on an unusual line",
+    "quality": "Excellent quality and framing",
+    "event": "Event (first day, decorations, special trip)",
+    "last_days": "Last days before scrapping"
+  },
+  "bonusUi": {
+    "title": "Bonus points",
+    "hint": "Tick what the photo deserves – the author gets the points and a notification.",
+    "save": "Save bonuses",
+    "saved": "Saved",
+    "onPhoto": "Bonuses"
   }
 }

@@ -15,7 +15,33 @@ export const FILE_LIMITS: Record<(typeof PHOTO_FILES)[number], number> = {
 };
 
 /** Ключ за сравнение на реклами: без главни букви, кавички и интервали („Бургас Инвест″ = БургасИнвест). */
-export const adKey = (s: string) => s.toLocaleLowerCase("bg").replace(/["'„“”″«»`]/g, "").replace(/\s+/g, "");
+export const adKey = (s: string) => {
+  const k = s.toLocaleLowerCase("bg").replace(/["'„“”″«»`]/g, "").replace(/\s+/g, "");
+  return AD_SAME[k] ?? k;
+};
+/** Различни изписвания на една и съща реклама (на кирилица/латиница, с грешка) → един ключ. */
+const AD_SAME: Record<string, string> = {
+  грандплаза: "grandplaza",
+  грантплаза: "grandplaza",
+  grantplaza: "grandplaza",
+  лабораториярамус: "рамус",
+  ramus: "рамус",
+};
+
+/** Бонус точки, които админът дава при одобрение (същите суми са и в базата – admin_set_bonuses). */
+export const BONUSES = {
+  golden: { pts: 5, icon: "🌅" },
+  weather: { pts: 5, icon: "❄️" },
+  several: { pts: 5, icon: "🚌" },
+  new_ad: { pts: 5, icon: "🎨" },
+  detail: { pts: 5, icon: "🔍" },
+  rare_line: { pts: 10, icon: "🔀" },
+  quality: { pts: 10, icon: "⭐" },
+  event: { pts: 10, icon: "🎉" },
+  last_days: { pts: 15, icon: "👋" },
+} as const;
+export type BonusKey = keyof typeof BONUSES;
+export const BONUS_KEYS = Object.keys(BONUSES) as BonusKey[];
 
 /** До толкова допълнителни автобуса на една снимка. */
 export const MAX_ALSO = 4;
@@ -52,11 +78,13 @@ export type PhotoRow = {
   /** точка на картата (по избор) */
   lat: number | null;
   lon: number | null;
+  /** бонусите от админа */
+  bonuses: string[];
   vehicles?: { fleet_number: string; model_id: string } | null;
 };
 
 export const PHOTO_COLS =
-  "id,vehicle_id,user_id,author_name,status,kind,line,place,ad,description,width,height,created_at,reject_reason,reject_note,edited_by_admin,is_night,is_rain,shot_on,also_fleet,lat,lon,vehicles(fleet_number,model_id)";
+  "id,vehicle_id,user_id,author_name,status,kind,line,place,ad,description,width,height,created_at,reject_reason,reject_note,edited_by_admin,is_night,is_rain,shot_on,also_fleet,lat,lon,bonuses,vehicles(fleet_number,model_id)";
 
 /** Къде са публичните снимки: Cloudflare R2 (ако е зададен адресът) или Supabase Storage. */
 export const PHOTOS_URL = (process.env.NEXT_PUBLIC_PHOTOS_URL ?? "").replace(/\/+$/, "");

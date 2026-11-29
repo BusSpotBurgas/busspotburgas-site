@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { AdminPhotoEditor } from "@/components/AdminPhotoEditor";
+import { BonusEditor } from "@/components/BonusEditor";
 import { ClaimButton, DownloadOriginal, SwipeNav } from "@/components/PhotoClient";
 import { MembersOnly } from "@/components/MembersOnly";
 import { ShareStory } from "@/components/ShareStory";
@@ -11,7 +12,7 @@ import { getPhotoSocial, getViewerPhoto } from "@/lib/social";
 import { getCurrentUser } from "@/lib/auth";
 import { getDictionary, hasLocale, type Dictionary, type Locale } from "@/lib/i18n";
 import type { AdminPhotoEdit } from "@/lib/photo-actions";
-import { publicPhotoUrl } from "@/lib/photo-shared";
+import { BONUSES, publicPhotoUrl, type BonusKey } from "@/lib/photo-shared";
 import { getAds, getPhoto } from "@/lib/photos";
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/photo/[id]">): Promise<Metadata> {
@@ -117,6 +118,16 @@ async function Photo({ params }: { params: PageProps<"/[lang]/photo/[id]">["para
               ))}
             </p>
           )}
+          {p.bonuses?.length > 0 && (
+            <p className="flex flex-wrap items-center gap-2 rounded-card border border-line bg-surface p-4 text-sm shadow-card">
+              <span className="text-muted">⭐ {t.bonusUi.onPhoto}:</span>
+              {p.bonuses.filter((k): k is BonusKey => k in BONUSES).map((k) => (
+                <span key={k} className="rounded-full bg-sand px-2.5 py-0.5 font-semibold">
+                  {BONUSES[k].icon} {t.bonuses[k]} <span className="num text-run">+{BONUSES[k].pts}</span>
+                </span>
+              ))}
+            </p>
+          )}
           {/* Текстовете на потребителите – само като обикновен текст */}
           {p.description && <p className="whitespace-pre-line rounded-card border border-line bg-surface p-4 text-sm shadow-card">{p.description}</p>}
 
@@ -127,6 +138,7 @@ async function Photo({ params }: { params: PageProps<"/[lang]/photo/[id]">["para
                 authorId={p.user_id}
                 t={t}
                 lang={lang}
+                bonuses={p.bonuses ?? []}
                 edit={{ fleet: num, line: p.line, kind: p.kind, place: p.place, ad: p.ad ?? "", description: p.description ?? "", shotOn: p.shot_on ?? "", also: (p.also_fleet ?? []).join(", "), lat: p.lat, lon: p.lon }}
               />
             </MembersOnly>
@@ -138,7 +150,7 @@ async function Photo({ params }: { params: PageProps<"/[lang]/photo/[id]">["para
 }
 
 /** Харесване, коментари и бутони според това кой гледа. */
-async function Viewer({ photoId, authorId, t, lang, edit }: { photoId: string; authorId: string | null; t: Dictionary; lang: string; edit: AdminPhotoEdit }) {
+async function Viewer({ photoId, authorId, t, lang, edit, bonuses }: { photoId: string; authorId: string | null; t: Dictionary; lang: string; edit: AdminPhotoEdit; bonuses: string[] }) {
   const [user, social] = await Promise.all([getCurrentUser(), getPhotoSocial(photoId)]);
   const view = user ? await getViewerPhoto(user.id, photoId) : { liked: false, pending: [], followsAuthor: false };
   const isAuthor = Boolean(user && user.id === authorId);
@@ -149,6 +161,14 @@ async function Viewer({ photoId, authorId, t, lang, edit }: { photoId: string; a
           <summary className="cursor-pointer text-sm font-semibold">✎ {t.queue.editPublished}</summary>
           <div className="mt-3">
             <AdminPhotoEditor id={photoId} initial={edit} t={t} ads={await getAds()} />
+          </div>
+        </details>
+      )}
+      {user?.profile.role === "admin" && (
+        <details className="rounded-card border border-line bg-surface p-4 shadow-card">
+          <summary className="cursor-pointer text-sm font-semibold">⭐ {t.bonusUi.title} (admin)</summary>
+          <div className="mt-3">
+            <BonusEditor id={photoId} initial={bonuses} t={t} error={t.errors.generic} />
           </div>
         </details>
       )}

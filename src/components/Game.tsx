@@ -52,7 +52,7 @@ export function BadgeList({ badges, t, models }: { badges: Badge[]; t: G; models
 /** Лента до следващия ранг. */
 export function RankProgress({ total, rank, t, ranks }: { total: number; rank: Rank; t: G; ranks: Dictionary["ranks"] }) {
   const next = nextRank(total);
-  const thresholds = [0, 100, 400, 1200, 3000];
+  const thresholds = [0, 150, 600, 2000, 5000];
   const curMin = thresholds[["rookie", "spotter", "veteran", "expert", "legend"].indexOf(rank)] ?? 0;
   const pct = next ? Math.min(100, ((total - curMin) / (next.min - curMin)) * 100) : 100;
   return (
