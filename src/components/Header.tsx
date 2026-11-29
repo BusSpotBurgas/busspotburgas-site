@@ -16,6 +16,7 @@ export function Header({ lang, t }: { lang: Locale; t: Dictionary }) {
     { href: `/${lang}/lines`, label: t.nav.lines },
     { href: `/${lang}/rankings`, label: t.nav.rankings },
     { href: `/${lang}/signs`, label: t.nav.signs },
+    { href: `/${lang}/spotters`, label: t.nav.spotters },
   ];
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-surface/90 backdrop-blur">
@@ -27,22 +28,8 @@ export function Header({ lang, t }: { lang: Locale; t: Dictionary }) {
           <TopNav lang={lang} items={items} soon={t.nav.soon} />
         </Suspense>
         <div className="ml-auto flex items-center gap-0.5 min-[400px]:gap-1 sm:gap-2">
-          <form
-            action={`/${lang}/search`}
-            role="search"
-            className="hidden items-center gap-2 rounded-full border border-line bg-canvas px-3 py-2 text-sm text-muted focus-within:border-sea-500 xl:flex"
-          >
-            <IconSearch className="size-4" />
-            <input
-              name="q"
-              type="search"
-              maxLength={40}
-              placeholder={t.nav.search}
-              aria-label={t.search.title}
-              className="w-44 bg-transparent outline-none placeholder:text-muted/70 xl:w-56"
-            />
-          </form>
-          <Link href={`/${lang}/search`} aria-label={t.search.title} className="grid size-8 place-items-center text-muted min-[400px]:size-9 xl:hidden">
+          {/* Търсачката е само иконка – менюто с 6 раздела иначе не се побира */}
+          <Link href={`/${lang}/search`} aria-label={t.search.title} title={t.search.title} className="grid size-8 place-items-center rounded-full text-muted hover:bg-canvas hover:text-ink min-[400px]:size-9">
             <IconSearch className="size-5" />
           </Link>
           <Suspense fallback={<span className="grid size-8 place-items-center text-muted min-[400px]:size-9"><IconBell className="size-5" /></span>}>
