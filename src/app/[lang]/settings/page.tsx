@@ -6,9 +6,9 @@ import { ProfileForm } from "@/components/ProfileForm";
 import { DeleteAccount, DownloadData, EmailPref } from "@/components/SettingsParts";
 import { PushToggle } from "@/components/Push";
 import { AvatarPicker, ThemeToggle } from "@/components/Extras";
-import { supabaseUrl } from "@/lib/supabase/env";
 import { createSessionClient } from "@/lib/supabase/server";
 import { requireUser } from "@/lib/auth";
+import { photosBase } from "@/lib/photo-shared";
 import { getDictionary, hasLocale, type Locale } from "@/lib/i18n";
 
 export const metadata: Metadata = { robots: { index: false } };
@@ -60,7 +60,7 @@ async function Settings({ lang }: { lang: Locale }) {
       <AvatarPicker
         photos={myPhotos}
         current={user.profile.avatar_url}
-        thumbBase={`${supabaseUrl}/storage/v1/object/public/photos-public`}
+        thumbBase={photosBase}
         t={{ ...t.extras.avatar, error: t.errors.generic }}
       />
 

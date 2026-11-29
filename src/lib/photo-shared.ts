@@ -42,6 +42,10 @@ export type PhotoRow = {
 export const PHOTO_COLS =
   "id,vehicle_id,user_id,author_name,status,kind,line,place,ad,description,width,height,created_at,reject_reason,reject_note,edited_by_admin,is_night,is_rain,vehicles(fleet_number,model_id)";
 
+/** Къде са публичните снимки: Cloudflare R2 (ако е зададен адресът) или Supabase Storage. */
+export const PHOTOS_URL = (process.env.NEXT_PUBLIC_PHOTOS_URL ?? "").replace(/\/+$/, "");
+export const USE_R2 = PHOTOS_URL.startsWith("https://");
+export const photosBase = USE_R2 ? PHOTOS_URL : `${supabaseUrl}/storage/v1/object/public/photos-public`;
+
 /** Адреси на одобрените (публични) файлове. */
-export const publicPhotoUrl = (id: string, file: "display" | "thumb") =>
-  `${supabaseUrl}/storage/v1/object/public/photos-public/${id}/${file}`;
+export const publicPhotoUrl = (id: string, file: "display" | "thumb") => `${photosBase}/${id}/${file}`;

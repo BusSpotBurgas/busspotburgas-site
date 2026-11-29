@@ -3,6 +3,7 @@
 import { updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import type { OnboardingStep } from "./auth";
+import { photosBase } from "./photo-shared";
 import { supabaseUrl } from "./supabase/env";
 import { createAdminClient, createSessionClient } from "./supabase/server";
 import type { FormState } from "./auth-actions";
@@ -51,8 +52,10 @@ export async function saveProfileAction(_: FormState, f: FormData): Promise<Form
   // Снимката трябва да е в собствената папка на спотъра в нашия Supabase
   // или негова одобрена снимка (базата проверява, че е негова)
   const avatarPrefix = `${supabaseUrl}/storage/v1/object/public/avatars/${uid}/`;
-  const photoAvatar = new RegExp(`^${supabaseUrl.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}/storage/v1/object/public/photos-public/[0-9a-f-]{36}/thumb$`);
-  if (avatar && !avatar.startsWith(avatarPrefix) && !photoAvatar.test(avatar)) return { error: "avatarType" };
+  const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const photoAvatar = new RegExp(`^${esc(supabaseUrl)}/storage/v1/object/public/photos-public/[0-9a-f-]{36}/thumb$`);
+  const r2Avatar = new RegExp(`^${esc(photosBase)}/[0-9a-f-]{36}/thumb$`);
+  if (avatar && !avatar.startsWith(avatarPrefix) && !photoAvatar.test(avatar) && !r2Avatar.test(avatar)) return { error: "avatarType" };
 
   const { error } = await db
     .from("profiles")
