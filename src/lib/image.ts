@@ -1,7 +1,10 @@
 "use client";
 
+import { stripJpegMetadata } from "./jpeg-strip";
+
 // Обработка на снимката в браузъра – безплатно и без да пращаме оригинала никъде.
-// Прекодирането през <canvas> маха ВСИЧКИ метаданни (GPS, модел на телефона и т.н.).
+// Прекодирането през <canvas> маха метаданните (GPS, модел на телефона и т.н.);
+// при JPEG махаме и малкия EXIF, който Safari добавя сам (виж jpeg-strip.ts).
 
 export type Box = { x: number; y: number; w: number; h: number };
 export type Area = { x: number; y: number; width: number; height: number };
@@ -182,6 +185,7 @@ export function cropThumb(src: HTMLCanvasElement, a: Area): HTMLCanvasElement {
  * WebP под даден размер (намалява качеството, ако трябва).
  * Safari (iPhone) не записва WebP – тогава JPEG. И двата идват от canvas, т.е. без метаданни.
  */
+
 export async function encode(c: HTMLCanvasElement, maxBytes: number, quality = 0.88): Promise<Blob> {
   let type = "image/webp";
   let q = quality;
@@ -193,7 +197,9 @@ export async function encode(c: HTMLCanvasElement, maxBytes: number, quality = 0
       type = "image/jpeg"; // браузърът не поддържа WebP запис
       continue;
     }
-    if (blob.size <= maxBytes || q <= 0.5) return blob;
+    // iPhone: Safari слага EXIF в JPEG – махаме го (без да пипаме пикселите)
+    const clean = type === "image/jpeg" ? new Blob([new Uint8Array(stripJpegMetadata(new Uint8Array(await blob.arrayBuffer())))], { type }) : blob;
+    if (clean.size <= maxBytes || q <= 0.5) return clean;
     q -= 0.08;
   }
 }
