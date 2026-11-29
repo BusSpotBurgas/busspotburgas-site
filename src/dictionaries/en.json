@@ -597,7 +597,8 @@
     "votes": "votes",
     "sotmTitle": "Spotter of the month",
     "topSpotters": "Top spotters",
-    "createProfile": "Create a profile"
+    "createProfile": "Create a profile",
+    "potmLeading": "Leading for photo of the month"
   },
   "video": {
     "tab": "Video",

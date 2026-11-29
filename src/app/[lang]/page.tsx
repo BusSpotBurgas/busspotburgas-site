@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { BusSilhouette } from "@/components/BusSilhouette";
 import { IconArrow } from "@/components/icons";
 import { PhotoCard } from "@/components/PhotoCard";
-import { MonthlyBlock, PhotoOfMonthHero } from "@/components/Monthly";
+import { HeroMonthCard, MonthlyBlock } from "@/components/Monthly";
 import { MembersOnly } from "@/components/MembersOnly";
 import { PhotoOfDay } from "@/components/PhotoOfDay";
 import { Suspense } from "react";
@@ -25,10 +25,6 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
 
   return (
     <>
-      <Suspense>
-        <PhotoOfMonthHero lang={lang} t={t} />
-      </Suspense>
-      {/* Начало: тук в Етап 5 идва „Снимка на месеца“ */}
       <section className="relative overflow-hidden bg-gradient-to-b from-sea-50 to-canvas">
         <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-12 sm:py-16 lg:grid-cols-[1.1fr_1fr]">
           <div>
@@ -63,13 +59,13 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
               </dl>
             )}
           </div>
-          <div aria-hidden="true" className="relative hidden aspect-video lg:block">
+          {/* Снимката на месеца (или водещата в момента) */}
+          <div className="relative aspect-video">
             <div className="absolute inset-0 rotate-2 rounded-[28px] bg-sea-500/10" />
-            <div className="absolute inset-0 grid place-items-center overflow-hidden rounded-[28px] border border-line bg-surface shadow-lift">
-              <div className="animate-drive">
-                <BusSilhouette kind="18m" color="#0B6FA4" className="w-[340px]" />
-              </div>
-              <span className="num absolute right-6 top-5 rounded-lg bg-sea-50 px-3 py-1 text-2xl font-bold text-sea-600">2941</span>
+            <div className="absolute inset-0 overflow-hidden rounded-[28px] border border-line bg-surface shadow-lift">
+              <Suspense fallback={<div className="size-full animate-pulse bg-sea-50" />}>
+                <HeroMonthCard lang={lang} t={t} />
+              </Suspense>
             </div>
           </div>
         </div>
