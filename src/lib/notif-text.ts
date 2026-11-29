@@ -17,6 +17,8 @@ export type NotifData = {
   text?: string;
   /** статус на идея */
   status?: string;
+  /** роля, дадена от админа */
+  role?: string;
 };
 
 type L = "bg" | "en";
@@ -51,6 +53,10 @@ const T: Record<string, (d: NotifData, l: L) => string> = {
   vehicle_scrapped: (d, l) =>
     l === "bg" ? `${d.fleet} е бракувана – избери си друга кола за титуляр` : `${d.fleet} was scrapped – pick another vehicle`,
   news: (d) => `📢 ${d.text ?? ""}`,
+  holder_set: (d, l) =>
+    l === "bg"
+      ? `🛡 Админът те сложи като ${d.role === "owner" ? "собственик" : "ортак"} на ${d.fleet}`
+      : `🛡 The admin made you ${d.role === "owner" ? "an owner" : "a co-owner"} of ${d.fleet}`,
   message: (d, l) => (l === "bg" ? `✉️ От админа: ${d.text ?? ""}` : `✉️ From the admin: ${d.text ?? ""}`),
   idea_new: (d, l) => (l === "bg" ? `💡 Нова идея от ${d.author}: ${d.text ?? ""}` : `💡 New idea from ${d.author}: ${d.text ?? ""}`),
   idea_status: (d, l) => {

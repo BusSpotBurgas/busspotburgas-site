@@ -929,5 +929,18 @@
     "ratings": "Spotter ratings",
     "none": "—",
     "note": "Vehicle and photo counts come from the site and update automatically. Length is approximate by vehicle type."
+  },
+  "adminHolders": {
+    "title": "Holders (admin)",
+    "lead": "Change the role, remove or add a spotter. A vehicle can have several owners.",
+    "owner": "owner",
+    "partner": "co-owner",
+    "remove": "Remove",
+    "confirmRemove": "Remove {name} from the holders?",
+    "add": "Add",
+    "pick": "Pick a spotter…",
+    "find": "Find a name…",
+    "saved": "Saved ✔",
+    "error": "Failed – try again"
   }
 }

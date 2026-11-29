@@ -8,7 +8,8 @@ import { PhotoCard } from "@/components/PhotoCard";
 import { Avatar } from "@/components/ProfileForm";
 import { MembersOnly } from "@/components/MembersOnly";
 import { BeforeAfter } from "@/components/BeforeAfter";
-import { DescriptionEditor, FollowButton, LeaveVehicle, RateForm, RemovePartner, RequestPartner } from "@/components/Social";
+import { DescriptionEditor, FollowButton, LeaveVehicle, RateForm, RequestPartner } from "@/components/Social";
+import { AdminHolders } from "@/components/AdminHolders";
 import { getCurrentUser } from "@/lib/auth";
 import { getFleet } from "@/lib/fleet";
 import { fmt } from "@/lib/fmt";
@@ -98,7 +99,7 @@ async function Bus({ params }: { params: PageProps<"/[lang]/bus/[number]">["para
   const [social, videos] = await Promise.all([getVehicleSocial(v.id, v.fleet_number), getVehicleVideos(v.id, v.fleet_number)]);
   const model = fleet.models.find((m) => m.id === v.model_id);
   const hero = photos.find((p) => p.kind === "exterior") ?? photos[0];
-  const owner = holders.find((h) => h.role === "owner");
+  const owners = holders.filter((h) => h.role === "owner");
   const partners = holders.filter((h) => h.role === "partner");
   const color = model?.color ?? "#0B6FA4";
   const ads = adsTimeline(photos);
@@ -148,24 +149,27 @@ async function Bus({ params }: { params: PageProps<"/[lang]/bus/[number]">["para
             {social.election && (
               <p className="mb-3 rounded-lg bg-sand p-2 text-xs">🗳 {t.social.vote} · {fmt(t.social.votesUntil, { date: date(social.election.ends_at) })}</p>
             )}
-            {owner || partners.length ? (
+            {owners.length || partners.length ? (
               <ul className="space-y-2">
-                {[...(owner ? [owner] : []), ...partners].map((h) => (
-                  <HolderRow key={h.user_id} h={h} lang={lang} t={t} fleet={v.fleet_number} />
+                {[...owners, ...partners].map((h) => (
+                  <HolderRow key={h.user_id} h={h} lang={lang} t={t} />
                 ))}
               </ul>
             ) : (
               <p className="text-sm text-muted">{t.bus.noHolder}</p>
             )}
             <Suspense>
-              <ViewerHolder vehicleId={v.id} fleet={v.fleet_number} hasOwner={Boolean(owner)} active={["run", "new", "stop", "service"].includes(v.status)} t={t} />
+              <ViewerHolder vehicleId={v.id} fleet={v.fleet_number} hasOwner={owners.length > 0} active={["run", "new", "stop", "service"].includes(v.status)} t={t} />
+            </Suspense>
+            <Suspense>
+              <AdminHoldersPanel fleet={v.fleet_number} holders={[...owners, ...partners]} t={t} />
             </Suspense>
           </Card>
 
           <Card title={t.social.description}>
             {social.description ? <p className="whitespace-pre-line text-sm">{social.description}</p> : <p className="text-sm text-muted">{t.social.noDescription}</p>}
             <Suspense>
-              <ViewerDescription vehicleId={v.id} fleet={v.fleet_number} current={social.description} ownerId={owner?.user_id} t={t} />
+              <ViewerDescription vehicleId={v.id} fleet={v.fleet_number} current={social.description} ownerIds={owners.map((o) => o.user_id)} t={t} />
             </Suspense>
           </Card>
 
@@ -280,7 +284,7 @@ async function Bus({ params }: { params: PageProps<"/[lang]/bus/[number]">["para
   );
 }
 
-function HolderRow({ h, lang, t, fleet }: { h: Holder; lang: string; t: Dictionary; fleet: string }) {
+function HolderRow({ h, lang, t }: { h: Holder; lang: string; t: Dictionary }) {
   return (
     <li className="flex items-center gap-3">
       <Link href={`/${lang}/spotter/${h.user_id}`} className="flex min-w-0 flex-1 items-center gap-3 rounded-xl p-1.5 hover:bg-canvas">
@@ -288,21 +292,27 @@ function HolderRow({ h, lang, t, fleet }: { h: Holder; lang: string; t: Dictiona
         <span className="truncate font-semibold">{h.display_name}</span>
         <span className="ml-auto shrink-0 text-xs text-muted">{h.role === "owner" ? t.bus.owner : t.bus.partner}</span>
       </Link>
-      {h.role === "partner" && (
-        <Suspense>
-          <AdminRemove fleet={fleet} userId={h.user_id} t={t} />
-        </Suspense>
-      )}
     </li>
   );
 }
 
 // ── Части според това кой гледа (четат сесията → в <Suspense>) ───────────
 
-async function AdminRemove({ fleet, userId, t }: { fleet: string; userId: string; t: Dictionary }) {
+/** Само за админа: смяна, махане и добавяне на титуляри (вкл. няколко собственика). */
+async function AdminHoldersPanel({ fleet, holders, t }: { fleet: string; holders: Holder[]; t: Dictionary }) {
   const user = await getCurrentUser();
   if (user?.profile.role !== "admin" || user.aal !== "aal2") return null;
-  return <RemovePartner fleet={fleet} userId={userId} t={t.social} />;
+  const db = await createSessionClient();
+  const { data } = await db.from("profiles").select("id,display_name").not("display_name", "is", null).order("display_name").limit(2000);
+  const users = (data ?? []).map((p) => ({ id: p.id as string, name: p.display_name as string }));
+  return (
+    <AdminHolders
+      fleet={fleet}
+      holders={holders.map((h) => ({ user_id: h.user_id, name: h.display_name ?? "—", role: h.role }))}
+      users={users}
+      t={t.adminHolders}
+    />
+  );
 }
 
 async function ViewerFollow({ fleet, t }: { fleet: string; t: Dictionary }) {
@@ -330,9 +340,9 @@ async function ViewerHolder({ vehicleId, fleet, hasOwner, active, t }: { vehicle
   return null;
 }
 
-async function ViewerDescription({ vehicleId, fleet, current, ownerId, t }: { vehicleId: number; fleet: string; current: string | null; ownerId?: string; t: Dictionary }) {
+async function ViewerDescription({ vehicleId, fleet, current, ownerIds, t }: { vehicleId: number; fleet: string; current: string | null; ownerIds: string[]; t: Dictionary }) {
   const user = await getCurrentUser();
-  if (!user || user.id !== ownerId) return null;
+  if (!user || !ownerIds.includes(user.id)) return null;
   void vehicleId;
   return <DescriptionEditor fleet={fleet} current={current} t={t.social} isAdmin={user.profile.role === "admin" && user.aal === "aal2"} />;
 }
