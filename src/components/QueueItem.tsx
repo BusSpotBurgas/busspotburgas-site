@@ -12,7 +12,7 @@ type T = Pick<Dictionary, "queue" | "reasons" | "kinds" | "upload">;
 
 const field = "rounded-lg border border-line bg-surface px-3 py-2 text-sm outline-none focus:border-sea-400";
 
-export function QueueItem({ p, t, lang }: { p: PhotoRow & { preview?: string; taken_at: string | null }; t: T; lang: string }) {
+export function QueueItem({ p, t, lang, ads = [] }: { p: PhotoRow & { preview?: string; taken_at: string | null }; t: T; lang: string; ads?: string[] }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [night, setNight] = useState(false);
@@ -102,6 +102,7 @@ export function QueueItem({ p, t, lang }: { p: PhotoRow & { preview?: string; ta
             id={p.id}
             initial={{ fleet: p.vehicles?.fleet_number ?? "", line: p.line, kind: p.kind, place: p.place, ad: p.ad ?? "", description: p.description ?? "" }}
             t={t}
+            ads={ads}
             onDone={() => setMode("none")}
           />
         )}

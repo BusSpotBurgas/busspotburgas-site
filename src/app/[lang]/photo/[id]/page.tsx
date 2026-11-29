@@ -12,7 +12,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { getDictionary, hasLocale, type Dictionary, type Locale } from "@/lib/i18n";
 import type { AdminPhotoEdit } from "@/lib/photo-actions";
 import { publicPhotoUrl } from "@/lib/photo-shared";
-import { getPhoto } from "@/lib/photos";
+import { getAds, getPhoto } from "@/lib/photos";
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/photo/[id]">): Promise<Metadata> {
   const { id } = await params;
@@ -136,7 +136,7 @@ async function Viewer({ photoId, authorId, t, lang, edit }: { photoId: string; a
         <details className="rounded-card border border-line bg-surface p-4 shadow-card">
           <summary className="cursor-pointer text-sm font-semibold">✎ {t.queue.editPublished}</summary>
           <div className="mt-3">
-            <AdminPhotoEditor id={photoId} initial={edit} t={t} />
+            <AdminPhotoEditor id={photoId} initial={edit} t={t} ads={await getAds()} />
           </div>
         </details>
       )}

@@ -22,6 +22,7 @@ import {
 import { claimPhotoAction, findSimilarAction, submitPhotoAction, discardUploadAction, uploadUrlsAction } from "@/lib/photo-actions";
 import { FILE_LIMITS, LINE_RE, PHOTO_KINDS, type PhotoKind } from "@/lib/photo-shared";
 import { createClient } from "@/lib/supabase/client";
+import { AdInput } from "./AdInput";
 import { FormError, fmt } from "./ui";
 
 type T = { upload: Dictionary["upload"]; kinds: Dictionary["kinds"] };
@@ -48,6 +49,7 @@ export function Uploader({
   vehicles,
   initialFleet,
   stops = [],
+  ads = [],
 }: {
   t: T;
   lang: string;
@@ -57,6 +59,7 @@ export function Uploader({
   vehicles: VehicleOption[];
   initialFleet?: string;
   stops?: string[];
+  ads?: string[];
 }) {
   const u = t.upload;
   const [step, setStep] = useState<1 | 2 | 3 | 4 | 5>(1);
@@ -433,7 +436,7 @@ export function Uploader({
             </fieldset>
             <label className="block">
               <span className="mb-1.5 block text-sm font-medium">{u.ad}</span>
-              <input className={input} value={ad} maxLength={80} placeholder={u.adPlaceholder} onChange={(e) => setAd(e.target.value)} />
+              <AdInput className={input} value={ad} onChange={setAd} ads={ads} placeholder={u.adPlaceholder} hint={u.adHint} />
             </label>
             <label className="block">
               <span className="mb-1.5 block text-sm font-medium">{u.description}</span>

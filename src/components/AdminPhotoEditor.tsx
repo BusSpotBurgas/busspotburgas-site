@@ -5,6 +5,7 @@ import { useState, useTransition } from "react";
 import type { Dictionary } from "@/lib/i18n";
 import { adminEditPhotoAction, type AdminPhotoEdit } from "@/lib/photo-actions";
 import { PHOTO_KINDS } from "@/lib/photo-shared";
+import { AdInput } from "./AdInput";
 import { FormError } from "./ui";
 
 type T = Pick<Dictionary, "queue" | "kinds" | "upload">;
@@ -12,7 +13,7 @@ type T = Pick<Dictionary, "queue" | "kinds" | "upload">;
 const field = "w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm outline-none focus:border-sea-400";
 
 /** Админът поправя данните на снимка (номер, линия, вид, място, реклама, описание) – в опашката или публикувана. */
-export function AdminPhotoEditor({ id, initial, t, onDone }: { id: string; initial: AdminPhotoEdit; t: T; onDone?: () => void }) {
+export function AdminPhotoEditor({ id, initial, t, ads = [], onDone }: { id: string; initial: AdminPhotoEdit; t: T; ads?: string[]; onDone?: () => void }) {
   const router = useRouter();
   const [v, setV] = useState(initial);
   const [pending, start] = useTransition();
@@ -59,7 +60,7 @@ export function AdminPhotoEditor({ id, initial, t, onDone }: { id: string; initi
         )}
         {label(t.upload.place, <input value={v.place} maxLength={80} onChange={set("place")} className={field} />)}
       </div>
-      {label(`📢 ${t.upload.ad}`, <input value={v.ad} maxLength={80} onChange={set("ad")} placeholder={t.upload.adPlaceholder} className={field} />)}
+      {label(`📢 ${t.upload.ad}`, <AdInput value={v.ad} onChange={(ad) => setV((x) => ({ ...x, ad }))} ads={ads} placeholder={t.upload.adPlaceholder} className={field} />)}
       {label(t.upload.description, <textarea value={v.description} maxLength={500} rows={2} onChange={set("description")} className={field} />)}
       <div className="flex items-center gap-3">
         <button type="button" disabled={pending} onClick={save} className="rounded-lg bg-sea-500 px-4 py-2 font-semibold text-white disabled:opacity-60">

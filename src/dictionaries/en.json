@@ -321,7 +321,8 @@
       "upload_metadata": "Hidden data remained in the photo. Try another browser.",
       "emailNotConfirmed": "Confirm your email to upload photos.",
       "generic": "Something went wrong. Try again."
-    }
+    },
+    "adHint": "Pick an ad that was already entered, or type a new one."
   },
   "bus": {
     "noPhotos": "No photos of this vehicle yet.",
