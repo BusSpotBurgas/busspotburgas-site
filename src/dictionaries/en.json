@@ -130,7 +130,9 @@
     "deleteConfirm": "Type the word exactly to confirm.",
     "captchaRetry": "The \"not a robot\" check failed – retrying…",
     "noPerm": "Your role does not allow this.",
-    "cityInvalid": "Enter your city (2–40 characters)."
+    "cityInvalid": "Pick your city from the list.",
+    "tiktokRequired": "Enter your TikTok profile – it is required.",
+    "bioInvalid": "Write a few words about yourself (15–300 characters)."
   },
   "onboarding": {
     "stepOf": "Step {n} of {total}",
@@ -142,8 +144,8 @@
     "avatar": "Profile photo",
     "chooseAvatar": "Choose photo",
     "changeAvatar": "Change",
-    "tiktok": "TikTok (optional)",
-    "tiktokHint": "Just the name, without @.",
+    "tiktok": "TikTok profile",
+    "tiktokHint": "Just the name, without @. Required.",
     "holdersTitle": "Your buses",
     "holdersLead": "Pick your own vehicle of this model. You can take several, or choose \"None\". Change any time.",
     "modelOf": "Model {n} of {total}",
@@ -174,9 +176,18 @@
       }
     ],
     "city": "City",
-    "cityHint": "Where are you from? E.g. Burgas, Aytos, Pomorie…",
+    "cityHint": "Not on the list? Pick “Друго населено място” (other place).",
     "pendingApproval": "Your profile is waiting for an admin to approve it. Until then you can only see the fleet; after that you can upload photos, pick a holder vehicle and everything else – you will get a notification.",
-    "noHolderPerm": "Your role does not allow holder vehicles (e.g. “From another city”). If this is a mistake, write to the admin."
+    "noHolderPerm": "Your role does not allow holder vehicles (e.g. “From another city”). If this is a mistake, write to the admin.",
+    "cityPick": "Pick a city…",
+    "cityGroups": [
+      "Burgas province",
+      "Other cities",
+      "Other"
+    ],
+    "bio": "About you",
+    "bioPlaceholder": "E.g.: I'm from Burgas, I've been spotting for 2 years, mostly on line 15.",
+    "bioHint": "Where you're from and whether you're a spotter (or just like buses). Shown on your profile."
   },
   "me": {
     "photoStats": "📸 Total photos: {photos} · 🚌 Different buses: {buses}",
@@ -188,7 +199,8 @@
     "rank": "Rookie",
     "emailUnconfirmed": "Your email is not confirmed – you can't upload photos yet.",
     "publicProfile": "Public profile",
-    "noHolderModels": "None"
+    "noHolderModels": "None",
+    "bio": "About me"
   },
   "settings": {
     "title": "Settings",
@@ -234,9 +246,17 @@
   },
   "reasons": {
     "blurry": "Blurry",
+    "dark": "Too dark",
+    "low_quality": "Low quality",
+    "cropped": "Vehicle is cut off",
+    "obstructed": "Vehicle is blocked",
     "wrong_number": "Wrong number",
+    "wrong_line": "Wrong line",
+    "not_burgasbus": "Not a Burgasbus vehicle",
+    "people": "Faces or plates",
+    "filters": "Over-edited",
     "duplicate": "Duplicate",
-    "not_own": "Not their photo",
+    "not_own": "Not your photo",
     "other": "Other"
   },
   "photoStatus": {
@@ -301,7 +321,8 @@
       "upload_metadata": "Hidden data remained in the photo. Try another browser.",
       "emailNotConfirmed": "Confirm your email to upload photos.",
       "generic": "Something went wrong. Try again."
-    }
+    },
+    "adHint": "Pick an ad that was already entered, or type a new one."
   },
   "bus": {
     "noPhotos": "No photos of this vehicle yet.",
@@ -371,7 +392,7 @@
     "note": "Note to the author (optional)",
     "night": "Night",
     "rain": "Rain",
-    "edit": "Fix number/line",
+    "edit": "Edit",
     "save": "Save",
     "taken": "Taken",
     "uploaded": "Uploaded",
@@ -383,7 +404,9 @@
     "storageAvatars": "Avatars (in Supabase): {used} of 1 GB",
     "storageWarn": "Running out of space! Less than 15% left.",
     "photosCount": "photos",
-    "open": "Open the queue"
+    "open": "Open the queue",
+    "saved": "Saved",
+    "editPublished": "Edit photo (admin) – number, line, place, ad…"
   },
   "settingsEmail": {
     "title": "Emails",

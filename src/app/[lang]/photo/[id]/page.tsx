@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { AdminPhotoEditor } from "@/components/AdminPhotoEditor";
 import { ClaimButton, DownloadOriginal, SwipeNav } from "@/components/PhotoClient";
 import { MembersOnly } from "@/components/MembersOnly";
 import { ShareStory } from "@/components/ShareStory";
@@ -9,8 +10,9 @@ import { Comments, FollowButton, LikeButton } from "@/components/Social";
 import { getPhotoSocial, getViewerPhoto } from "@/lib/social";
 import { getCurrentUser } from "@/lib/auth";
 import { getDictionary, hasLocale, type Dictionary, type Locale } from "@/lib/i18n";
+import type { AdminPhotoEdit } from "@/lib/photo-actions";
 import { publicPhotoUrl } from "@/lib/photo-shared";
-import { getPhoto } from "@/lib/photos";
+import { getAds, getPhoto } from "@/lib/photos";
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/photo/[id]">): Promise<Metadata> {
   const { id } = await params;
@@ -108,7 +110,13 @@ async function Photo({ params }: { params: PageProps<"/[lang]/photo/[id]">["para
 
           <Suspense fallback={<div className="h-10" />}>
             <MembersOnly lang={lang} t={t} show="card" next={`/${lang}/photo/${p.id}`}>
-              <Viewer photoId={p.id} authorId={p.user_id} t={t} lang={lang} />
+              <Viewer
+                photoId={p.id}
+                authorId={p.user_id}
+                t={t}
+                lang={lang}
+                edit={{ fleet: num, line: p.line, kind: p.kind, place: p.place, ad: p.ad ?? "", description: p.description ?? "" }}
+              />
             </MembersOnly>
           </Suspense>
         </div>
@@ -118,12 +126,20 @@ async function Photo({ params }: { params: PageProps<"/[lang]/photo/[id]">["para
 }
 
 /** Харесване, коментари и бутони според това кой гледа. */
-async function Viewer({ photoId, authorId, t, lang }: { photoId: string; authorId: string | null; t: Dictionary; lang: string }) {
+async function Viewer({ photoId, authorId, t, lang, edit }: { photoId: string; authorId: string | null; t: Dictionary; lang: string; edit: AdminPhotoEdit }) {
   const [user, social] = await Promise.all([getCurrentUser(), getPhotoSocial(photoId)]);
   const view = user ? await getViewerPhoto(user.id, photoId) : { liked: false, pending: [], followsAuthor: false };
   const isAuthor = Boolean(user && user.id === authorId);
   return (
     <div className="space-y-6">
+      {user?.profile.role === "admin" && (
+        <details className="rounded-card border border-line bg-surface p-4 shadow-card">
+          <summary className="cursor-pointer text-sm font-semibold">✎ {t.queue.editPublished}</summary>
+          <div className="mt-3">
+            <AdminPhotoEditor id={photoId} initial={edit} t={t} ads={await getAds()} />
+          </div>
+        </details>
+      )}
       <div className="flex flex-wrap items-center gap-3">
         <LikeButton photoId={photoId} liked={view.liked} count={social.likes} t={t.social} canLike={Boolean(user?.perms.includes("comment"))} />
         {user && authorId && !isAuthor && <FollowButton type="spotter" id={authorId} following={view.followsAuthor} t={t.social} />}

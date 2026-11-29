@@ -4,7 +4,7 @@ import { supabaseUrl } from "./supabase/env";
 export const PHOTO_KINDS = ["exterior", "interior", "cab", "depot"] as const;
 export type PhotoKind = (typeof PHOTO_KINDS)[number];
 
-export const REJECT_REASONS = ["blurry", "wrong_number", "duplicate", "not_own", "other"] as const;
+export const REJECT_REASONS = ["blurry", "dark", "low_quality", "cropped", "obstructed", "wrong_number", "wrong_line", "not_burgasbus", "people", "filters", "duplicate", "not_own", "other"] as const;
 export type RejectReason = (typeof REJECT_REASONS)[number];
 
 export const PHOTO_FILES = ["original", "display", "thumb"] as const;
@@ -13,6 +13,9 @@ export const FILE_LIMITS: Record<(typeof PHOTO_FILES)[number], number> = {
   display: 1_500_000,
   thumb: 200_000,
 };
+
+/** Ключ за сравнение на реклами: без главни букви, кавички и интервали („Бургас Инвест″ = БургасИнвест). */
+export const adKey = (s: string) => s.toLocaleLowerCase("bg").replace(/["'„“”″«»`]/g, "").replace(/\s+/g, "");
 
 export const LINE_RE = /^[0-9A-Za-zА-Яа-я\- ]{1,12}$/;
 export const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

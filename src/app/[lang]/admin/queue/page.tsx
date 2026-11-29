@@ -6,7 +6,7 @@ import { QueueItem, ResolveClaim } from "@/components/QueueItem";
 import { fmt } from "@/lib/fmt";
 import { requireUser } from "@/lib/auth";
 import { getDictionary, hasLocale, type Locale } from "@/lib/i18n";
-import { getQueue } from "@/lib/photos";
+import { getAds, getQueue } from "@/lib/photos";
 import { photoStorage } from "@/lib/photo-store";
 import { CommentReview, DescriptionReview, ElectionDecide, ReportResolve } from "@/components/AdminSocial";
 import { getAdminSocialQueue } from "@/lib/social";
@@ -39,7 +39,7 @@ async function Queue({ lang }: { lang: Locale }) {
       </div>
     );
   }
-  const [{ photos, claims, usage }, social] = await Promise.all([getQueue(), getAdminSocialQueue()]);
+  const [{ photos, claims, usage }, social, ads] = await Promise.all([getQueue(), getAdminSocialQueue(), getAds()]);
   const labels = { approve: t.adminQ.approve, reject: t.adminQ.reject };
   const avatars = usage.filter((u) => u.bucket === "avatars").reduce((s, u) => s + Number(u.bytes), 0);
   const store = await photoStorage(usage.reduce((s, u) => s + Number(u.bytes), 0));
@@ -71,7 +71,7 @@ async function Queue({ lang }: { lang: Locale }) {
       ) : (
         <ul className="space-y-5">
           {photos.map((p) => (
-            <QueueItem key={p.id} p={p} lang={lang} t={{ queue: t.queue, reasons: t.reasons, kinds: t.kinds, upload: t.upload }} />
+            <QueueItem key={p.id} p={p} lang={lang} ads={ads} t={{ queue: t.queue, reasons: t.reasons, kinds: t.kinds, upload: t.upload }} />
           ))}
         </ul>
       )}

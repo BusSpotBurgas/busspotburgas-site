@@ -2,7 +2,7 @@ import "server-only";
 
 import { cacheLife, cacheTag } from "next/cache";
 import * as store from "./photo-store";
-import { PHOTO_COLS, UUID_RE, type PhotoRow } from "./photo-shared";
+import { PHOTO_COLS, UUID_RE, adKey, type PhotoRow } from "./photo-shared";
 import { hasSupabase } from "./supabase/env";
 import { createPublicClient, createSessionClient } from "./supabase/server";
 
@@ -144,4 +144,32 @@ export async function getPhotoOfDay() {
   const likes = (p: (typeof rows)[number]) => p.photo_likes?.[0]?.count ?? 0;
   const best = rows.reduce((a, b) => (likes(b) > likes(a) ? b : a));
   return { photo: best as PhotoRow, likes: likes(best) };
+}
+
+/**
+ * Рекламите, които вече са писани на одобрени снимки – за падащото меню при качване
+ * (най-честите първо; един и същ текст с различни главни/малки букви се брои заедно).
+ */
+export async function getAds() {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("photos");
+  if (!hasSupabase) return [] as string[];
+  const { data } = await createPublicClient().from("photos").select("ad").eq("status", "approved").not("ad", "is", null).limit(10000);
+  const groups = new Map<string, Map<string, number>>();
+  for (const r of (data ?? []) as { ad: string | null }[]) {
+    const ad = (r.ad ?? "").trim().replace(/\s+/g, " ");
+    const key = adKey(ad);
+    if (!key || key === "-") continue;
+    const g = groups.get(key) ?? new Map<string, number>();
+    g.set(ad, (g.get(ad) ?? 0) + 1);
+    groups.set(key, g);
+  }
+  return [...groups.values()]
+    .map((g) => {
+      const spellings = [...g.entries()].sort((a, b) => b[1] - a[1]);
+      return { ad: spellings[0][0], n: spellings.reduce((s, [, c]) => s + c, 0) };
+    })
+    .sort((a, b) => b.n - a.n || a.ad.localeCompare(b.ad, "bg"))
+    .map((x) => x.ad);
 }

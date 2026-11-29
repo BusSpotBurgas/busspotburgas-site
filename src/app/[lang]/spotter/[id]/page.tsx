@@ -30,7 +30,7 @@ async function Spotter({ params }: { params: PageProps<"/[lang]/spotter/[id]">["
   const [t, fleet, profile, holders, none] = await Promise.all([
     getDictionary(lang as Locale),
     getFleet(),
-    db.from("profiles").select("id,display_name,avatar_url,tiktok,role,onboarding_step").eq("id", id).maybeSingle(),
+    db.from("profiles").select("id,display_name,avatar_url,tiktok,role,onboarding_step,bio").eq("id", id).maybeSingle(),
     db.from("vehicle_holders").select("vehicles(fleet_number,model_id)").eq("user_id", id),
     db.from("model_no_holder").select("model_id").eq("user_id", id),
   ]);
@@ -55,6 +55,7 @@ async function Spotter({ params }: { params: PageProps<"/[lang]/spotter/[id]">["
         points={game.total}
         pointsLabel={t.me.points}
         stats={fmt(t.me.photoStats, { photos: game.photos, buses: game.collected.length })}
+        bio={p.bio as string | null}
       />
       <Suspense>
         <FollowSpotter id={id} label={t.social} />

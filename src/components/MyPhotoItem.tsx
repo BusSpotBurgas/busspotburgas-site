@@ -6,6 +6,7 @@ import { useState, useTransition } from "react";
 import type { Dictionary } from "@/lib/i18n";
 import { deletePhotoAction, editPhotoAction } from "@/lib/photo-actions";
 import { PHOTO_KINDS, publicPhotoUrl, type PhotoKind, type PhotoRow } from "@/lib/photo-shared";
+import { AdInput } from "./AdInput";
 import { FormError } from "./ui";
 
 type T = Pick<Dictionary, "myPhotos" | "photoStatus" | "reasons" | "kinds" | "upload">;
@@ -18,7 +19,7 @@ const STATUS_CLS = {
 
 const field = "block w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm outline-none focus:border-sea-400";
 
-export function MyPhotoItem({ p, t, lang }: { p: PhotoRow & { preview?: string }; t: T; lang: string }) {
+export function MyPhotoItem({ p, t, lang, ads = [] }: { p: PhotoRow & { preview?: string }; t: T; lang: string; ads?: string[] }) {
   const router = useRouter();
   const [edit, setEdit] = useState(false);
   const [err, setErr] = useState<string>();
@@ -118,7 +119,7 @@ export function MyPhotoItem({ p, t, lang }: { p: PhotoRow & { preview?: string }
           </label>
           <label className="text-xs font-medium">
             {t.upload.ad}
-            <input className={`${field} mt-1`} value={f.ad} maxLength={80} onChange={(e) => setF({ ...f, ad: e.target.value })} />
+            <AdInput className={`${field} mt-1`} value={f.ad} onChange={(ad) => setF((x) => ({ ...x, ad }))} ads={ads} />
           </label>
           <label className="text-xs font-medium sm:col-span-2">
             {t.upload.description}

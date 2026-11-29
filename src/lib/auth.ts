@@ -22,6 +22,8 @@ export type Profile = {
   role_id: number | null;
   /** градът на спотъра */
   city: string | null;
+  /** „За мен“ – откъде е и спотър ли е */
+  bio: string | null;
   /** одобрен от админ (чак тогава може да избира титуляри) */
   approved: boolean;
 };
@@ -40,7 +42,7 @@ export type CurrentUser = {
 
 /** Ролята, чиито разрешения важат, докато админът не одобри профила (същото име като в базата). */
 const LIMITED_ROLE = "Само автопарк";
-const PROFILE_COLS ="id,display_name,avatar_url,tiktok,role,locale,age_confirmed,onboarding_step,role_id,city,approved,roles(perms)";
+const PROFILE_COLS ="id,display_name,avatar_url,tiktok,role,locale,age_confirmed,onboarding_step,role_id,city,bio,approved,roles(perms)";
 
 /**
  * Влезлият спотър или null. Чете бисквитките – само в <Suspense>.

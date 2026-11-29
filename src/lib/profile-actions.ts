@@ -9,6 +9,7 @@ import { supabaseUrl } from "./supabase/env";
 import { notifyUsers } from "./notify";
 import { createAdminClient, createSessionClient } from "./supabase/server";
 import type { FormState } from "./auth-actions";
+import { BIO_MAX, BIO_MIN, CITIES } from "./cities";
 
 const ORDER: OnboardingStep[] = ["consent", "profile", "holders", "tour", "done"];
 const NAME_BAD = /[<>"\\/{}]/;
@@ -48,11 +49,15 @@ export async function saveProfileAction(_: FormState, f: FormData): Promise<Form
   const name = String(f.get("display_name") ?? "").trim().replace(/\s+/g, " ");
   const tiktok = String(f.get("tiktok") ?? "").trim().replace(/^@/, "");
   const avatar = String(f.get("avatar_url") ?? "").trim();
-  const city = String(f.get("city") ?? "").trim().replace(/s+/g, " ");
+  // Само град от падащото меню
+  const city = String(f.get("city") ?? "").trim();
+  const bio = String(f.get("bio") ?? "").trim().replace(/\r\n/g, "\n").replace(/\n{3,}/g, "\n\n");
 
   if (name.length < 2 || name.length > 32 || NAME_BAD.test(name)) return { error: "nameInvalid" };
-  if (tiktok && !TIKTOK_RE.test(tiktok)) return { error: "tiktokInvalid" };
-  if (city.length < 2 || city.length > 40 || /[<>{}[]\]/.test(city)) return { error: "cityInvalid" };
+  if (!tiktok) return { error: "tiktokRequired" };
+  if (!TIKTOK_RE.test(tiktok)) return { error: "tiktokInvalid" };
+  if (!CITIES.includes(city)) return { error: "cityInvalid" };
+  if (bio.length < BIO_MIN || bio.length > BIO_MAX || /[<>]/.test(bio)) return { error: "bioInvalid" };
   // Снимката трябва да е в собствената папка на спотъра в нашия Supabase
   // или негова одобрена снимка (базата проверява, че е негова)
   const avatarPrefix = `${supabaseUrl}/storage/v1/object/public/avatars/${uid}/`;
@@ -63,7 +68,7 @@ export async function saveProfileAction(_: FormState, f: FormData): Promise<Form
 
   const { error } = await db
     .from("profiles")
-    .update({ display_name: name, tiktok: tiktok || null, avatar_url: avatar || null, city })
+    .update({ display_name: name, tiktok, avatar_url: avatar || null, city, bio })
     .eq("id", uid);
   if (error)
     return { error: error.code === "23505" ? "nameTaken" : error.code === "23514" ? "nameInvalid" : error.message.includes("bad_avatar") ? "avatarType" : "generic" };

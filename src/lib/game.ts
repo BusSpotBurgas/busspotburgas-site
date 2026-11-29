@@ -7,10 +7,10 @@ import { createPublicClient, createSessionClient } from "./supabase/server";
 export type Rank = "rookie" | "spotter" | "veteran" | "expert" | "legend";
 export const RANKS: { id: Rank; min: number }[] = [
   { id: "rookie", min: 0 },
-  { id: "spotter", min: 50 },
-  { id: "veteran", min: 250 },
-  { id: "expert", min: 750 },
-  { id: "legend", min: 2000 },
+  { id: "spotter", min: 100 },
+  { id: "veteran", min: 400 },
+  { id: "expert", min: 1200 },
+  { id: "legend", min: 3000 },
 ];
 
 export function nextRank(total: number) {

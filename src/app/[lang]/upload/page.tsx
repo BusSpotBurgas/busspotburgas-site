@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getAds } from "@/lib/photos";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -23,6 +24,7 @@ export default async function UploadPage({ params, searchParams }: PageProps<"/[
 async function Upload({ lang, searchParams }: { lang: Locale; searchParams: PageProps<"/[lang]/upload">["searchParams"] }) {
   const user = await requireUser(lang, `/${lang}/upload`);
   const [t, fleet, sp, stops] = await Promise.all([getDictionary(lang), getFleet(), searchParams, getStops()]);
+  const ads = await getAds();
   if (!can(user, "upload")) {
     return (
       <div className="mx-auto max-w-md px-4 py-16 text-center">
@@ -54,6 +56,7 @@ async function Upload({ lang, searchParams }: { lang: Locale; searchParams: Page
       vehicles={vehicles}
       initialFleet={pre}
       stops={stops.map((s) => s.name).sort((a, b) => a.localeCompare(b, "bg"))}
+      ads={ads}
     />
   );
 }

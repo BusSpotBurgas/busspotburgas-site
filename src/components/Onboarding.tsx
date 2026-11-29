@@ -26,7 +26,7 @@ export function Onboarding({
   uid: string;
   t: T;
   step: OnboardingStep;
-  profile: { display_name: string | null; tiktok: string | null; avatar_url: string | null; city?: string | null };
+  profile: { display_name: string | null; tiktok: string | null; avatar_url: string | null; city?: string | null; bio?: string | null };
   /** вече не се ползват: титулярите се избират след одобрение от админ (в „Настройки“) */
   models?: Model[];
   vehicles?: HolderVehicle[];
