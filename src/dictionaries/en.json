@@ -621,7 +621,13 @@
     "via": "Signs in with",
     "emailProvider": "email",
     "activity": "Photos · points",
-    "open": "See all"
+    "open": "See all",
+    "withHolder": "With a holder",
+    "holders": "Holder vehicles",
+    "noHolders": "No holder vehicle yet.",
+    "owner": "owner",
+    "partner": "co-owner",
+    "noHolderFor": "“No holder” for"
   },
   "signs": {
     "title": "Signs",

@@ -35,6 +35,8 @@ type Row = {
   approved: number;
   pending: number;
   points: number;
+  holders: { fleet: string; role: "owner" | "partner"; model: string }[];
+  noHolder: string[];
 };
 
 // Ролята и входът с код се проверяват тук, на сървъра. Секретният ключ се ползва САМО след проверката.
@@ -46,13 +48,18 @@ async function Users({ lang }: { lang: Locale }) {
   }
 
   const admin = createAdminClient();
-  const [auth, profiles, photos, points, roles] = await Promise.all([
+  const [auth, profiles, photos, points, roles, holders, noHolder, models] = await Promise.all([
     admin.auth.admin.listUsers({ perPage: 1000 }),
     admin.from("profiles").select("id,display_name,avatar_url,role,onboarding_step,role_id"),
     admin.from("photos").select("user_id,status"),
     admin.from("user_points").select("user_id,total"),
     admin.from("roles").select("id,name").order("id"),
+    admin.from("vehicle_holders").select("user_id,role,vehicles(fleet_number,model_id)"),
+    admin.from("model_no_holder").select("user_id,model_id"),
+    admin.from("models").select("id,name,sort_order").order("sort_order"),
   ]);
+  const modelName = new Map((models.data ?? []).map((m) => [m.id as string, m.name as string]));
+  const holderRows = (holders.data ?? []) as unknown as { user_id: string; role: "owner" | "partner"; vehicles: { fleet_number: string; model_id: string } | null }[];
   const roleList = (roles.data ?? []) as { id: number; name: string }[];
   const prof = new Map((profiles.data ?? []).map((p) => [p.id as string, p]));
   const pts = new Map((points.data ?? []).map((p) => [p.user_id as string, Number(p.total)]));
@@ -76,6 +83,11 @@ async function Users({ lang }: { lang: Locale }) {
         approved: count(u.id, "approved"),
         pending: count(u.id, "pending"),
         points: pts.get(u.id) ?? 0,
+        holders: holderRows
+          .filter((h) => h.user_id === u.id && h.vehicles)
+          .map((h) => ({ fleet: h.vehicles!.fleet_number, role: h.role, model: modelName.get(h.vehicles!.model_id) ?? "" }))
+          .sort((a, b) => a.fleet.localeCompare(b.fleet)),
+        noHolder: (noHolder.data ?? []).filter((n) => n.user_id === u.id).map((n) => modelName.get(n.model_id as string) ?? String(n.model_id)),
       };
     })
     .sort((a, b) => b.created.localeCompare(a.created));
@@ -88,6 +100,7 @@ async function Users({ lang }: { lang: Locale }) {
     { label: u.confirmed, value: rows.filter((r) => r.confirmed).length },
     { label: u.finished, value: rows.filter((r) => r.step === "done").length },
     { label: u.withPhotos, value: rows.filter((r) => r.approved > 0).length },
+    { label: u.withHolder, value: rows.filter((r) => r.holders.length > 0).length },
   ];
 
   return (
@@ -97,7 +110,7 @@ async function Users({ lang }: { lang: Locale }) {
       </Link>
       <h1 className="font-display text-3xl font-extrabold">👥 {u.title}</h1>
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
         {stats.map((s) => (
           <div key={s.label} className="rounded-card border border-line bg-surface p-4 text-center shadow-card">
             <p className="num text-3xl font-extrabold">{s.value}</p>
@@ -151,6 +164,30 @@ async function Users({ lang }: { lang: Locale }) {
                     </dd>
                   </div>
                 </dl>
+                <div className="mt-3 border-t border-line pt-2">
+                  <p className="mb-1 text-xs font-semibold text-muted">🚌 {u.holders}</p>
+                  {r.holders.length === 0 ? (
+                    <p className="text-xs text-muted">{u.noHolders}</p>
+                  ) : (
+                    <div className="flex flex-wrap gap-1.5">
+                      {r.holders.map((h) => (
+                        <Link
+                          key={h.fleet}
+                          href={`/${lang}/bus/${h.fleet}`}
+                          title={h.model}
+                          className={`rounded-lg border px-2 py-1 text-xs hover:border-sea-300 ${h.role === "owner" ? "border-sea-300 bg-sea-50" : "border-line bg-canvas"}`}
+                        >
+                          <span className="num font-bold">{h.fleet}</span> · {h.role === "owner" ? u.owner : u.partner}
+                        </Link>
+                      ))}
+                    </div>
+                  )}
+                  {r.noHolder.length > 0 && (
+                    <p className="mt-1.5 text-xs text-muted">
+                      {u.noHolderFor}: {r.noHolder.join(", ")}
+                    </p>
+                  )}
+                </div>
               </div>
             </div>
           </li>
