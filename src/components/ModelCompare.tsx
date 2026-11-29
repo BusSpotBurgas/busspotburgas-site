@@ -102,7 +102,6 @@ export function ModelCompare({ models, t }: { models: ModelStat[]; t: T }) {
                 {num(t.look, (m) => m.rating?.look ?? null, star)}
                 {num(t.comfort, (m) => m.rating?.comfort ?? null, star)}
                 {num(t.sound, (m) => m.rating?.sound ?? null, star)}
-                {num(t.rarity, (m) => m.rating?.rarity ?? null, star)}
                 {num(t.votes, (m) => m.rating?.votes ?? null)}
               </>
             )}

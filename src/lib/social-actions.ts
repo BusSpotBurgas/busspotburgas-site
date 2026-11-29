@@ -143,16 +143,16 @@ export async function adminReviewDescriptionAction(vehicleId: number, approve: b
 
 // ── Оценки ───────────────────────────────────────────────────────────────
 
-export async function rateVehicleAction(fleet: string, r: { look: number; comfort: number; sound: number; rarity: number }): Promise<Result> {
+export async function rateVehicleAction(fleet: string, r: { look: number; comfort: number; sound: number }): Promise<Result> {
   if (!FLEET_RE.test(fleet)) return { error: "generic" };
-  const vals = [r.look, r.comfort, r.sound, r.rarity].map((x) => Math.round(Number(x)));
+  const vals = [r.look, r.comfort, r.sound].map((x) => Math.round(Number(x)));
   if (vals.some((x) => !(x >= 1 && x <= 5))) return { error: "generic" };
   const { db, user } = await me();
   if (!user.perms.includes("rate")) return { error: "noPerm" };
   const { data: v } = await db.from("vehicles").select("id").eq("fleet_number", fleet).single();
   if (!v) return { error: "generic" };
   const { error } = await db.from("vehicle_ratings").upsert(
-    { vehicle_id: v.id, user_id: user.id, look: vals[0], comfort: vals[1], sound: vals[2], rarity: vals[3], updated_at: new Date().toISOString() },
+    { vehicle_id: v.id, user_id: user.id, look: vals[0], comfort: vals[1], sound: vals[2], rarity: null, updated_at: new Date().toISOString() },
     { onConflict: "vehicle_id,user_id" }
   );
   if (error) return { error: "generic" };

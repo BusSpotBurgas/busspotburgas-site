@@ -52,16 +52,16 @@ function Stars({ value, onChange, label }: { value: number; onChange: (v: number
   );
 }
 
-export function RateForm({ fleet, initial, t }: { fleet: string; initial: { look: number; comfort: number; sound: number; rarity: number } | null; t: S }) {
+export function RateForm({ fleet, initial, t }: { fleet: string; initial: { look: number; comfort: number; sound: number } | null; t: S }) {
   const router = useRouter();
-  const [r, setR] = useState(initial ?? { look: 0, comfort: 0, sound: 0, rarity: 0 });
+  const [r, setR] = useState({ look: initial?.look ?? 0, comfort: initial?.comfort ?? 0, sound: initial?.sound ?? 0 });
   const [msg, setMsg] = useState<string>();
   const [pending, start] = useTransition();
-  const ready = r.look && r.comfort && r.sound && r.rarity;
+  const ready = r.look && r.comfort && r.sound;
   return (
     <div className="space-y-2">
       <p className="font-semibold">{t.rateTitle}</p>
-      {(["look", "comfort", "sound", "rarity"] as const).map((k) => (
+      {(["look", "comfort", "sound"] as const).map((k) => (
         <Stars key={k} label={t[k]} value={r[k]} onChange={(v) => setR({ ...r, [k]: v })} />
       ))}
       <button
