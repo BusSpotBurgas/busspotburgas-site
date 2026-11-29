@@ -37,6 +37,21 @@ export async function MembersOnly({
   const user = await getCurrentUser();
   if (user && (!perm || user.perms.includes(perm))) return children;
   if (show === "none") return null;
+  if (user && user.profile.role !== "admin" && !user.profile.approved) {
+    // Влязъл е, но админът още не е одобрил профила
+    return show === "card" ? (
+      <div className="rounded-card border border-dashed border-line bg-surface p-5 text-center text-sm text-muted">⏳ {t.members.waitLead}</div>
+    ) : (
+      <div className="mx-auto max-w-md px-4 py-16 text-center">
+        <p className="text-5xl" aria-hidden="true">⏳</p>
+        <h1 className="mt-4 font-display text-2xl font-extrabold">{t.members.waitTitle}</h1>
+        <p className="mt-2 text-muted">{t.members.waitLead}</p>
+        <Link href={`/${lang}/fleet`} className="mt-4 inline-block rounded-xl bg-sea-500 px-5 py-2.5 font-semibold text-white hover:bg-sea-600">
+          {t.nav.fleet}
+        </Link>
+      </div>
+    );
+  }
   if (user) {
     // Влязъл е, но ролята му не дава достъп
     return show === "card" ? (
