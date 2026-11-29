@@ -9,7 +9,6 @@ import {
   MAX_INPUT_BYTES,
   blurBoxes,
   cropThumb,
-  detectFaces,
   dhash,
   encode,
   loadScaled,
@@ -123,14 +122,8 @@ export function Uploader({
       base.current = c;
       setTakenAt(taken);
       findSimilarAction(dhash(c)).then(setSimilar).catch(() => {});
-      setBusyText(u.faces);
-      let found: Box[] = [];
-      try {
-        found = await detectFaces(c);
-      } catch (e) {
-        console.warn("faces:", e); // ако моделът не зареди – ръчно замазване
-      }
-      setBoxes(found);
+      // Без автоматично търсене на лица – спотърът сам докосва, ако иска да замаже нещо
+      setBoxes([]);
       setPhase("faces");
     } catch {
       setPhase("pick");

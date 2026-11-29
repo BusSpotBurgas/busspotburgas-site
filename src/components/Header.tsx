@@ -107,6 +107,7 @@ export function Footer({ t, lang }: { t: Dictionary; lang: Locale }) {
           <Link href={`/${lang}/help`} className="hover:text-ink">❓ {t.footer.help}</Link>
           <Link href={`/${lang}/ideas`} className="hover:text-ink">💡 {t.footer.ideas}</Link>
           <Link href={`/${lang}/games`} className="hover:text-ink">🎮 {t.games.title}</Link>
+          <Link href={`/${lang}/spotters`} className="hover:text-ink">👥 {t.spotters.title}</Link>
           <Link href={`/${lang}/models`} className="hover:text-ink">⚖️ {t.models.title}</Link>
           <InstallApp t={t.extras.install} />
           <Link href={`/${lang}/rules`} className="hover:text-ink">{t.footer.rules}</Link>

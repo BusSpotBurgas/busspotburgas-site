@@ -30,7 +30,7 @@ const RULES: Record<"bg" | "en", Section[]> = {
         "Качвай само снимки, които ти си направил. Авторските права остават твои.",
         "С качването даваш на сайта безплатно право да показва снимката в сайта – смалена, изрязана 16:9 и с воден знак с твоето име. Ако отметнеш „Споделям правата със сайта“, снимката може да се показва и в профилите на сайта в социалните мрежи, винаги с посочен автор.",
         "Всяка снимка се преглежда от админа преди да се покаже. Админът може да откаже, да поправи данни (номер, линия, място) или да свали снимка.",
-        "Лицата на хората се замазват автоматично при качване, но провери дали всичко е замазано. Не качвай снимки, на които се виждат лични данни на хора.",
+        "Ако на снимката се виждат лица на хора, замажи ги при качване (докосни ги на снимката). Не качвай снимки, на които се виждат лични данни на хора.",
         "Снимай безопасно: не пречи на шофьорите и пътниците, не излизай на пътното платно, не влизай в депа и забранени зони без разрешение.",
         "При спор за авторство („Това е моя снимка“) админът решава според доказателствата.",
       ],
@@ -113,7 +113,7 @@ const RULES: Record<"bg" | "en", Section[]> = {
         "Upload only photos you took yourself. You keep the copyright.",
         "By uploading you give the site a free right to show the photo on the site – resized, cropped to 16:9 and watermarked with your name. If you tick \"I share the rights with the site\", the photo may also appear on the site's social media accounts, always credited to you.",
         "Every photo is reviewed by the admin before it appears. The admin may reject it, correct details (number, line, place) or remove it.",
-        "Faces are blurred automatically on upload, but please check that everything is blurred. Do not upload photos showing other people's personal data.",
+        "If people's faces are visible in the photo, blur them when uploading (tap them on the photo). Do not upload photos showing other people's personal data.",
         "Shoot safely: do not disturb drivers or passengers, do not step onto the road, do not enter depots or restricted areas without permission.",
         "In an authorship dispute (\"This is my photo\") the admin decides based on the evidence.",
       ],
@@ -212,8 +212,8 @@ const PRIVACY: Record<"bg" | "en", Section[]> = {
     {
       h: "5. Снимките",
       p: [
-        "Преди качване, още в телефона или компютъра ти, от снимката се махат GPS координатите и другите данни от файла (EXIF), а лицата се замазват. Пазим само датата на снимане.",
-        "За разпознаването на лица браузърът ти изтегля модел от jsDelivr и Google (адресите им виждат твоя IP адрес). Самата снимка не се праща никъде, освен в сайта.",
+        "Преди качване, още в телефона или компютъра ти, от снимката се махат GPS координатите и другите данни от файла (EXIF). Лицата можеш да замажеш сам при качването. Пазим само датата на снимане.",
+        "Снимката се обработва изцяло в браузъра ти и не се праща никъде, освен в сайта.",
       ],
     },
     {
@@ -300,8 +300,8 @@ const PRIVACY: Record<"bg" | "en", Section[]> = {
     {
       h: "5. Photos",
       p: [
-        "Before upload, on your own phone or computer, GPS coordinates and other file data (EXIF) are removed and faces are blurred. We keep only the date taken.",
-        "For face detection your browser downloads a model from jsDelivr and Google (they see your IP address). The photo itself is sent nowhere except to the site.",
+        "Before upload, on your own phone or computer, GPS coordinates and other file data (EXIF) are removed. You can blur faces yourself while uploading. We keep only the date taken.",
+        "The photo is processed entirely in your browser and is sent nowhere except to the site.",
       ],
     },
     {
