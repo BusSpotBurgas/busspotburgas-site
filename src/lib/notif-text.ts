@@ -54,7 +54,7 @@ const T: Record<string, (d: NotifData, l: L) => string> = {
     l === "bg" ? `${d.fleet} е бракувана – избери си друга кола за титуляр` : `${d.fleet} was scrapped – pick another vehicle`,
   news: (d) => `📢 ${d.text ?? ""}`,
   user_pending: (d, l) => (l === "bg" ? `👤 Нов спотър чака одобрение: ${d.author} (${d.text})` : `👤 New spotter waiting for approval: ${d.author} (${d.text})`),
-  account_approved: (_d, l) => (l === "bg" ? "✅ Профилът ти е одобрен! Вече можеш да си избереш титуляр." : "✅ Your profile is approved! You can now pick a holder vehicle."),
+  account_approved: (_d, l) => (l === "bg" ? "✅ Профилът ти е одобрен! Вече имаш пълен достъп – качвай снимки и си избери титуляр." : "✅ Your profile is approved! You now have full access – upload photos and pick a holder vehicle."),
   holder_set: (d, l) =>
     l === "bg"
       ? `🛡 Админът те сложи като ${d.role === "owner" ? "собственик" : "ортак"} на ${d.fleet}`

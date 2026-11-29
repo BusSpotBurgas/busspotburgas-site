@@ -62,6 +62,7 @@ async function Me({ lang }: { lang: Locale }) {
         rank={t.ranks[game.rank]}
         points={game.total}
         pointsLabel={t.me.points}
+        stats={fmt(t.me.photoStats, { photos: game.photos, buses: game.collected.length })}
       />
 
       <div className="flex flex-wrap gap-2">

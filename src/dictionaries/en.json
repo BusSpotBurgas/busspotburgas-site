@@ -175,10 +175,11 @@
     ],
     "city": "City",
     "cityHint": "Where are you from? E.g. Burgas, Aytos, Pomorie…",
-    "pendingApproval": "Your profile is waiting for admin approval. After that you can pick a holder vehicle – you will get a notification.",
+    "pendingApproval": "Your profile is waiting for an admin to approve it. Until then you can only see the fleet; after that you can upload photos, pick a holder vehicle and everything else – you will get a notification.",
     "noHolderPerm": "Your role does not allow holder vehicles (e.g. “From another city”). If this is a mistake, write to the admin."
   },
   "me": {
+    "photoStats": "📸 Total photos: {photos} · 🚌 Different buses: {buses}",
     "title": "My profile",
     "settings": "Settings",
     "holders": "My buses",
@@ -253,7 +254,7 @@
     "step3": "Line & place",
     "step4": "Details",
     "choose": "Choose a photo",
-    "chooseHint": "JPG, PNG or WebP up to 10 MB. GPS data is removed automatically.",
+    "chooseHint": "JPG, PNG or WebP up to 25 MB. GPS data is removed automatically.",
     "processing": "Processing the photo…",
     "faces": "Looking for faces to blur…",
     "facesFound": "Blurred spots: {n}. Tap the photo to add or remove a blur.",
@@ -289,7 +290,7 @@
     "faceTap": "Tap a face to blur it",
     "errors": {
       "type": "The photo must be JPG, PNG or WebP.",
-      "size": "The photo is over 10 MB.",
+      "size": "The photo is over 25 MB.",
       "small": "The photo is too small (at least 800 px).",
       "vehicle": "Pick a number from the list.",
       "line": "Enter a line (up to 12 characters) or \"depot\".",
@@ -610,6 +611,8 @@
     "cardTitle": "More about this vehicle – members only",
     "cardLead": "Owners, description, ratings and comments are visible to signed-in spotters.",
     "register": "Sign up for free",
+    "waitTitle": "Your profile is waiting for approval",
+    "waitLead": "Until an admin approves your profile you can only see the fleet. You will get a notification and full access once approved.",
     "noPermTitle": "No access",
     "noPerm": "Your role does not allow this. If you think it is a mistake, contact the admin."
   },

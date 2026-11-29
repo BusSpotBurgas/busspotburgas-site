@@ -38,7 +38,9 @@ export type CurrentUser = {
   perms: Perm[];
 };
 
-const PROFILE_COLS = "id,display_name,avatar_url,tiktok,role,locale,age_confirmed,onboarding_step,role_id,city,approved,roles(perms)";
+/** Ролята, чиито разрешения важат, докато админът не одобри профила (същото име като в базата). */
+const LIMITED_ROLE = "Само автопарк";
+const PROFILE_COLS ="id,display_name,avatar_url,tiktok,role,locale,age_confirmed,onboarding_step,role_id,city,approved,roles(perms)";
 
 /**
  * Влезлият спотър или null. Чете бисквитките – само в <Suspense>.
@@ -62,7 +64,11 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
 
   // Разрешенията от ролята; без роля → ролята по подразбиране
   let rolePerms = ((profile as unknown as { roles: { perms: string[] } | null }).roles?.perms ?? null) as string[] | null;
-  if (!rolePerms) {
+  if (profile.role !== "admin" && !profile.approved) {
+    // Още не е одобрен от админ → само автопаркът (разрешенията на ролята „Само автопарк“)
+    const { data: lim } = await db.from("roles").select("perms").eq("name", LIMITED_ROLE).maybeSingle();
+    rolePerms = (lim?.perms as string[] | undefined) ?? [];
+  } else if (!rolePerms) {
     const { data: def } = await db.from("roles").select("perms").eq("is_default", true).maybeSingle();
     rolePerms = (def?.perms as string[] | undefined) ?? [];
   }
