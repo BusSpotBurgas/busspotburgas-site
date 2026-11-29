@@ -5,9 +5,9 @@ import { sendNewsAction } from "@/lib/news-actions";
 
 type T = { placeholder: string; send: string; confirm: string; confirmOne: string; sent: string; sentOne: string; error: string; preview: string; to: string; everyone: string; filter: string };
 
-export function AdminNews({ t, users }: { t: T; users: { id: string; name: string }[] }) {
+export function AdminNews({ t, users, initialTo = "" }: { t: T; users: { id: string; name: string }[]; initialTo?: string }) {
   const [text, setText] = useState("");
-  const [to, setTo] = useState("");
+  const [to, setTo] = useState(initialTo);
   const [q, setQ] = useState("");
   const shown = users.filter((u) => u.id === to || u.name.toLowerCase().includes(q.trim().toLowerCase()));
   const toName = users.find((u) => u.id === to)?.name;

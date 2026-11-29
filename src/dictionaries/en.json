@@ -639,7 +639,11 @@
     "approve": "Approve",
     "unapprove": "Remove approval",
     "confirmUnapprove": "Remove the approval? The spotter will not be able to pick new holder vehicles.",
-    "noCity": "no city given"
+    "noCity": "no city given",
+    "write": "Write",
+    "del": "Delete profile",
+    "delConfirm1": "Delete the profile of {name}? Their photos stay as “Former spotter”; their points, holder vehicles and comments are removed. This can NOT be undone.",
+    "delConfirm2": "To confirm, type the name: {name}"
   },
   "signs": {
     "title": "Signs",

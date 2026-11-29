@@ -9,17 +9,19 @@ import { createSessionClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { robots: { index: false, follow: false } };
 
-export default async function AdminNewsPage({ params }: PageProps<"/[lang]/admin/news">) {
+export default async function AdminNewsPage({ params, searchParams }: PageProps<"/[lang]/admin/news">) {
   const { lang } = await params;
   if (!hasLocale(lang)) notFound();
   return (
     <Suspense fallback={<div className="mx-auto h-96 max-w-3xl animate-pulse px-4 py-8" />}>
-      <News lang={lang} />
+      <News lang={lang} searchParams={searchParams} />
     </Suspense>
   );
 }
 
-async function News({ lang }: { lang: Locale }) {
+async function News({ lang, searchParams }: { lang: Locale; searchParams: PageProps<"/[lang]/admin/news">["searchParams"] }) {
+  const sp = await searchParams;
+  const preTo = typeof sp.to === "string" && /^[0-9a-f-]{36}$/i.test(sp.to) ? sp.to : "";
   const user = await requireUser(lang, `/${lang}/admin/news`);
   const t = await getDictionary(lang);
   if (user.profile.role !== "admin" || user.aal !== "aal2") {
@@ -45,6 +47,7 @@ async function News({ lang }: { lang: Locale }) {
       <h1 className="font-display text-3xl font-extrabold">📢 {n.title}</h1>
       <p className="text-muted">{n.lead}</p>
       <AdminNews
+        initialTo={users.some((u) => u.id === preTo) ? preTo : ""}
         users={users}
         t={{ placeholder: n.placeholder, send: n.send, confirm: n.confirm, confirmOne: n.confirmOne, sent: n.sent, sentOne: n.sentOne, error: t.errors.generic, preview: n.preview, to: n.to, everyone: n.everyone, filter: n.filter }}
       />

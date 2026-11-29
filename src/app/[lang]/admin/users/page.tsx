@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Avatar } from "@/components/ProfileForm";
 import { RoleSelect } from "@/components/AdminRoles";
-import { ApproveUser } from "@/components/AdminHolders";
+import { ApproveUser, DeleteUser } from "@/components/AdminHolders";
 import { requireUser } from "@/lib/auth";
 import { getDictionary, hasLocale, type Locale } from "@/lib/i18n";
 import { createAdminClient } from "@/lib/supabase/server";
@@ -150,7 +150,11 @@ async function Users({ lang }: { lang: Locale }) {
                 <p className="text-sm">📍 {r.city ?? <span className="text-muted">{u.noCity}</span>}</p>
                 {r.role !== "admin" && (
                   <div className="mt-2">
-                    <ApproveUser userId={r.id} approved={r.accepted} t={{ approve: u.approve, unapprove: u.unapprove, confirmUnapprove: u.confirmUnapprove, error: t.errors.generic }} />
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                      <ApproveUser userId={r.id} approved={r.accepted} t={{ approve: u.approve, unapprove: u.unapprove, confirmUnapprove: u.confirmUnapprove, error: t.errors.generic }} />
+                      <Link href={`/${lang}/admin/news?to=${r.id}`} className="text-xs font-semibold text-sea-600 hover:underline">✉️ {u.write}</Link>
+                      <DeleteUser userId={r.id} name={r.name ?? r.email} t={{ del: u.del, confirm1: u.delConfirm1, confirm2: u.delConfirm2, error: t.errors.generic }} />
+                    </div>
                   </div>
                 )}
                 {r.role !== "admin" && (

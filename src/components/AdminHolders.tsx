@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
-import { adminApproveUserAction, adminRemoveHolderAction, adminSetHolderAction } from "@/lib/holder-admin-actions";
+import { adminApproveUserAction, adminDeleteUserAction, adminRemoveHolderAction, adminSetHolderAction } from "@/lib/holder-admin-actions";
 
 type Role = "owner" | "partner";
 type T = {
@@ -121,6 +121,34 @@ export function ApproveUser({ userId, approved, t }: { userId: string; approved:
         className={approved ? "text-xs font-semibold text-muted hover:text-scrapped hover:underline" : "rounded-lg bg-run px-3 py-1.5 text-xs font-bold text-white disabled:opacity-60"}
       >
         {pending ? "…" : approved ? t.unapprove : `✓ ${t.approve}`}
+      </button>
+      {err && <span className="text-xs text-scrapped">{t.error}</span>}
+    </span>
+  );
+}
+
+/** „Изтрий профила“ – само за админа, с двойно потвърждение. */
+export function DeleteUser({ userId, name, t }: { userId: string; name: string; t: { del: string; confirm1: string; confirm2: string; error: string } }) {
+  const router = useRouter();
+  const [pending, start] = useTransition();
+  const [err, setErr] = useState(false);
+  return (
+    <span className="inline-flex items-center gap-2">
+      <button
+        type="button"
+        disabled={pending}
+        onClick={() =>
+          confirm(t.confirm1.replace("{name}", name)) &&
+          prompt(t.confirm2.replace("{name}", name))?.trim() === name &&
+          start(async () => {
+            const r = await adminDeleteUserAction(userId);
+            setErr(!("ok" in r));
+            if ("ok" in r) router.refresh();
+          })
+        }
+        className="text-xs font-semibold text-scrapped hover:underline disabled:opacity-60"
+      >
+        {pending ? "…" : `🗑 ${t.del}`}
       </button>
       {err && <span className="text-xs text-scrapped">{t.error}</span>}
     </span>

@@ -1,7 +1,7 @@
 -- busspotburgas · Одобрение на профилите от админ, град и роля „От друг град“
 -- • Нов профил: пише града си; титуляр може да избира чак след като админ го одобри.
 -- • Ново право „holders“ (титуляри) в ролите; ролята „От друг град“ има всичко без него.
--- • Сегашните спотъри се смятат за одобрени (за да не ги засегне промяната).
+-- • Сегашните спотъри също чакат одобрение от админ (одобрени автоматично са само админите).
 
 -- 1) Град и одобрение
 alter table public.profiles add column if not exists city text;
@@ -9,7 +9,7 @@ alter table public.profiles drop constraint if exists profiles_city_check;
 alter table public.profiles add constraint profiles_city_check check (city is null or char_length(city) between 2 and 40);
 alter table public.profiles add column if not exists approved boolean not null default false;
 alter table public.profiles add column if not exists approved_at timestamptz;
-update public.profiles set approved = true, approved_at = coalesce(approved_at, now()) where not approved;
+update public.profiles set approved = true, approved_at = coalesce(approved_at, now()) where role = 'admin' and not approved;
 -- Спотърът сам може да пише града си, но НЕ и „одобрен“
 grant update (city) on public.profiles to authenticated;
 
