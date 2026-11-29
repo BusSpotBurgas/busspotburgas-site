@@ -378,7 +378,8 @@
     "claimsEmpty": "Няма спорове.",
     "resolve": "Решено",
     "storage": "Място за снимки",
-    "storageOf": "{used} от 1 GB",
+    "storageOf": "{used} от {total}",
+    "storageAvatars": "Аватари (в Supabase): {used} от 1 GB",
     "storageWarn": "Мястото свършва! Остава под 15%.",
     "photosCount": "снимки",
     "open": "Отвори опашката"

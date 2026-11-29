@@ -19,17 +19,34 @@ export function Thread({ messages, userId, asAdmin, lang, t }: { messages: Threa
   const end = useRef<HTMLDivElement>(null);
   const canWrite = asAdmin || messages.some((m) => m.from_admin);
 
-  // Прочетено + обновяване на всеки 30 секунди, докато страницата е отворена
+  // Прочетено (само когато има нещо ново)
   useEffect(() => {
     markThreadReadAction(asAdmin ? userId : undefined).catch(() => {});
-    const id = setInterval(() => {
-      if (document.visibilityState === "visible") router.refresh();
-    }, 30000);
-    return () => clearInterval(id);
-  }, [asAdmin, userId, router, messages.length]);
+  }, [asAdmin, userId, messages.length]);
+
+  // Обновяване на всеки 30 секунди, само докато разговорът се гледа (и веднага при връщане в раздела)
+  useEffect(() => {
+    let last = Date.now();
+    const tick = () => {
+      if (document.visibilityState !== "visible" || !navigator.onLine) return;
+      if (Date.now() - last < 25000) return;
+      last = Date.now();
+      try {
+        router.refresh();
+      } catch {}
+    };
+    const id = setInterval(tick, 30000);
+    document.addEventListener("visibilitychange", tick);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener("visibilitychange", tick);
+    };
+  }, [router]);
   useEffect(() => end.current?.scrollIntoView({ block: "end" }), [messages.length]);
 
-  const when = (s: string) => new Date(s).toLocaleString(lang === "bg" ? "bg-BG" : "en-GB", { dateStyle: "short", timeStyle: "short" });
+  // Часът винаги по българско време – еднакъв на сървъра и в браузъра
+  const when = (s: string) =>
+    new Date(s).toLocaleString(lang === "bg" ? "bg-BG" : "en-GB", { dateStyle: "short", timeStyle: "short", timeZone: "Europe/Sofia" });
   const mine = (m: ThreadMessage) => (asAdmin ? m.from_admin : !m.from_admin);
 
   return (
@@ -41,7 +58,7 @@ export function Thread({ messages, userId, asAdmin, lang, t }: { messages: Threa
           messages.map((m) => (
             <div key={m.id} className={`flex ${mine(m) ? "justify-end" : "justify-start"}`}>
               <div className={`max-w-[85%] rounded-2xl px-3.5 py-2 text-[15px] ${mine(m) ? "rounded-br-md bg-sea-500 text-white" : "rounded-bl-md border border-line bg-surface"}`}>
-                <p className={`mb-0.5 text-[11px] font-semibold ${mine(m) ? "text-white/80" : "text-muted"}`}>
+                <p suppressHydrationWarning className={`mb-0.5 text-[11px] font-semibold ${mine(m) ? "text-white/80" : "text-muted"}`}>
                   {mine(m) ? t.you : m.from_admin ? `🛡 ${t.admin}` : t.spotter} · {when(m.created_at)}
                 </p>
                 <p className="whitespace-pre-wrap break-words">{m.body}</p>

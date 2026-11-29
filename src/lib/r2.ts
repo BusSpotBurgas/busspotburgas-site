@@ -76,6 +76,25 @@ export async function copy(fromBucket: string, fromKey: string, toBucket: string
   if (!res.ok) throw new Error(`r2_copy_${res.status}`);
 }
 
+/** Колко място заемат всички файлове в кофата (байтове). */
+export async function bucketSize(bucket: string): Promise<number> {
+  let total = 0;
+  let token: string | null = null;
+  for (let i = 0; i < 100; i++) {
+    const u = new URL(`https://${ACCOUNT}.r2.cloudflarestorage.com/${bucket}`);
+    u.searchParams.set("list-type", "2");
+    u.searchParams.set("max-keys", "1000");
+    if (token) u.searchParams.set("continuation-token", token);
+    const res = await r2().fetch(u.toString());
+    if (!res.ok) throw new Error(`r2_list_${res.status}`);
+    const xml = await res.text();
+    for (const m of xml.matchAll(/<Size>(\d+)<\/Size>/g)) total += Number(m[1]);
+    token = /<IsTruncated>true<\/IsTruncated>/.test(xml) ? (xml.match(/<NextContinuationToken>([^<]+)<\/NextContinuationToken>/)?.[1] ?? null) : null;
+    if (!token) break;
+  }
+  return total;
+}
+
 /** Трие файловете (липсващите не са грешка). */
 export async function remove(bucket: string, keys: string[]): Promise<void> {
   await Promise.all(keys.map((k) => r2().fetch(url(bucket, k), { method: "DELETE" })));

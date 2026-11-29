@@ -90,3 +90,14 @@ export async function originalUrl(uid: string, id: string): Promise<string | nul
   const { data } = await createAdminClient().storage.from("photos-private").createSignedUrl(`${uid}/${id}/original`, 120, { download: `${name}.webp` });
   return data?.signedUrl ?? null;
 }
+
+/** Колко място заемат снимките: в R2 (безплатно до 10 GB) или в Supabase (до 1 GB). null = не можа да се измери. */
+export async function photoStorage(supabaseBytes: number): Promise<{ used: number; total: number; r2: boolean } | null> {
+  if (!onR2()) return { used: supabaseBytes, total: 1024 ** 3, r2: false };
+  try {
+    const [a, b] = await Promise.all([R2.bucketSize(R2.R2_PUBLIC), R2.bucketSize(R2.R2_PRIVATE)]);
+    return { used: a + b, total: 10 * 1024 ** 3, r2: true };
+  } catch {
+    return null;
+  }
+}

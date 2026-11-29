@@ -378,7 +378,8 @@
     "claimsEmpty": "No disputes.",
     "resolve": "Resolved",
     "storage": "Photo storage",
-    "storageOf": "{used} of 1 GB",
+    "storageOf": "{used} of {total}",
+    "storageAvatars": "Avatars (in Supabase): {used} of 1 GB",
     "storageWarn": "Running out of space! Less than 15% left.",
     "photosCount": "photos",
     "open": "Open the queue"

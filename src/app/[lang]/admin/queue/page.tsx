@@ -7,6 +7,7 @@ import { fmt } from "@/lib/fmt";
 import { requireUser } from "@/lib/auth";
 import { getDictionary, hasLocale, type Locale } from "@/lib/i18n";
 import { getQueue } from "@/lib/photos";
+import { photoStorage } from "@/lib/photo-store";
 import { CommentReview, DescriptionReview, ElectionDecide, ReportResolve } from "@/components/AdminSocial";
 import { getAdminSocialQueue } from "@/lib/social";
 import { VideoReview } from "@/components/GameClient";
@@ -40,8 +41,11 @@ async function Queue({ lang }: { lang: Locale }) {
   }
   const [{ photos, claims, usage }, social] = await Promise.all([getQueue(), getAdminSocialQueue()]);
   const labels = { approve: t.adminQ.approve, reject: t.adminQ.reject };
-  const used = usage.reduce((s, u) => s + Number(u.bytes), 0);
-  const pct = Math.min(100, (used / GB) * 100);
+  const avatars = usage.filter((u) => u.bucket === "avatars").reduce((s, u) => s + Number(u.bytes), 0);
+  const store = await photoStorage(usage.reduce((s, u) => s + Number(u.bytes), 0));
+  const used = store?.used ?? 0;
+  const total = store?.total ?? GB;
+  const pct = Math.min(100, (used / total) * 100);
 
   return (
     <div className="mx-auto max-w-3xl space-y-6 px-4 py-8">
@@ -51,11 +55,14 @@ async function Queue({ lang }: { lang: Locale }) {
       <section className="rounded-card border border-line bg-surface p-4 shadow-card">
         <div className="flex justify-between text-sm">
           <span className="font-semibold">{t.queue.storage}</span>
-          <span className="text-muted">{fmt(t.queue.storageOf, { used: mb(used) })}</span>
+          <span className="text-muted">
+            {store ? fmt(t.queue.storageOf, { used: mb(used), total: `${Math.round(total / GB)} GB${store.r2 ? " · Cloudflare R2" : ""}` }) : "—"}
+          </span>
         </div>
         <div className="mt-2 h-2 overflow-hidden rounded-full bg-line">
-          <div className={`h-full rounded-full ${pct > 85 ? "bg-scrapped" : "bg-sea-500"}`} style={{ width: `${pct}%` }} />
+          <div className={`h-full rounded-full ${pct > 85 ? "bg-scrapped" : "bg-sea-500"}`} style={{ width: `${Math.max(pct, used ? 1 : 0)}%` }} />
         </div>
+        {store?.r2 && <p className="mt-2 text-xs text-muted">{fmt(t.queue.storageAvatars, { used: mb(avatars) })}</p>}
         {pct > 85 && <p className="mt-2 text-sm font-semibold text-scrapped">{t.queue.storageWarn}</p>}
       </section>
 
