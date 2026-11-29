@@ -4,6 +4,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { getUnreadCount } from "@/lib/social";
 import type { Dictionary, Locale } from "@/lib/i18n";
 import { IconBell, IconSearch } from "./icons";
+import { InstallApp, ThemeToggle } from "./Extras";
 import { Logo } from "./Logo";
 import { LangSwitch, LangSwitchView, TopNav, TopNavView } from "./Nav";
 import { Avatar } from "./ProfileForm";
@@ -14,21 +15,22 @@ export function Header({ lang, t }: { lang: Locale; t: Dictionary }) {
     { href: `/${lang}/history`, label: t.nav.history },
     { href: `/${lang}/lines`, label: t.nav.lines },
     { href: `/${lang}/rankings`, label: t.nav.rankings },
+    { href: `/${lang}/signs`, label: t.nav.signs },
   ];
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-surface/90 backdrop-blur">
-      <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4">
+      <div className="mx-auto flex h-16 max-w-6xl items-center gap-1.5 px-2.5 min-[400px]:gap-2 min-[400px]:px-3 sm:gap-3 sm:px-4">
         <Link href={`/${lang}`} aria-label={t.nav.home} className="shrink-0">
           <Logo />
         </Link>
         <Suspense fallback={<TopNavView lang={lang} items={items} soon={t.nav.soon} pathname="" />}>
           <TopNav lang={lang} items={items} soon={t.nav.soon} />
         </Suspense>
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto flex items-center gap-0.5 min-[400px]:gap-1 sm:gap-2">
           <form
             action={`/${lang}/search`}
             role="search"
-            className="hidden items-center gap-2 rounded-full border border-line bg-canvas px-3 py-2 text-sm text-muted focus-within:border-sea-500 md:flex"
+            className="hidden items-center gap-2 rounded-full border border-line bg-canvas px-3 py-2 text-sm text-muted focus-within:border-sea-500 xl:flex"
           >
             <IconSearch className="size-4" />
             <input
@@ -40,16 +42,17 @@ export function Header({ lang, t }: { lang: Locale; t: Dictionary }) {
               className="w-44 bg-transparent outline-none placeholder:text-muted/70 xl:w-56"
             />
           </form>
-          <Link href={`/${lang}/search`} aria-label={t.search.title} className="grid size-9 place-items-center text-muted md:hidden">
+          <Link href={`/${lang}/search`} aria-label={t.search.title} className="grid size-8 place-items-center text-muted min-[400px]:size-9 xl:hidden">
             <IconSearch className="size-5" />
           </Link>
-          <Suspense fallback={<span className="grid size-9 place-items-center text-muted"><IconBell className="size-5" /></span>}>
+          <Suspense fallback={<span className="grid size-8 place-items-center text-muted min-[400px]:size-9"><IconBell className="size-5" /></span>}>
             <Bell lang={lang} label={t.nav.notifications} />
           </Suspense>
+          <ThemeToggle label={t.extras.theme} />
           <Suspense fallback={<LangSwitchView lang={lang} label={t.nav.language} pathname={`/${lang}`} />}>
             <LangSwitch lang={lang} label={t.nav.language} />
           </Suspense>
-          <Suspense fallback={<span className="size-9" />}>
+          <Suspense fallback={<span className="hidden size-9 sm:block" />}>
             <UserSlot lang={lang} t={t} />
           </Suspense>
         </div>
@@ -66,7 +69,7 @@ async function Bell({ lang, label }: { lang: Locale; label: string }) {
     <Link
       href={user ? `/${lang}/notifications` : `/${lang}/login`}
       aria-label={count ? `${label} (${count})` : label}
-      className="relative grid size-9 place-items-center rounded-full text-muted hover:bg-canvas hover:text-ink"
+      className="relative grid size-8 place-items-center rounded-full text-muted hover:bg-canvas hover:text-ink min-[400px]:size-9"
     >
       <IconBell className="size-5" />
       {count > 0 && (
@@ -101,9 +104,16 @@ export function Footer({ t, lang }: { t: Dictionary; lang: Locale }) {
       <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-8 text-sm text-muted sm:flex-row sm:items-center sm:justify-between">
         <p>{t.footer.tagline}</p>
         <nav className="flex flex-wrap gap-x-5 gap-y-2">
+          <Link href={`/${lang}/help`} className="hover:text-ink">❓ {t.footer.help}</Link>
+          <Link href={`/${lang}/ideas`} className="hover:text-ink">💡 {t.footer.ideas}</Link>
+          <Link href={`/${lang}/games`} className="hover:text-ink">🎮 {t.games.title}</Link>
+          <Link href={`/${lang}/models`} className="hover:text-ink">⚖️ {t.models.title}</Link>
+          <InstallApp t={t.extras.install} />
           <Link href={`/${lang}/rules`} className="hover:text-ink">{t.footer.rules}</Link>
           <Link href={`/${lang}/privacy`} className="hover:text-ink">{t.footer.privacy}</Link>
-          <span title={t.nav.soon}>TikTok</span>
+          <a href="https://www.tiktok.com/@busspotburgas_site" target="_blank" rel="noopener noreferrer" className="hover:text-ink">
+            TikTok
+          </a>
           <a href="mailto:busspotburgas@gmail.com" className="text-sea-600 hover:underline">
             {t.footer.contact}
           </a>

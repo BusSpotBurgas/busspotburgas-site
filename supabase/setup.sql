@@ -1897,6 +1897,328 @@ create policy "videos_ins" on public.videos for insert to authenticated
   with check (user_id = (select auth.uid()));
 
 
+-- busspotburgas · Админ само за двата акаунта на собственика
+-- Дори ако някой някак получи role = 'admin', базата не го признава за админ,
+-- а и самото записване на role = 'admin' за друг акаунт е забранено.
+
+create table if not exists public.admin_allowlist (
+  id uuid primary key references public.profiles(id) on delete cascade,
+  note text
+);
+alter table public.admin_allowlist enable row level security;
+-- Никакви правила = никой през API не може да го чете или пише (само собственикът в SQL Editor)
+revoke all on public.admin_allowlist from anon, authenticated;
+grant all on public.admin_allowlist to service_role;
+
+insert into public.admin_allowlist (id, note) values
+  ('d13fbfec-7660-4356-bd97-1452bf00e059', 'Plamen'),
+  ('222e9ab1-5661-4b55-ac85-627aadf7d178', 'Plamen 2')
+on conflict (id) do nothing;
+
+-- Админ = в списъка + роля admin + влязъл с код (2FA)
+create or replace function public.is_admin()
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select coalesce((select auth.jwt()->>'aal'), '') = 'aal2'
+     and exists (
+       select 1 from public.profiles p
+       join public.admin_allowlist a on a.id = p.id
+       where p.id = (select auth.uid()) and p.role = 'admin'
+     );
+$$;
+
+-- Пазач: role = 'admin' може да има само акаунт от списъка
+create or replace function public.profiles_admin_guard()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if new.role = 'admin' and not exists (select 1 from public.admin_allowlist where id = new.id) then
+    raise exception 'admin_not_allowed';
+  end if;
+  return new;
+end;
+$$;
+revoke execute on function public.profiles_admin_guard() from public, anon, authenticated;
+
+drop trigger if exists profiles_admin_guard on public.profiles;
+create trigger profiles_admin_guard before insert or update of role on public.profiles
+  for each row execute function public.profiles_admin_guard();
+
+-- Ако някой друг вече е бил admin – става обикновен спотър
+update public.profiles set role = 'spotter'
+where role = 'admin' and id not in (select id from public.admin_allowlist);
+
+
+-- busspotburgas · Роли: админът решава до какво има достъп всеки спотър.
+-- Автопаркът и снимките са винаги отворени (виждат ги и гостите).
+-- Разрешения: lines, rankings, signs, search, spotters, upload, comment, rate
+-- Админите (само двата акаунта) имат всичко и не зависят от ролите.
+
+create table if not exists public.roles (
+  id          bigint generated always as identity primary key,
+  name        text not null unique check (char_length(name) between 1 and 40),
+  perms       text[] not null default '{}'
+              check (perms <@ array['lines','rankings','signs','search','spotters','upload','comment','rate']::text[]),
+  is_default  boolean not null default false,
+  created_at  timestamptz not null default now()
+);
+-- Само една роля може да е по подразбиране
+create unique index if not exists roles_one_default on public.roles (is_default) where is_default;
+
+alter table public.roles enable row level security;
+drop policy if exists "roles_read" on public.roles;
+create policy "roles_read" on public.roles for select to authenticated using (true);
+drop policy if exists "roles_admin" on public.roles;
+create policy "roles_admin" on public.roles for all to authenticated
+  using ((select public.is_admin())) with check ((select public.is_admin()));
+revoke all on public.roles from anon;
+grant select, insert, update, delete on public.roles to authenticated;
+grant all on public.roles to service_role;
+
+-- Двете начални роли
+insert into public.roles (name, perms, is_default)
+values ('Пълен достъп', array['lines','rankings','signs','search','spotters','upload','comment','rate'], true)
+on conflict (name) do nothing;
+insert into public.roles (name, perms, is_default)
+values ('Само автопарк', array[]::text[], false)
+on conflict (name) do nothing;
+
+-- Ролята на всеки спотър (спотърът сам НЕ може да я сменя – колоната не е в разрешените за него)
+alter table public.profiles add column if not exists role_id bigint references public.roles(id) on delete set null;
+update public.profiles set role_id = (select id from public.roles where is_default) where role_id is null;
+
+-- Нов профил → ролята по подразбиране
+create or replace function public.profiles_default_role()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if new.role_id is null then
+    new.role_id := (select id from public.roles where is_default limit 1);
+  end if;
+  return new;
+end;
+$$;
+revoke execute on function public.profiles_default_role() from public, anon, authenticated;
+drop trigger if exists profiles_default_role on public.profiles;
+create trigger profiles_default_role before insert on public.profiles
+  for each row execute function public.profiles_default_role();
+
+-- Има ли влезлият спотър дадено разрешение? (админът – винаги)
+create or replace function public.has_perm(p text)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select (select public.is_admin())
+      or exists (
+        select 1 from public.profiles pr
+        join public.roles r on r.id = coalesce(pr.role_id, (select id from public.roles where is_default limit 1))
+        where pr.id = (select auth.uid()) and p = any (r.perms)
+      );
+$$;
+revoke all on function public.has_perm(text) from public;
+grant execute on function public.has_perm(text) to authenticated;
+
+-- Базата също проверява: качване, коментари/харесвания, оценки
+drop policy if exists "photos_insert_own" on public.photos;
+create policy "photos_insert_own" on public.photos for insert to authenticated
+  with check (user_id = (select auth.uid()) and (select public.has_perm('upload')));
+
+drop policy if exists "comments_ins" on public.photo_comments;
+create policy "comments_ins" on public.photo_comments for insert to authenticated
+  with check (user_id = (select auth.uid()) and (select public.has_perm('comment')));
+
+drop policy if exists "likes_own_ins" on public.photo_likes;
+create policy "likes_own_ins" on public.photo_likes for insert to authenticated
+  with check (user_id = (select auth.uid()) and (select public.has_perm('comment'))
+              and exists (select 1 from public.photos p where p.id = photo_id and p.status = 'approved'));
+
+drop policy if exists "ratings_own" on public.vehicle_ratings;
+create policy "ratings_own" on public.vehicle_ratings for insert to authenticated
+  with check (user_id = (select auth.uid()) and (select public.has_perm('rate')));
+drop policy if exists "ratings_own_upd" on public.vehicle_ratings;
+create policy "ratings_own_upd" on public.vehicle_ratings for update to authenticated
+  using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()) and (select public.has_perm('rate')));
+
+-- Админът сменя ролята на спотър
+create or replace function public.admin_set_user_role(p_user uuid, p_role bigint)
+returns text
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if not public.is_admin() then return 'not_admin'; end if;
+  if not exists (select 1 from public.roles where id = p_role) then return 'no_role'; end if;
+  update public.profiles set role_id = p_role where id = p_user;
+  return 'ok';
+end;
+$$;
+revoke all on function public.admin_set_user_role(uuid, bigint) from public, anon;
+grant execute on function public.admin_set_user_role(uuid, bigint) to authenticated;
+
+-- Админът прави друга роля „по подразбиране“
+create or replace function public.admin_set_default_role(p_role bigint)
+returns text
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if not public.is_admin() then return 'not_admin'; end if;
+  if not exists (select 1 from public.roles where id = p_role) then return 'no_role'; end if;
+  update public.roles set is_default = false where is_default and id <> p_role;
+  update public.roles set is_default = true where id = p_role;
+  return 'ok';
+end;
+$$;
+revoke all on function public.admin_set_default_role(bigint) from public, anon;
+grant execute on function public.admin_set_default_role(bigint) to authenticated;
+
+-- При изтриване на роля спотърите ѝ минават на ролята по подразбиране
+create or replace function public.roles_before_delete()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if old.is_default then raise exception 'cannot_delete_default'; end if;
+  update public.profiles set role_id = (select id from public.roles where is_default limit 1) where role_id = old.id;
+  return old;
+end;
+$$;
+revoke execute on function public.roles_before_delete() from public, anon, authenticated;
+drop trigger if exists roles_before_delete on public.roles;
+create trigger roles_before_delete before delete on public.roles
+  for each row execute function public.roles_before_delete();
+
+
+-- busspotburgas · Седмични предизвикателства (админът ги задава, точките се дават автоматично)
+-- Брои се: различни коли от одобрените снимки на спотъра, качени в периода на предизвикателството.
+-- Видове: vehicles (всякакви коли), model (модел = param), line (линия = param),
+--         kind (снимка отвътре/кабина/депо = param), night (нощни снимки)
+
+create table if not exists public.challenges (
+  id          bigint generated always as identity primary key,
+  title       text not null check (char_length(title) between 3 and 80),
+  description text check (char_length(description) <= 300),
+  kind        text not null check (kind in ('vehicles', 'model', 'line', 'kind', 'night')),
+  param       text check (char_length(param) <= 40),
+  target      int  not null check (target between 1 and 100),
+  points      int  not null check (points between 1 and 1000),
+  starts_on   date not null,
+  ends_on     date not null,
+  created_at  timestamptz not null default now(),
+  check (ends_on >= starts_on)
+);
+create index if not exists challenges_dates_idx on public.challenges (starts_on, ends_on);
+
+alter table public.challenges enable row level security;
+drop policy if exists "challenges_read" on public.challenges;
+create policy "challenges_read" on public.challenges for select to anon, authenticated using (true);
+drop policy if exists "challenges_admin" on public.challenges;
+create policy "challenges_admin" on public.challenges for all to authenticated
+  using ((select public.is_admin())) with check ((select public.is_admin()));
+grant select on public.challenges to anon, authenticated;
+grant insert, update, delete on public.challenges to authenticated;
+grant all on public.challenges to service_role;
+
+-- Докъде е стигнал спотърът в едно предизвикателство
+create or replace function public.challenge_done(p_user uuid, c public.challenges)
+returns int
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select count(distinct p.vehicle_id)::int
+  from public.photos p
+  join public.vehicles v on v.id = p.vehicle_id
+  where p.user_id = p_user
+    and p.status = 'approved'
+    and (p.created_at at time zone 'Europe/Sofia')::date between c.starts_on and c.ends_on
+    and case c.kind
+          when 'vehicles' then true
+          when 'model'    then v.model_id = c.param
+          when 'line'     then upper(replace(p.line, ' ', '')) = upper(replace(coalesce(c.param, ''), ' ', ''))
+          when 'kind'     then p.kind::text = c.param
+          when 'night'    then p.is_night
+          else false
+        end;
+$$;
+revoke all on function public.challenge_done(uuid, public.challenges) from public, anon, authenticated;
+
+-- Моят напредък (за страницата „Предизвикателства“)
+create or replace function public.my_challenges()
+returns table (challenge_id bigint, done int)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select c.id, public.challenge_done((select auth.uid()), c)
+  from public.challenges c
+  where (select auth.uid()) is not null
+    and c.ends_on >= (now() at time zone 'Europe/Sofia')::date - 30;
+$$;
+revoke all on function public.my_challenges() from public, anon;
+grant execute on function public.my_challenges() to authenticated;
+
+-- Проверка и награда: вика се при всяка одобрена снимка
+create or replace function public.check_challenges(p_user uuid)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  c public.challenges;
+begin
+  if p_user is null then return; end if;
+  for c in
+    select * from public.challenges
+    where (now() at time zone 'Europe/Sofia')::date between starts_on and ends_on + 1
+  loop
+    if public.challenge_done(p_user, c) >= c.target then
+      perform public.award(p_user, 'challenge', c.id::text, c.points);  -- веднъж (unique)
+    end if;
+  end loop;
+end;
+$$;
+revoke all on function public.check_challenges(uuid) from public, anon, authenticated;
+
+create or replace function public.photos_challenges()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if new.status = 'approved' and (tg_op = 'INSERT' or old.status <> 'approved') then
+    perform public.check_challenges(new.user_id);
+  end if;
+  return new;
+end;
+$$;
+revoke execute on function public.photos_challenges() from public, anon, authenticated;
+drop trigger if exists photos_challenges on public.photos;
+create trigger photos_challenges after insert or update of status on public.photos
+  for each row execute function public.photos_challenges();
+
+
 -- Автоматично от data/fleet.json (trinmo.org, Бургасбус ЕООД, проверено 16.11.2026; статуси обновени от админа на 20.11.2026). Не редактирай на ръка.
 -- 9 модела, 166 коли.
 

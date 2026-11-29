@@ -13,6 +13,8 @@ import { signOutAction } from "@/lib/auth-actions";
 import { getHolderData } from "@/lib/holders";
 import { CancelInvite, InviteAnswer, VoteOwner } from "@/components/Social";
 import { fmt } from "@/lib/fmt";
+import { ProfileShare } from "@/components/Extras";
+import { BusSilhouette } from "@/components/BusSilhouette";
 import { getHoldersActivity } from "@/lib/social";
 import { getDictionary, hasLocale, type Locale } from "@/lib/i18n";
 
@@ -32,14 +34,17 @@ async function Me({ lang }: { lang: Locale }) {
   const user = await requireUser(lang, `/${lang}/me`);
   if (user.profile.onboarding_step !== "done") redirect(`/${lang}/onboarding`);
   const db = await createSessionClient();
-  const [t, data, activity, game, fleet, celebrate] = await Promise.all([
+  const [t, data, activity, game, fleet, celebrate, favs] = await Promise.all([
     getDictionary(lang),
     getHolderData(user.id),
     getHoldersActivity(user.id),
     getSpotterGame(user.id),
     getFleet(),
     db.from("notifications").select("id", { count: "exact", head: true }).eq("user_id", user.id).in("type", ["badge", "rank"]).is("read_at", null),
+    db.from("favorites").select("created_at,vehicles(fleet_number)").eq("user_id", user.id).order("created_at", { ascending: false }),
   ]);
+  const favNumbers = ((favs.data ?? []) as unknown as { vehicles: { fleet_number: string } | null }[]).map((f) => f.vehicles?.fleet_number).filter(Boolean) as string[];
+  const favList = favNumbers.map((n) => fleet.vehicles.find((v) => v.fleet_number === n)).filter((v) => v !== undefined);
   const hasActivity = activity.forMe.length + activity.mine.length + activity.elections.length > 0;
   const p = user.profile;
   const isAdmin = p.role === "admin";
@@ -74,6 +79,16 @@ async function Me({ lang }: { lang: Locale }) {
             🛡 {t.nav.admin}
           </Link>
         )}
+        <ProfileShare
+          name={p.display_name ?? "spotter"}
+          avatar={p.avatar_url}
+          rank={t.ranks[game.rank]}
+          points={game.total}
+          collected={game.collected.length}
+          total={fleet.vehicles.length}
+          badges={game.badges.length}
+          labels={t.extras.card}
+        />
         <form action={signOutAction} className="ml-auto">
           <input type="hidden" name="lang" value={lang} />
           <button className="rounded-xl px-4 py-2.5 text-sm font-semibold text-muted hover:text-scrapped">{t.nav.signOut}</button>
@@ -123,7 +138,7 @@ async function Me({ lang }: { lang: Locale }) {
 
       <Confetti fire={(celebrate.count ?? 0) > 0} />
 
-      <section className="grid gap-4 sm:grid-cols-[1fr_1.3fr]">
+      <section className="grid grid-cols-1 gap-4 sm:grid-cols-[1fr_1.3fr]">
         <div className="rounded-card border border-line bg-surface p-5 shadow-card">
           <RankProgress total={game.total} rank={game.rank} t={t.game} ranks={t.ranks} />
         </div>
@@ -142,6 +157,26 @@ async function Me({ lang }: { lang: Locale }) {
           emptyLabel={t.me.noHolders}
           noneLabel={t.me.noHolderModels}
         />
+      </section>
+
+      <section className="rounded-card border border-line bg-surface p-5 shadow-card">
+        <h2 className="mb-3 font-display text-lg font-bold">⭐ {t.extras.fav.title}</h2>
+        {favList.length === 0 ? (
+          <p className="text-sm text-muted">{t.extras.fav.empty}</p>
+        ) : (
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {favList.map((v) => {
+              const m = fleet.models.find((x) => x.id === v.model_id);
+              return (
+                <Link key={v.fleet_number} href={`/${lang}/bus/${v.fleet_number}`} className="min-w-0 rounded-xl border border-line bg-canvas p-3 transition hover:border-sea-300">
+                  {m && <BusSilhouette kind={m.silhouette} color={m.color} className="w-16" />}
+                  <p className="num mt-1 text-xl font-bold">{v.fleet_number}</p>
+                  <p className="truncate text-xs text-muted">{m?.name}</p>
+                </Link>
+              );
+            })}
+          </div>
+        )}
       </section>
 
       <section className="rounded-card border border-line bg-surface p-5 shadow-card">

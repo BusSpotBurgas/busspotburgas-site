@@ -51,6 +51,30 @@ async function Admin({ lang }: { lang: Locale }) {
         <span className="font-display text-lg font-bold">🚌 {t.nav.fleet}</span>
         <span className="font-semibold text-sea-600">→</span>
       </Link>
+      <Link href={`/${lang}/admin/challenges`} className="flex items-center justify-between rounded-card border border-line bg-surface p-5 shadow-card transition hover:border-sea-300">
+        <span className="font-display text-lg font-bold">🎯 {t.challenges.title}</span>
+        <span className="font-semibold text-sea-600">→</span>
+      </Link>
+      <Link href={`/${lang}/admin/ideas`} className="flex items-center justify-between rounded-card border border-line bg-surface p-5 shadow-card transition hover:border-sea-300">
+        <span className="font-display text-lg font-bold">💡 {t.ideas.adminTitle}</span>
+        <span className="font-semibold text-sea-600">→</span>
+      </Link>
+      <Link href={`/${lang}/admin/news`} className="flex items-center justify-between rounded-card border border-line bg-surface p-5 shadow-card transition hover:border-sea-300">
+        <span className="font-display text-lg font-bold">📢 {t.adminNews.title}</span>
+        <span className="font-semibold text-sea-600">→</span>
+      </Link>
+      <Link href={`/${lang}/admin/stats`} className="flex items-center justify-between rounded-card border border-line bg-surface p-5 shadow-card transition hover:border-sea-300">
+        <span className="font-display text-lg font-bold">📊 {t.adminStats.title}</span>
+        <span className="font-semibold text-sea-600">→</span>
+      </Link>
+      <Link href={`/${lang}/admin/roles`} className="flex items-center justify-between rounded-card border border-line bg-surface p-5 shadow-card transition hover:border-sea-300">
+        <span className="font-display text-lg font-bold">🎭 {t.roles.title}</span>
+        <span className="font-semibold text-sea-600">→</span>
+      </Link>
+      <Link href={`/${lang}/admin/users`} className="flex items-center justify-between rounded-card border border-line bg-surface p-5 shadow-card transition hover:border-sea-300">
+        <span className="font-display text-lg font-bold">👥 {t.adminUsers.title}</span>
+        <span className="font-semibold text-sea-600">→</span>
+      </Link>
       <section className="rounded-card border border-line bg-surface p-5 shadow-card">
         <h2 className="mb-3 font-display text-lg font-bold">{t.admin.factors}</h2>
         <MfaFactors t={tt} />

@@ -15,9 +15,9 @@ export function LogoMark({ className = "size-9" }: { className?: string }) {
 
 export function Logo() {
   return (
-    <span className="flex items-center gap-2">
-      <LogoMark />
-      <span className="font-display text-[15px] font-extrabold leading-none tracking-tight sm:text-base">
+    <span className="flex items-center gap-1.5 min-[400px]:gap-2">
+      <LogoMark className="size-8 min-[400px]:size-9" />
+      <span className="font-display text-[13px] font-extrabold leading-none tracking-tight min-[400px]:text-[15px] sm:text-base">
         busspot<span className="text-sea-500">burgas</span>
       </span>
     </span>

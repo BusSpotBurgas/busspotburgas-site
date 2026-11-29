@@ -20,6 +20,7 @@
 
   /* Неутрални (леко хладни) */
   --color-ink:     #0F1B26;  /* основен текст */
+  --color-night:   #0F1B26;  /* винаги тъмно – фон зад снимки (и в тъмен режим) */
   --color-muted:   #5B6B78;  /* второстепенен текст */
   --color-line:    #E3EAF0;  /* линии и рамки */
   --color-surface: #FFFFFF;  /* карти */
@@ -65,6 +66,24 @@
   color-scheme: light;
 }
 
+/* Тъмен режим – същите имена на цветовете, други стойности */
+html.dark {
+  color-scheme: dark;
+  --color-ink:     #E6EDF3;
+  --color-muted:   #93A4B3;
+  --color-line:    #263342;
+  --color-surface: #131C26;
+  --color-canvas:  #0B121A;
+  --color-sand:    #2B2314;
+  --color-sea-50:  #0E2433;
+  --color-sea-100: #12324A;
+  --color-sea-200: #1A4A6B;
+  --color-sea-600: #3B98D0;
+}
+/* Тъмните бутони (bg-ink) остават четими */
+html.dark .bg-ink { color: var(--color-canvas); }
+html.dark .bg-ink.text-white { color: #0B121A; }
+
 html {
   -webkit-text-size-adjust: 100%;
 }
@@ -74,6 +93,12 @@ body {
   color: var(--color-ink);
   font-family: var(--font-sans);
   font-feature-settings: "cv11", "ss01";
+}
+
+/* Дълги думи в заглавията (напр. „Предизвикателства“) не излизат извън екрана на телефона */
+h1, h2, h3 {
+  overflow-wrap: break-word;
+  hyphens: auto;
 }
 
 /* Номерата на колите – винаги с еднаква ширина на цифрите */

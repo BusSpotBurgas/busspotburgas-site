@@ -124,3 +124,24 @@ async function withPrivatePreviews(
   const map = new Map(signed.map((s) => [s.path ?? "", s.signedUrl]));
   return all.map((r) => ({ ...r, preview: (r.user_id && map.get(`${r.user_id}/${r.id}/display`)) || undefined }));
 }
+
+/** Снимка на деня: най-харесваната одобрена снимка от последните 7 дни (при равенство – по-новата). */
+export async function getPhotoOfDay() {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("photos");
+  if (!hasSupabase) return null;
+  const since = new Date(Date.now() - 7 * 864e5).toISOString();
+  const { data } = await createPublicClient()
+    .from("photos")
+    .select(`${PHOTO_COLS},photo_likes(count)`)
+    .eq("status", "approved")
+    .gte("created_at", since)
+    .order("created_at", { ascending: false })
+    .limit(200);
+  const rows = (data ?? []) as unknown as (PhotoRow & { photo_likes: { count: number }[] })[];
+  if (!rows.length) return null;
+  const likes = (p: (typeof rows)[number]) => p.photo_likes?.[0]?.count ?? 0;
+  const best = rows.reduce((a, b) => (likes(b) > likes(a) ? b : a));
+  return { photo: best as PhotoRow, likes: likes(best) };
+}

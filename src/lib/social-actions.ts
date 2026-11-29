@@ -148,6 +148,7 @@ export async function rateVehicleAction(fleet: string, r: { look: number; comfor
   const vals = [r.look, r.comfort, r.sound, r.rarity].map((x) => Math.round(Number(x)));
   if (vals.some((x) => !(x >= 1 && x <= 5))) return { error: "generic" };
   const { db, user } = await me();
+  if (!user.perms.includes("rate")) return { error: "noPerm" };
   const { data: v } = await db.from("vehicles").select("id").eq("fleet_number", fleet).single();
   if (!v) return { error: "generic" };
   const { error } = await db.from("vehicle_ratings").upsert(
@@ -164,6 +165,7 @@ export async function rateVehicleAction(fleet: string, r: { look: number; comfor
 export async function toggleLikeAction(photoId: string): Promise<Result> {
   if (!UUID_RE.test(photoId)) return { error: "generic" };
   const { db, user } = await me();
+  if (!user.perms.includes("comment")) return { error: "noPerm" };
   const { data: existing } = await db.from("photo_likes").select("photo_id").eq("photo_id", photoId).eq("user_id", user.id).maybeSingle();
   const { error } = existing
     ? await db.from("photo_likes").delete().eq("photo_id", photoId).eq("user_id", user.id)
@@ -180,6 +182,7 @@ export async function addCommentAction(photoId: string, body: string, parentId?:
   const text = clean(body, 1000);
   if (!text) return { error: "empty" };
   const { db, user } = await me();
+  if (!user.perms.includes("comment")) return { error: "noPerm" };
   if (!user.emailConfirmed) return { error: "emailNotConfirmed" };
   const { data, error } = await db
     .from("photo_comments")

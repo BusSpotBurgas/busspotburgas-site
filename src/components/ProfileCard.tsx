@@ -74,7 +74,7 @@ export function HoldersList({
     .filter((r) => r.nums.length || r.none);
   if (!rows.length) return <p className="text-sm text-muted">{emptyLabel}</p>;
   return (
-    <ul className="grid gap-2 sm:grid-cols-2">
+    <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
       {rows.map(({ m, nums, none }) => (
         <li key={m.id} className="flex items-center gap-3 rounded-xl border border-line bg-surface p-3">
           <div className="grid h-10 w-16 shrink-0 place-items-center rounded-lg" style={{ background: `${m.color}1a` }}>

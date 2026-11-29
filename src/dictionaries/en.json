@@ -21,13 +21,16 @@
     "register": "Sign up",
     "settings": "Settings",
     "admin": "Admin",
-    "signOut": "Log out"
+    "signOut": "Log out",
+    "signs": "Signs"
   },
   "footer": {
     "rules": "Terms",
     "privacy": "Privacy",
     "contact": "Contact the admin",
-    "tagline": "A community site for Burgasbus spotters. No ads."
+    "tagline": "A community site for Burgasbus spotters. No ads.",
+    "help": "How to use",
+    "ideas": "Ideas for the site"
   },
   "home": {
     "kicker": "Burgasbus spotters",
@@ -39,9 +42,11 @@
     "statModels": "models",
     "statActive": "in service",
     "modelsTitle": "Models",
-    "stageNote": "The site is being built in stages. Coming next: lines and timetables, history and search.",
     "latest": "Latest photos",
-    "noPhotos": "No approved photos yet. Upload the first one!"
+    "noPhotos": "No approved photos yet. Upload the first one!",
+    "photoOfDay": "Photo of the day",
+    "likes": "likes",
+    "by": "by"
   },
   "fleet": {
     "title": "Fleet",
@@ -122,7 +127,8 @@
     "avatarTooBig": "Photo is too large.",
     "mfaInvalid": "Wrong code. Try again.",
     "deleteConfirm": "Type the word exactly to confirm.",
-    "captchaRetry": "The \"not a robot\" check failed – retrying…"
+    "captchaRetry": "The \"not a robot\" check failed – retrying…",
+    "noPerm": "Your role does not allow this."
   },
   "onboarding": {
     "stepOf": "Step {n} of {total}",
@@ -142,7 +148,7 @@
     "noHolder": "None",
     "yours": "Yours",
     "taken": "Taken",
-    "takenHint": "Taken vehicles have an owner. Co-owner invites are coming soon.",
+    "takenHint": "Taken vehicles have an owner. You can ask to become a co-owner on the vehicle page.",
     "hasPartners": "This vehicle has co-owners – you can't leave it right now.",
     "next": "Next",
     "back": "Back",
@@ -590,5 +596,338 @@
     "disclaimer": "Times are from the first stop and may differ on holidays and during roadworks. Spotted a mistake? Let us know.",
     "circular": "Circular line",
     "departures": "Departure times"
+  },
+  "members": {
+    "title": "Members only",
+    "lead": "Sign in or create a free profile to see lines, rankings, search, ratings, comments and spotter profiles.",
+    "cardTitle": "More about this vehicle – members only",
+    "cardLead": "Owners, description, ratings and comments are visible to signed-in spotters.",
+    "register": "Sign up for free",
+    "noPermTitle": "No access",
+    "noPerm": "Your role does not allow this. If you think it is a mistake, contact the admin."
+  },
+  "adminUsers": {
+    "title": "Registered users",
+    "total": "Total",
+    "confirmed": "Email confirmed",
+    "finished": "Profile finished",
+    "withPhotos": "With photos",
+    "noName": "No name",
+    "admin": "Admin",
+    "unconfirmed": "Email not confirmed",
+    "onboarding": "Profile not finished",
+    "created": "Signed up",
+    "lastSignIn": "Last sign-in",
+    "via": "Signs in with",
+    "emailProvider": "email",
+    "activity": "Photos · points",
+    "open": "See all",
+    "withHolder": "With a holder",
+    "holders": "Holder vehicles",
+    "noHolders": "No holder vehicle yet.",
+    "owner": "owner",
+    "partner": "co-owner",
+    "noHolderFor": "“No holder” for"
+  },
+  "signs": {
+    "title": "Signs",
+    "lead": "A simulator of the LED destination signs on Burgas buses and of the console the driver uses to change them. Pick a destination – front, side and rear show the same as on the real bus.",
+    "front": "Front",
+    "side": "Side",
+    "rear": "Rear",
+    "mobitec": "Driver's console",
+    "custom": "My sign",
+    "bus": "Bus",
+    "color": "Colour",
+    "number": "Number",
+    "frontText": "Front text",
+    "sideText": "Side text",
+    "hint": "Type the destination number (Dest) and press ✓ · F1 or ↑↓ opens the list · F5 clears everything. Works with the keyboard on a computer too.",
+    "customHint": "Type anything and pick a colour – the signs change instantly.",
+    "reset": "Clear",
+    "colors": {
+      "amber": "Amber",
+      "white": "White",
+      "yellow": "Yellow",
+      "green": "Green",
+      "red": "Red",
+      "blue": "Blue",
+      "own": "Own colour"
+    },
+    "game": "Guess the line",
+    "share": {
+      "image": "Download picture",
+      "video": "Video for TikTok",
+      "making": "Making…",
+      "failed": "Failed – try again",
+      "noVideo": "Your browser cannot record video – try Chrome."
+    },
+    "guess": {
+      "title": "Guess the line",
+      "hint": "You see the front sign without the line number. Which line is it?",
+      "score": "Correct",
+      "streak": "In a row",
+      "best": "Best",
+      "right": "Correct! 🎉",
+      "wrong": "No – it is line {x}",
+      "next": "Next"
+    }
+  },
+  "perms": {
+    "lines": "Lines & timetables",
+    "rankings": "Rankings",
+    "signs": "Signs",
+    "search": "Search",
+    "spotters": "Spotter profiles",
+    "upload": "Uploading photos",
+    "comment": "Comments & likes",
+    "rate": "Vehicle ratings"
+  },
+  "roles": {
+    "title": "Roles",
+    "lead": "A role = what a spotter may do. The fleet and photos are open to everyone. Admins (your two accounts) have everything and do not depend on roles.",
+    "name": "Role name",
+    "add": "New role",
+    "create": "Create",
+    "save": "Save",
+    "saved": "Saved ✔",
+    "del": "Delete",
+    "confirmDel": "Delete this role? Its spotters move to the default role.",
+    "isDefault": "Default",
+    "makeDefault": "Make default",
+    "defaultNote": "New sign-ups get this role.",
+    "users": "spotters",
+    "role": "Role",
+    "always": "Always: fleet and photos"
+  },
+  "missing": {
+    "title": "Missing vehicles",
+    "lead": "Vehicles in service that still have no photo. The first photo of a vehicle earns +20 bonus points – tap a number to upload.",
+    "count": "vehicles without a photo",
+    "none": "Every vehicle already has a photo!",
+    "upload": "Upload the first photo",
+    "link": "Missing vehicles"
+  },
+  "beforeAfter": {
+    "title": "Then and now",
+    "before": "Then",
+    "now": "Now",
+    "hint": "Drag across the photo to compare how the vehicle looked – ads, colours, changes."
+  },
+  "compare": {
+    "title": "Compare spotters",
+    "lead": "Pick two spotters and see who has which vehicles in their album – shared, only one of them and by model.",
+    "go": "Compare",
+    "both": "Shared vehicles",
+    "byModel": "By model",
+    "model": "Model",
+    "of": "Total",
+    "only": "Only",
+    "notEnough": "At least two spotters with photos are needed.",
+    "link": "Compare"
+  },
+  "adminStats": {
+    "title": "Statistics",
+    "users": "Registered",
+    "newUsers": "New in 30 days",
+    "active7": "Signed in, 7 days",
+    "approved": "Approved photos",
+    "pending": "Awaiting review",
+    "comments": "Comments",
+    "likes": "Likes",
+    "regs": "Sign-ups per day (30 days)",
+    "uploads": "Photos uploaded per day (30 days)",
+    "top": "Most active this month (points)",
+    "noTop": "No points yet this month."
+  },
+  "adminNews": {
+    "title": "Messages",
+    "lead": "Send news to everyone or a personal message to one spotter – they get it in the bell and as a phone push (if they allowed notifications).",
+    "placeholder": "E.g. \"Today at 18:00 – spotters meetup at Terminal Yug!\"",
+    "send": "Send",
+    "confirm": "Send this news to all spotters?",
+    "sent": "Sent to {n} spotters ✔",
+    "preview": "Preview",
+    "past": "Sent so far",
+    "to": "To",
+    "everyone": "All spotters",
+    "filter": "Find a spotter…",
+    "confirmOne": "Send the message to {name}?",
+    "sentOne": "Sent to {name} ✔"
+  },
+  "challenges": {
+    "title": "Challenges",
+    "lead": "Weekly tasks from the admin. Meet the goal with photos uploaded during the period and the points arrive automatically (once).",
+    "adminLead": "Create a challenge: goal, how many vehicles, points and dates. Counted: different vehicles from the spotter's approved photos uploaded during the period.",
+    "new": "New challenge",
+    "titlePh": "Title, e.g. \"Irizar week\"",
+    "descPh": "Description (optional)",
+    "kind": "Goal",
+    "k_vehicles": "Different vehicles",
+    "k_model": "Vehicles of a model",
+    "k_line": "Vehicles on a line",
+    "k_kind": "Photo type",
+    "k_night": "Night photos",
+    "model": "Model",
+    "line": "Line",
+    "photoKind": "Photo type",
+    "pk_interior": "inside",
+    "pk_cab": "cab",
+    "pk_depot": "at the depot",
+    "pk_exterior": "outside",
+    "target": "How many vehicles",
+    "points": "Points",
+    "from": "From",
+    "to": "To",
+    "create": "Create",
+    "created": "Created ✔",
+    "error": "Something went wrong. Check the fields.",
+    "badDates": "The end date is before the start date.",
+    "list": "All",
+    "none": "No challenges yet.",
+    "del": "Delete",
+    "confirmDel": "Delete this challenge? Points already given stay.",
+    "active": "Now",
+    "upcoming": "Upcoming",
+    "ended": "Finished",
+    "completed": "done",
+    "left": "{n} days left",
+    "startsOn": "Starts on {d}",
+    "c_vehicles": "Shoot {n} different vehicles",
+    "c_model": "Shoot {n} different {x} vehicles",
+    "c_line": "Shoot {n} different vehicles on line {x}",
+    "c_kind": "Shoot {n} vehicles {x}",
+    "c_night": "Take night photos of {n} different vehicles"
+  },
+  "map": {
+    "title": "Photo map",
+    "link": "Photo map",
+    "lead": "Each dot is a stop where buses were photographed – based on the place the spotter wrote. Click a dot to see the photos.",
+    "photos": "photos",
+    "unmatched": "{n} photos have a place we could not find on the map.",
+    "empty": "No photos with a place we can find on the map yet."
+  },
+  "help": {
+    "title": "How to use the site",
+    "lead": "A short guide – from signing up to points. Click a section to jump there."
+  },
+  "ideas": {
+    "title": "Ideas for the site",
+    "lead": "What should we add or improve? Write your idea – both admins get it right away and answer you here.",
+    "placeholder": "E.g. “A filter by build year in the fleet”",
+    "send": "Send idea",
+    "sent": "Thanks! Idea sent ✔",
+    "short": "Write at least 5 characters.",
+    "rateLimit": "You sent 5 ideas today – try again tomorrow 🙂",
+    "mine": "My ideas",
+    "answer": "Admin answer",
+    "status": {
+      "new": "New",
+      "planned": "Planned",
+      "done": "Done",
+      "rejected": "Declined"
+    },
+    "adminTitle": "Ideas from spotters",
+    "adminLead": "New: {n}. Change the status and write an answer – the author gets a notification.",
+    "none": "No ideas yet.",
+    "note": "Answer to the author (optional)",
+    "save": "Save",
+    "saved": "Saved ✔",
+    "del": "Delete",
+    "confirmDel": "Delete this idea?",
+    "anon": "Deleted account",
+    "guestTitle": "Sign in to send an idea",
+    "guestLead": "Only registered spotters can send ideas."
+  },
+  "extras": {
+    "theme": "Dark / light mode",
+    "fav": {
+      "add": "Favourite",
+      "remove": "Favourite ✓",
+      "title": "Favourite vehicles",
+      "empty": "No favourites yet. Open a vehicle and press ☆ Favourite."
+    },
+    "avatar": {
+      "title": "Avatar from my photo",
+      "lead": "Pick one of your approved photos as your profile picture.",
+      "none": "You have no approved photos yet.",
+      "remove": "Remove avatar",
+      "saved": "Avatar changed ✔"
+    },
+    "card": {
+      "points": "points",
+      "vehicles": "vehicles",
+      "badges": "badges",
+      "collection": "Collection",
+      "share": "Share profile",
+      "making": "Making…",
+      "failed": "Failed – try again"
+    },
+    "install": {
+      "install": "Install the app",
+      "installed": "The app is installed",
+      "iosTitle": "Add to Home Screen",
+      "iosSteps": "1. Tap the Share button (square with an arrow) in Safari.\n2. Choose “Add to Home Screen”.\n3. Tap “Add” – the busspotburgas icon appears with your other apps.",
+      "close": "Got it"
+    },
+    "themeLead": "Press 🌙 / ☀️ to switch. Your choice is remembered on this device."
+  },
+  "games": {
+    "title": "Games",
+    "lead": "Three games with the spotters' photos. The more photos get uploaded, the better they get.",
+    "guestTitle": "Sign in to play",
+    "guestLead": "The games are for registered spotters.",
+    "tabs": {
+      "model": "Which model is it?",
+      "number": "Guess the number",
+      "duel": "Photo duel"
+    },
+    "notEnough": "Not enough approved photos for this game yet. Upload some and come back! 📸",
+    "score": "Correct",
+    "streak": "In a row",
+    "best": "Best",
+    "right": "Correct! 🎉",
+    "wrong": "No – it is {x}",
+    "next": "Next",
+    "model": {
+      "hint": "You see only part of the photo (a light, a door, a wheel…). Which model is it?"
+    },
+    "number": {
+      "hint": "The photo starts blurred and gets sharper. Guess the fleet number – the faster, the more points.",
+      "points": "Points",
+      "time": "s"
+    },
+    "duel": {
+      "hint": "Which photo is better? Tap it. Your own photos are not shown.",
+      "skip": "Skip",
+      "thanks": "thanks for voting",
+      "week": "This week",
+      "all": "All time",
+      "empty": "No photos with at least 3 duels yet.",
+      "wins": "wins",
+      "rateLimit": "You voted a lot today – come back tomorrow 🙂",
+      "error": "Failed – try again",
+      "noMore": "You voted on every pair for now 👏"
+    }
+  },
+  "models": {
+    "title": "Compare models",
+    "lead": "Pick up to 3 models and see them side by side. The best number in each row is green.",
+    "pick": "Model",
+    "type": "Type",
+    "since": "In Burgas since",
+    "length": "Length (approx.)",
+    "total": "Vehicles",
+    "active": "In service",
+    "photographed": "Photographed",
+    "photos": "Photos",
+    "look": "Looks",
+    "comfort": "Comfort",
+    "sound": "Sound",
+    "rarity": "Rarity",
+    "votes": "Ratings",
+    "ratings": "Spotter ratings",
+    "none": "—",
+    "note": "Vehicle and photo counts come from the site and update automatically. Length is approximate by vehicle type."
   }
 }

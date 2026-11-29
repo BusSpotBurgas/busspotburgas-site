@@ -67,10 +67,14 @@ export function HolderPicker({
 
   function toggleNone() {
     setErr(undefined);
+    const next = !noHolder;
+    onChange(vehicles, next); // веднага
     start(async () => {
-      const r = await setNoHolderAction(model.id, !noHolder);
-      if (r === "ok") onChange(vehicles, !noHolder);
-      else setErr(t.errors.generic);
+      const r = await setNoHolderAction(model.id, next);
+      if (r !== "ok") {
+        onChange(vehicles, !next);
+        setErr(t.errors.generic);
+      }
     });
   }
 

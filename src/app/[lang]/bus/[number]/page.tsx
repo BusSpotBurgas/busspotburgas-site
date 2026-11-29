@@ -6,6 +6,8 @@ import { BusSilhouette } from "@/components/BusSilhouette";
 import { GalleryTabs } from "@/components/GalleryTabs";
 import { PhotoCard } from "@/components/PhotoCard";
 import { Avatar } from "@/components/ProfileForm";
+import { MembersOnly } from "@/components/MembersOnly";
+import { BeforeAfter } from "@/components/BeforeAfter";
 import { DescriptionEditor, FollowButton, LeaveVehicle, RateForm, RemovePartner, RequestPartner } from "@/components/Social";
 import { getCurrentUser } from "@/lib/auth";
 import { getFleet } from "@/lib/fleet";
@@ -16,6 +18,7 @@ import { getVehiclePage, type Holder } from "@/lib/photos";
 import { adsTimeline, getVehicleSocial, getViewerVehicle, type RatingStats } from "@/lib/social";
 import { createSessionClient } from "@/lib/supabase/server";
 import { VideoForm } from "@/components/GameClient";
+import { FavoriteButton } from "@/components/Extras";
 import { getVehicleVideos, youtubeId, type Video } from "@/lib/game";
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/bus/[number]">): Promise<Metadata> {
@@ -105,7 +108,7 @@ async function Bus({ params }: { params: PageProps<"/[lang]/bus/[number]">["para
     <div className="mx-auto max-w-5xl space-y-8 px-4 py-6 sm:py-8">
       <section className="relative overflow-hidden rounded-[22px] border border-line bg-surface shadow-card">
         {hero ? (
-          <Link href={`/${lang}/photo/${hero.id}`} className="block aspect-video bg-ink">
+          <Link href={`/${lang}/photo/${hero.id}`} className="block aspect-video bg-night">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={publicPhotoUrl(hero.id, "display")} alt={`№ ${v.fleet_number}`} className="size-full object-cover" />
           </Link>
@@ -116,7 +119,7 @@ async function Bus({ params }: { params: PageProps<"/[lang]/bus/[number]">["para
         )}
         <div className="flex flex-wrap items-end justify-between gap-3 p-5">
           <div>
-            <p className="num text-4xl font-extrabold sm:text-5xl">{v.fleet_number}</p>
+            <h1 className="num text-4xl font-extrabold sm:text-5xl">{v.fleet_number}</h1>
             <p className="mt-1 flex flex-wrap items-center gap-2 text-muted">
               <span className="size-2.5 rounded-full" style={{ background: color }} />
               {model?.name} · {t.status[v.status]}
@@ -126,6 +129,7 @@ async function Bus({ params }: { params: PageProps<"/[lang]/bus/[number]">["para
           <div className="flex flex-wrap gap-2">
             <Suspense>
               <ViewerFollow fleet={v.fleet_number} t={t} />
+              <ViewerFavorite fleet={v.fleet_number} t={t} />
             </Suspense>
             <Link href={`/${lang}/upload?bus=${v.fleet_number}`} className="rounded-xl bg-sea-500 px-4 py-2.5 font-semibold text-white hover:bg-sea-600">
               📷 {photos.length ? t.bus.upload : t.bus.beFirst}
@@ -134,8 +138,12 @@ async function Bus({ params }: { params: PageProps<"/[lang]/bus/[number]">["para
         </div>
       </section>
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_1.4fr]">
-        <div className="space-y-6">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
+        <div className="min-w-0 space-y-6">
+          {/* Титуляри, описание и оценки – само за регистрирани */}
+          <Suspense>
+          <MembersOnly lang={lang} t={t} show="card" next={`/${lang}/bus/${v.fleet_number}`}>
+          <div className="space-y-6">
           <Card title={t.bus.holders}>
             {social.election && (
               <p className="mb-3 rounded-lg bg-sand p-2 text-xs">🗳 {t.social.vote} · {fmt(t.social.votesUntil, { date: date(social.election.ends_at) })}</p>
@@ -169,6 +177,9 @@ async function Bus({ params }: { params: PageProps<"/[lang]/bus/[number]">["para
               </Suspense>
             </div>
           </Card>
+          </div>
+          </MembersOnly>
+          </Suspense>
 
           <Card title={t.bus.data}>
             <dl>
@@ -210,10 +221,22 @@ async function Bus({ params }: { params: PageProps<"/[lang]/bus/[number]">["para
           </Card>
         </div>
 
-        <section>
+        <section className="min-w-0">
           <h2 className="mb-3 font-display text-lg font-bold">
             {t.bus.gallery} <span className="text-muted">· {photos.length}</span>
           </h2>
+          {(() => {
+            // „Преди и сега“ – само от снимките отвън, от най-старата към най-новата
+            const ext = photos.filter((p) => p.kind === "exterior").sort((x, y) => x.created_at.localeCompare(y.created_at));
+            return ext.length >= 2 ? (
+              <div className="mb-5">
+                <BeforeAfter
+                  photos={ext.map((p) => ({ id: p.id, url: publicPhotoUrl(p.id, "display"), date: date(p.created_at), ad: p.ad }))}
+                  t={t.beforeAfter}
+                />
+              </div>
+            ) : null;
+          })()}
           {photos.length === 0 && <p className="mb-4 rounded-card border border-line bg-surface p-6 text-center text-muted">{t.bus.noPhotos}</p>}
           {(
             <GalleryTabs
@@ -225,7 +248,7 @@ async function Bus({ params }: { params: PageProps<"/[lang]/bus/[number]">["para
                     label: t.kinds[k],
                     count: list.length,
                     content: list.length ? (
-                      <div className="grid gap-3 sm:grid-cols-2">
+                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                         {list.map((p) => (
                           <PhotoCard key={p.id} p={p} lang={lang} showNumber={false} former={t.photo.formerSpotter} />
                         ))}
@@ -290,6 +313,14 @@ async function ViewerFollow({ fleet, t }: { fleet: string; t: Dictionary }) {
   return <FollowButton type="vehicle" id={fleet} following={Boolean(data)} t={t.social} />;
 }
 
+async function ViewerFavorite({ fleet, t }: { fleet: string; t: Dictionary }) {
+  const user = await getCurrentUser();
+  if (!user) return null;
+  const db = await createSessionClient();
+  const { data } = await db.from("favorites").select("vehicle_id,vehicles!inner(fleet_number)").eq("user_id", user.id).eq("vehicles.fleet_number", fleet).maybeSingle();
+  return <FavoriteButton fleet={fleet} on={Boolean(data)} t={t.extras.fav} />;
+}
+
 async function ViewerHolder({ vehicleId, fleet, hasOwner, active, t }: { vehicleId: number; fleet: string; hasOwner: boolean; active: boolean; t: Dictionary }) {
   const user = await getCurrentUser();
   if (!user || user.profile.onboarding_step !== "done") return null;
@@ -311,6 +342,7 @@ async function ViewerRating({ vehicleId, fleet, lang, t }: { vehicleId: number; 
   if (!user) {
     return <Link href={`/${lang}/login`} className="text-sm font-semibold text-sea-600 hover:underline">{t.social.loginToRate}</Link>;
   }
+  if (!user.perms.includes("rate")) return null; // ролята не позволява оценки
   const view = await getViewerVehicle(user.id, vehicleId, fleet);
   return <RateForm fleet={fleet} initial={view.rating} t={t.social} />;
 }
@@ -318,7 +350,7 @@ async function ViewerRating({ vehicleId, fleet, lang, t }: { vehicleId: number; 
 function VideoList({ videos, t }: { videos: Video[]; t: Dictionary }) {
   if (!videos.length) return <p className="text-sm text-muted">{t.video.none}</p>;
   return (
-    <ul className="grid gap-3 sm:grid-cols-2">
+    <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
       {videos.map((v) => {
         const yt = v.provider === "youtube" ? youtubeId(v.url) : null;
         return (
@@ -333,7 +365,7 @@ function VideoList({ videos, t }: { videos: Video[]; t: Dictionary }) {
                 className="aspect-video w-full"
               />
             ) : (
-              <a href={v.url} target="_blank" rel="noopener noreferrer nofollow" className="flex aspect-video items-center justify-center gap-2 bg-ink font-semibold text-white">
+              <a href={v.url} target="_blank" rel="noopener noreferrer nofollow" className="flex aspect-video items-center justify-center gap-2 bg-night font-semibold text-white">
                 ▶ {t.video.open}
               </a>
             )}

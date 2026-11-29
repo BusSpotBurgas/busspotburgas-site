@@ -61,7 +61,15 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
   };
 
   return (
-    <html lang={lang} className={`${unbounded.variable} ${inter.variable} antialiased`}>
+    <html lang={lang} className={`${unbounded.variable} ${inter.variable} antialiased`} suppressHydrationWarning>
+      <head>
+        {/* Тъмен режим: избраното от човека, иначе както е телефонът – преди да се нарисува страницата */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `try{var t=localStorage.getItem("theme");if(t==="dark"||(!t&&matchMedia("(prefers-color-scheme: dark)").matches))document.documentElement.classList.add("dark")}catch(e){}`,
+          }}
+        />
+      </head>
       <body className="flex min-h-dvh flex-col">
         <Header lang={lang} t={t} />
         <main className="flex-1">{children}</main>

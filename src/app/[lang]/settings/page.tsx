@@ -5,6 +5,8 @@ import { Suspense, type ReactNode } from "react";
 import { ProfileForm } from "@/components/ProfileForm";
 import { DeleteAccount, DownloadData, EmailPref } from "@/components/SettingsParts";
 import { PushToggle } from "@/components/Push";
+import { AvatarPicker, ThemeToggle } from "@/components/Extras";
+import { supabaseUrl } from "@/lib/supabase/env";
 import { createSessionClient } from "@/lib/supabase/server";
 import { requireUser } from "@/lib/auth";
 import { getDictionary, hasLocale, type Locale } from "@/lib/i18n";
@@ -34,7 +36,12 @@ function Section({ title, lead, children, danger }: { title: string; lead?: stri
 async function Settings({ lang }: { lang: Locale }) {
   const user = await requireUser(lang, `/${lang}/settings`);
   const t = await getDictionary(lang);
-  const { data: prefs } = await (await createSessionClient()).from("profiles").select("email_prefs").eq("id", user.id).single();
+  const db = await createSessionClient();
+  const [{ data: prefs }, { data: mine }] = await Promise.all([
+    db.from("profiles").select("email_prefs").eq("id", user.id).single(),
+    db.from("photos").select("id,vehicles(fleet_number)").eq("user_id", user.id).eq("status", "approved").order("created_at", { ascending: false }).limit(30),
+  ]);
+  const myPhotos = ((mine ?? []) as unknown as { id: string; vehicles: { fleet_number: string } | null }[]).map((p) => ({ id: p.id, fleet: p.vehicles?.fleet_number ?? "" }));
   const emailPrefs = (prefs?.email_prefs as Record<string, boolean>) ?? {};
   return (
     <div className="mx-auto max-w-2xl space-y-5 px-4 py-8">
@@ -42,12 +49,20 @@ async function Settings({ lang }: { lang: Locale }) {
 
       <Section title={t.settings.profileSection}>
         <ProfileForm
+          key={user.profile.avatar_url ?? "none"}
           uid={user.id}
           t={{ onboarding: t.onboarding, errors: t.errors, settings: t.settings }}
           initial={user.profile}
           submitLabel={t.settings.save}
         />
       </Section>
+
+      <AvatarPicker
+        photos={myPhotos}
+        current={user.profile.avatar_url}
+        thumbBase={`${supabaseUrl}/storage/v1/object/public/photos-public`}
+        t={{ ...t.extras.avatar, error: t.errors.generic }}
+      />
 
       <Section title={t.settings.holdersSection}>
         <Link href={`/${lang}/settings/holders`} className="font-semibold text-sea-600 hover:underline">
@@ -59,6 +74,13 @@ async function Settings({ lang }: { lang: Locale }) {
         <div className="space-y-3">
           <EmailPref name="photo_review" label={t.settingsEmail.photoReview} initial={emailPrefs.photo_review !== false} />
           <EmailPref name="owner_vote" label={t.notif.ownerVoteEmail} initial={emailPrefs.owner_vote !== false} />
+        </div>
+      </Section>
+
+      <Section title={t.extras.theme}>
+        <div className="flex items-center gap-3">
+          <ThemeToggle label={t.extras.theme} always />
+          <span className="text-sm text-muted">{t.extras.themeLead}</span>
         </div>
       </Section>
 

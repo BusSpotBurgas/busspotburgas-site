@@ -49,14 +49,17 @@ export async function saveProfileAction(_: FormState, f: FormData): Promise<Form
   if (name.length < 2 || name.length > 32 || NAME_BAD.test(name)) return { error: "nameInvalid" };
   if (tiktok && !TIKTOK_RE.test(tiktok)) return { error: "tiktokInvalid" };
   // Снимката трябва да е в собствената папка на спотъра в нашия Supabase
+  // или негова одобрена снимка (базата проверява, че е негова)
   const avatarPrefix = `${supabaseUrl}/storage/v1/object/public/avatars/${uid}/`;
-  if (avatar && !avatar.startsWith(avatarPrefix)) return { error: "avatarType" };
+  const photoAvatar = new RegExp(`^${supabaseUrl.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}/storage/v1/object/public/photos-public/[0-9a-f-]{36}/thumb$`);
+  if (avatar && !avatar.startsWith(avatarPrefix) && !photoAvatar.test(avatar)) return { error: "avatarType" };
 
   const { error } = await db
     .from("profiles")
     .update({ display_name: name, tiktok: tiktok || null, avatar_url: avatar || null })
     .eq("id", uid);
-  if (error) return { error: error.code === "23505" ? "nameTaken" : error.code === "23514" ? "nameInvalid" : "generic" };
+  if (error)
+    return { error: error.code === "23505" ? "nameTaken" : error.code === "23514" ? "nameInvalid" : error.message.includes("bad_avatar") ? "avatarType" : "generic" };
   if (f.get("advance") === "1") await advance(db, uid, "holders");
   return { ok: true };
 }

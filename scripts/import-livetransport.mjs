@@ -27,9 +27,17 @@ const hm = (s) => {
 };
 const dow = (d) => new Date(`${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6)}T12:00:00Z`).getUTCDay();
 
-const { routes } = await get("data");
+const { routes, stops: allStops } = await get("data");
 const own = routes.filter((r) => r[2] === "default"); // „aytos“ = Айтос Автотранспорт
 console.log(`Линии на Бургасбус: ${own.length} (пропуснати ${routes.length - own.length} на други превозвачи)`);
+
+// Спирките на Бургасбус с координати (за картата на снимките)
+const ownIds = new Set(own.map((r) => r[0]));
+const stops = (allStops ?? [])
+  .filter((x) => Array.isArray(x[7]) && x[7].some((rid) => ownIds.has(rid)) && Array.isArray(x[5]))
+  .map((x) => ({ id: String(x[0]).slice(0, 20), name: String(x[3]?.bg ?? x[3]).slice(0, 80), lat: Number(x[5][0]), lon: Number(x[5][1]) }))
+  .filter((x) => x.name && Number.isFinite(x.lat) && Number.isFinite(x.lon));
+console.log(`Спирки: ${stops.length}`);
 
 // Кои дати да вземем: един делник (пон–чет), събота и неделя от следващите 7 дни
 const first = await get(`timetable/route/${encodeURIComponent(own[0][0])}`);
@@ -98,6 +106,8 @@ const must = ({ error }, what) => {
 must(await db.from("transit_lines").delete().neq("id", ""), "delete");
 must(await db.from("transit_lines").insert(lines), "lines");
 must(await db.from("transit_directions").insert(directions), "directions");
+must(await db.from("transit_stops").delete().neq("id", ""), "delete stops");
+for (let i = 0; i < stops.length; i += 500) must(await db.from("transit_stops").insert(stops.slice(i, i + 500)), "stops");
 must(
   await db.from("transit_meta").upsert([
     { key: "imported_at", value: new Date().toISOString() },

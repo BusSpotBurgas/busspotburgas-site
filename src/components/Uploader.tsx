@@ -48,6 +48,7 @@ export function Uploader({
   isAdmin,
   vehicles,
   initialFleet,
+  stops = [],
 }: {
   t: T;
   lang: string;
@@ -56,6 +57,7 @@ export function Uploader({
   isAdmin: boolean;
   vehicles: VehicleOption[];
   initialFleet?: string;
+  stops?: string[];
 }) {
   const u = t.upload;
   const [step, setStep] = useState<1 | 2 | 3 | 4 | 5>(1);
@@ -319,7 +321,7 @@ export function Uploader({
               <p className="font-semibold">{u.cropTitle}</p>
               <p className="text-sm text-muted">{u.cropHint}</p>
             </div>
-            <div className="relative aspect-video overflow-hidden rounded-xl bg-ink">
+            <div className="relative aspect-video overflow-hidden rounded-xl bg-night">
               <Cropper
                 image={preview}
                 crop={crop}
@@ -390,7 +392,8 @@ export function Uploader({
             </label>
             <label className="block">
               <span className="mb-1.5 block text-sm font-medium">{u.place}</span>
-              <input className={input} value={place} maxLength={80} placeholder={u.placePlaceholder} onChange={(e) => setPlace(e.target.value)} />
+              <input className={input} value={place} maxLength={80} list="bsb-stops" autoComplete="off" placeholder={u.placePlaceholder} onChange={(e) => setPlace(e.target.value)} />
+              <datalist id="bsb-stops">{stops.map((s) => <option key={s} value={s} />)}</datalist>
             </label>
             <FormError message={err} />
             <Nav

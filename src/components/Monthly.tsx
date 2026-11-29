@@ -13,7 +13,7 @@ export async function PhotoOfMonthHero({ lang, t }: { lang: string; t: Dictionar
   if (!m.award?.photo_id) return null;
   const month = new Date(m.award.month).toLocaleDateString(lang === "bg" ? "bg-BG" : "en-GB", { month: "long", year: "numeric" });
   return (
-    <section className="relative overflow-hidden bg-ink">
+    <section className="relative overflow-hidden bg-night">
       <Link href={`/${lang}/photo/${m.award.photo_id}`} className="block">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={publicPhotoUrl(m.award.photo_id, "display")} alt="" className="mx-auto max-h-[70dvh] w-full object-cover opacity-90" />
@@ -24,7 +24,7 @@ export async function PhotoOfMonthHero({ lang, t }: { lang: string; t: Dictionar
             <p className="text-xs font-semibold uppercase tracking-widest text-sea-200">🏆 {t.game.potmTitle} · {month}</p>
             <p className="font-display text-2xl font-extrabold">{fmt(t.game.potmBy, { author: m.authorName ?? "" })}</p>
           </div>
-          <Link href={`/${lang}/register`} className="rounded-xl bg-white px-4 py-2.5 font-semibold text-ink hover:bg-sea-50">
+          <Link href={`/${lang}/register`} className="rounded-xl bg-white px-4 py-2.5 font-semibold text-[#0F1B26] hover:bg-[#EEF7FC]">
             {t.game.createProfile}
           </Link>
         </div>
@@ -45,7 +45,7 @@ export async function MonthlyBlock({ lang, t }: { lang: string; t: Dictionary })
         <h2 className="font-display text-xl font-bold">🗳 {t.game.potmVote}</h2>
         <p className="mt-1 text-sm text-muted">{voting ? t.game.potmVoteLead : t.game.potmSoon}</p>
         {voting && (
-          <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {m.candidates.map((c) => (
               <li key={c.photo_id} className="overflow-hidden rounded-xl border border-line">
                 <Link href={`/${lang}/photo/${c.photo_id}`} className="block aspect-video bg-canvas">

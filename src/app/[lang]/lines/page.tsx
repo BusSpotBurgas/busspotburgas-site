@@ -36,7 +36,7 @@ export default async function LinesPage({ params }: PageProps<"/[lang]/lines">) 
             return (
               <section key={g.kind}>
                 <h2 className="font-display text-xl font-bold">{g.title}</h2>
-                <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                   {list.map((l) => (
                     <Link
                       key={l.id}

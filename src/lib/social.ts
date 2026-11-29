@@ -1,5 +1,7 @@
 import "server-only";
 
+import { cache } from "react";
+
 import { cacheLife, cacheTag } from "next/cache";
 import type { PhotoRow } from "./photo-shared";
 import { hasSupabase } from "./supabase/env";
@@ -150,11 +152,11 @@ export async function getHoldersActivity(uid: string) {
   };
 }
 
-export async function getUnreadCount(uid: string) {
+export const getUnreadCount = cache(async (uid: string) => {
   const db = await createSessionClient();
   const { count } = await db.from("notifications").select("id", { count: "exact", head: true }).eq("user_id", uid).is("read_at", null);
   return count ?? 0;
-}
+});
 
 export async function getNotifications(uid: string) {
   const db = await createSessionClient();

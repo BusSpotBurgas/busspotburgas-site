@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ClaimButton, DownloadOriginal, SwipeNav } from "@/components/PhotoClient";
+import { MembersOnly } from "@/components/MembersOnly";
 import { ShareStory } from "@/components/ShareStory";
 import { Comments, FollowButton, LikeButton } from "@/components/Social";
 import { getPhotoSocial, getViewerPhoto } from "@/lib/social";
@@ -21,7 +22,7 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/photo/[id]
 
 export default async function PhotoPage({ params }: PageProps<"/[lang]/photo/[id]">) {
   return (
-    <Suspense fallback={<div className="mx-auto aspect-video max-w-5xl animate-pulse bg-ink/90" />}>
+    <Suspense fallback={<div className="mx-auto aspect-video max-w-5xl animate-pulse bg-night/90" />}>
       <Photo params={params} />
     </Suspense>
   );
@@ -37,7 +38,7 @@ async function Photo({ params }: { params: PageProps<"/[lang]/photo/[id]">["para
   const href = (x: string | null) => (x ? `/${lang}/photo/${x}` : null);
 
   return (
-    <div className="bg-ink">
+    <div className="bg-night">
       <SwipeNav prev={href(prev)} next={href(next)}>
         <div className="relative mx-auto max-w-6xl">
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -106,7 +107,9 @@ async function Photo({ params }: { params: PageProps<"/[lang]/photo/[id]">["para
           {p.description && <p className="whitespace-pre-line rounded-card border border-line bg-surface p-4 text-sm shadow-card">{p.description}</p>}
 
           <Suspense fallback={<div className="h-10" />}>
-            <Viewer photoId={p.id} authorId={p.user_id} t={t} lang={lang} />
+            <MembersOnly lang={lang} t={t} show="card" next={`/${lang}/photo/${p.id}`}>
+              <Viewer photoId={p.id} authorId={p.user_id} t={t} lang={lang} />
+            </MembersOnly>
           </Suspense>
         </div>
       </div>
@@ -122,7 +125,7 @@ async function Viewer({ photoId, authorId, t, lang }: { photoId: string; authorI
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center gap-3">
-        <LikeButton photoId={photoId} liked={view.liked} count={social.likes} t={t.social} canLike={Boolean(user)} />
+        <LikeButton photoId={photoId} liked={view.liked} count={social.likes} t={t.social} canLike={Boolean(user?.perms.includes("comment"))} />
         {user && authorId && !isAuthor && <FollowButton type="spotter" id={authorId} following={view.followsAuthor} t={t.social} />}
         {isAuthor && <DownloadOriginal id={photoId} label={t.photo.download} />}
         {user && !isAuthor && <ClaimButton id={photoId} t={t.photo} />}
