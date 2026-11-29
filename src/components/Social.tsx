@@ -161,7 +161,7 @@ function CommentItem({ c, lang, t, uid, onReply, photoId }: { c: Comment; lang: 
           ) : (
             <span className="font-semibold text-muted">—</span>
           )}
-          <span className="ml-2 text-xs text-muted">{new Date(c.created_at).toLocaleDateString(lang === "bg" ? "bg-BG" : "en-GB")}</span>
+          <span className="ml-2 text-xs text-muted">{new Date(c.created_at).toLocaleDateString(lang === "bg" ? "bg-BG" : "en-GB", { timeZone: "Europe/Sofia" })}</span>
           {c.status !== "approved" && <span className="ml-2 rounded bg-stop/10 px-1.5 text-xs text-stop">{t.pendingBadge}</span>}
         </p>
         {/* Само обикновен текст – без HTML */}

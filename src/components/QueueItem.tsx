@@ -23,7 +23,7 @@ export function QueueItem({ p, t, lang }: { p: PhotoRow & { preview?: string; ta
   const [line, setLine] = useState(p.line);
   const [err, setErr] = useState<string>();
   const [gone, setGone] = useState(false);
-  const date = (s: string) => new Date(s).toLocaleString(lang === "bg" ? "bg-BG" : "en-GB", { dateStyle: "short", timeStyle: "short" });
+  const date = (s: string) => new Date(s).toLocaleString(lang === "bg" ? "bg-BG" : "en-GB", { dateStyle: "short", timeStyle: "short", timeZone: "Europe/Sofia" });
 
   const run = (fn: () => Promise<{ ok?: boolean; error?: string }>, hide = false) =>
     start(async () => {
