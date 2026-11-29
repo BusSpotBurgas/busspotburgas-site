@@ -186,7 +186,8 @@ export function cropThumb(src: HTMLCanvasElement, a: Area): HTMLCanvasElement {
  * Safari (iPhone) не записва WebP – тогава JPEG. И двата идват от canvas, т.е. без метаданни.
  */
 
-export async function encode(c: HTMLCanvasElement, maxBytes: number, quality = 0.88): Promise<Blob> {
+export async function encode(src: HTMLCanvasElement, maxBytes: number, quality = 0.88): Promise<Blob> {
+  let c = src;
   let type = "image/webp";
   let q = quality;
   for (;;) {
@@ -199,7 +200,14 @@ export async function encode(c: HTMLCanvasElement, maxBytes: number, quality = 0
     }
     // iPhone: Safari слага EXIF в JPEG – махаме го (без да пипаме пикселите)
     const clean = type === "image/jpeg" ? new Blob([new Uint8Array(stripJpegMetadata(new Uint8Array(await blob.arrayBuffer())))], { type }) : blob;
-    if (clean.size <= maxBytes || q <= 0.5) return clean;
+    if (clean.size <= maxBytes) return clean;
+    if (q <= 0.5) {
+      // iPhone: JPEG е по-голям от WebP – ако и така не влиза в лимита, смаляваме снимката
+      if (Math.max(c.width, c.height) < 400) return clean;
+      c = resized(c, Math.round(Math.max(c.width, c.height) * 0.85));
+      q = quality;
+      continue;
+    }
     q -= 0.08;
   }
 }
