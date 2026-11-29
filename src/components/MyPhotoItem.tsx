@@ -4,9 +4,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import type { Dictionary } from "@/lib/i18n";
-import { deletePhotoAction, editPhotoAction } from "@/lib/photo-actions";
+import { completeApprovedPhotoAction, deletePhotoAction, editPhotoAction } from "@/lib/photo-actions";
 import { PHOTO_KINDS, publicPhotoUrl, sofiaDay, type PhotoKind, type PhotoRow } from "@/lib/photo-shared";
 import { AdInput } from "./AdInput";
+import { MapPicker } from "./MapPicker";
 import { FormError } from "./ui";
 
 type T = Pick<Dictionary, "myPhotos" | "photoStatus" | "reasons" | "kinds" | "upload">;
@@ -33,7 +34,10 @@ export function MyPhotoItem({ p, t, lang, ads = [] }: { p: PhotoRow & { preview?
     description: p.description ?? "",
     shotOn: p.shot_on ?? "",
     also: (p.also_fleet ?? []).join(", "),
+    lat: p.lat,
+    lon: p.lon,
   });
+  const approved = p.status === "approved";
   const img = p.status === "approved" ? publicPhotoUrl(p.id, "thumb") : p.preview;
 
   return (
@@ -59,11 +63,9 @@ export function MyPhotoItem({ p, t, lang, ads = [] }: { p: PhotoRow & { preview?
             </p>
           )}
           <div className="flex flex-wrap gap-3 pt-1">
-            {p.status !== "approved" && (
-              <button type="button" onClick={() => setEdit(!edit)} className="font-semibold text-sea-600 hover:underline">
-                {t.myPhotos.fix}
-              </button>
-            )}
+            <button type="button" onClick={() => setEdit(!edit)} className="font-semibold text-sea-600 hover:underline">
+              {approved ? `✎ ${t.myPhotos.complete}` : t.myPhotos.fix}
+            </button>
             <button
               type="button"
               disabled={pending}
@@ -89,7 +91,7 @@ export function MyPhotoItem({ p, t, lang, ads = [] }: { p: PhotoRow & { preview?
             e.preventDefault();
             setErr(undefined);
             start(async () => {
-              const r = await editPhotoAction(p.id, f);
+              const r = approved ? await completeApprovedPhotoAction(p.id, f) : await editPhotoAction(p.id, f);
               if (r.ok) {
                 setEdit(false);
                 router.refresh();
@@ -97,24 +99,30 @@ export function MyPhotoItem({ p, t, lang, ads = [] }: { p: PhotoRow & { preview?
             });
           }}
         >
-          <label className="text-xs font-medium">
-            {t.upload.vehicle}
-            <input className={`${field} num mt-1`} value={f.fleet} onChange={(e) => setF({ ...f, fleet: e.target.value.replace(/\D/g, "").slice(0, 6) })} />
-          </label>
-          <label className="text-xs font-medium">
-            {t.upload.kind}
-            <select className={`${field} mt-1`} value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value as PhotoKind })}>
-              {PHOTO_KINDS.map((k) => (
-                <option key={k} value={k}>
-                  {t.kinds[k]}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="text-xs font-medium">
-            {t.upload.line}
-            <input className={`${field} mt-1`} value={f.line} maxLength={12} onChange={(e) => setF({ ...f, line: e.target.value })} />
-          </label>
+          {approved ? (
+            <p className="rounded-lg bg-surface p-2 text-xs text-muted sm:col-span-2">ℹ️ {t.myPhotos.completeHint}</p>
+          ) : (
+            <>
+            <label className="text-xs font-medium">
+              {t.upload.vehicle}
+              <input className={`${field} num mt-1`} value={f.fleet} onChange={(e) => setF({ ...f, fleet: e.target.value.replace(/\D/g, "").slice(0, 6) })} />
+            </label>
+            <label className="text-xs font-medium">
+              {t.upload.kind}
+              <select className={`${field} mt-1`} value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value as PhotoKind })}>
+                {PHOTO_KINDS.map((k) => (
+                  <option key={k} value={k}>
+                    {t.kinds[k]}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="text-xs font-medium">
+              {t.upload.line}
+              <input className={`${field} mt-1`} value={f.line} maxLength={12} onChange={(e) => setF({ ...f, line: e.target.value })} />
+            </label>
+              </>
+          )}
           <label className="text-xs font-medium">
             {t.upload.place}
             <input className={`${field} mt-1`} value={f.place} maxLength={80} onChange={(e) => setF({ ...f, place: e.target.value })} />
@@ -131,6 +139,10 @@ export function MyPhotoItem({ p, t, lang, ads = [] }: { p: PhotoRow & { preview?
             🚌 {t.upload.alsoEdit}
             <input className={`${field} num mt-1`} value={f.also} inputMode="numeric" onChange={(e) => setF({ ...f, also: e.target.value.replace(/[^\d,\s]/g, "") })} />
           </label>
+          <div className="sm:col-span-2">
+            <p className="mb-1 text-xs font-medium">📍 {t.upload.pin}</p>
+            <MapPicker value={f.lat != null && f.lon != null ? { lat: f.lat, lon: f.lon } : null} onChange={(pt) => setF((x) => ({ ...x, lat: pt?.lat ?? null, lon: pt?.lon ?? null }))} clearLabel={t.upload.pinClear} />
+          </div>
           <label className="text-xs font-medium sm:col-span-2">
             {t.upload.description}
             <textarea className={`${field} mt-1`} value={f.description} maxLength={500} onChange={(e) => setF({ ...f, description: e.target.value })} />

@@ -395,7 +395,9 @@
     "delete": "Delete",
     "deleteConfirm": "Are you sure? The photo is deleted forever.",
     "editedByAdmin": "The admin corrected the number or line.",
-    "autoDelete": "Rejected photos are deleted after 30 days unless you fix them."
+    "autoDelete": "Rejected photos are deleted after 30 days unless you fix them.",
+    "complete": "Complete the details",
+    "completeHint": "The photo is approved – you can add the place, map point, date, ad, description and more buses. The number, line and type can only be changed by the admin – write to them if something is wrong."
   },
   "queue": {
     "title": "Approval queue",

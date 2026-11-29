@@ -252,7 +252,7 @@ export async function submitPhotoAction(input: {
 }
 
 /** Авторът поправя отказана/чакаща снимка → отива отново за одобрение. */
-export async function editPhotoAction(id: string, input: { fleet: string; kind: string; line: string; place: string; ad?: string; description?: string; shotOn?: string; also?: string }): Promise<ActionResult> {
+export async function editPhotoAction(id: string, input: { fleet: string; kind: string; line: string; place: string; ad?: string; description?: string; shotOn?: string; also?: string; lat?: number | null; lon?: number | null }): Promise<ActionResult> {
   if (!UUID_RE.test(id)) return { error: "generic" };
   const db = await createSessionClient();
   const kind = input.kind as PhotoKind;
@@ -267,12 +267,48 @@ export async function editPhotoAction(id: string, input: { fleet: string; kind: 
   if (shotOn === "bad") return { error: "date" };
   const also = await parseAlso(db, input.also, clean(input.fleet, 10));
   if (!also) return { error: "also" };
+  const point = parsePoint(input.lat, input.lon);
+  if (point === "bad") return { error: "generic" };
   const { error } = await db
     .from("photos")
-    .update({ vehicle_id: v.id, kind, line, place, ad: clean(input.ad, 80) || null, description: clean(input.description, 500) || null, shot_on: shotOn, also_fleet: also })
+    .update({ vehicle_id: v.id, kind, line, place, ad: clean(input.ad, 80) || null, description: clean(input.description, 500) || null, shot_on: shotOn, also_fleet: also, lat: point.lat, lon: point.lon })
     .eq("id", id);
   if (error) return { error: "generic" };
   await pingAdmins();
+  return { ok: true };
+}
+
+/**
+ * Авторът допълва вече одобрената си снимка – без ново одобрение, само „безопасните“ полета
+ * (място, точка, дата, реклама, описание, още автобуси). Базата пази останалото.
+ */
+export async function completeApprovedPhotoAction(
+  id: string,
+  input: { place: string; ad?: string; description?: string; shotOn?: string; also?: string; lat?: number | null; lon?: number | null }
+): Promise<ActionResult> {
+  if (!UUID_RE.test(id)) return { error: "generic" };
+  const user = await getCurrentUser();
+  if (!user) return { error: "not_authenticated" };
+  const db = await createSessionClient();
+  const { data: p } = await db.from("photos").select("user_id,status,also_fleet,vehicles(fleet_number)").eq("id", id).maybeSingle();
+  if (!p || p.user_id !== user.id || p.status !== "approved") return { error: "generic" };
+  const fleet = (p.vehicles as unknown as { fleet_number: string } | null)?.fleet_number ?? "";
+  const place = clean(input.place, 80);
+  if (place.length < 2) return { error: "place" };
+  const shotOn = parseDay(input.shotOn);
+  if (shotOn === "bad") return { error: "date" };
+  const also = await parseAlso(db, input.also, fleet);
+  if (!also) return { error: "also" };
+  const point = parsePoint(input.lat, input.lon);
+  if (point === "bad") return { error: "generic" };
+  const { error } = await db
+    .from("photos")
+    .update({ place, ad: clean(input.ad, 80) || null, description: clean(input.description, 500) || null, shot_on: shotOn, also_fleet: also, lat: point.lat, lon: point.lon })
+    .eq("id", id);
+  if (error) return { error: "generic" };
+  refresh();
+  updateTag(`photo:${id}`);
+  for (const n of new Set([fleet, ...also, ...((p.also_fleet as string[] | null) ?? [])])) if (n) updateTag(`vehicle:${n}`);
   return { ok: true };
 }
 
