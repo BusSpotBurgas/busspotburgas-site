@@ -4,7 +4,7 @@ import { supabaseUrl } from "./supabase/env";
 export const PHOTO_KINDS = ["exterior", "interior", "cab", "depot"] as const;
 export type PhotoKind = (typeof PHOTO_KINDS)[number];
 
-export const REJECT_REASONS = ["blurry", "wrong_number", "duplicate", "not_own", "other"] as const;
+export const REJECT_REASONS = ["blurry", "dark", "low_quality", "cropped", "obstructed", "wrong_number", "wrong_line", "not_burgasbus", "people", "filters", "duplicate", "not_own", "other"] as const;
 export type RejectReason = (typeof REJECT_REASONS)[number];
 
 export const PHOTO_FILES = ["original", "display", "thumb"] as const;

@@ -273,7 +273,15 @@ async function requireAdmin() {
 
 const REASON_TEXT: Record<RejectReason, { bg: string; en: string }> = {
   blurry: { bg: "размазана", en: "blurry" },
+  dark: { bg: "твърде тъмна", en: "too dark" },
+  low_quality: { bg: "ниско качество", en: "low quality" },
+  cropped: { bg: "колата не се вижда цялата", en: "the vehicle is cut off" },
+  obstructed: { bg: "колата е закрита (стълб, кола, хора…)", en: "the vehicle is blocked (pole, car, people…)" },
   wrong_number: { bg: "грешен номер", en: "wrong fleet number" },
+  wrong_line: { bg: "грешна линия", en: "wrong line" },
+  not_burgasbus: { bg: "не е кола на Бургасбус", en: "not a Burgasbus vehicle" },
+  people: { bg: "видими лица на хора или номера на коли", en: "visible faces or car plates" },
+  filters: { bg: "прекалено обработена (филтри, надписи)", en: "over-edited (filters, text)" },
   duplicate: { bg: "дубликат", en: "duplicate" },
   not_own: { bg: "не е твоя снимка", en: "not your photo" },
   other: { bg: "друго", en: "other" },
@@ -366,20 +374,42 @@ export async function rejectPhotoAction(id: string, reason: string, note: string
   return { ok: true };
 }
 
-/** Админът поправя номер/линия преди одобрение – авторът получава известие. */
-export async function adminEditPhotoAction(id: string, fleet: string, line: string): Promise<ActionResult> {
+export type AdminPhotoEdit = { fleet: string; line: string; kind: string; place: string; ad: string; description: string };
+
+/**
+ * Админът поправя данните на снимка – в опашката или вече публикувана
+ * (номер, линия, вид, място, реклама, описание). Авторът получава известие.
+ */
+export async function adminEditPhotoAction(id: string, input: AdminPhotoEdit): Promise<ActionResult> {
   await requireAdmin();
   if (!UUID_RE.test(id)) return { error: "generic" };
-  const l = clean(line, 12);
-  if (!LINE_RE.test(l)) return { error: "line" };
+  const fleet = clean(input.fleet, 10);
+  const line = clean(input.line, 12);
+  const place = clean(input.place, 80);
+  const kind = input.kind as PhotoKind;
+  if (!PHOTO_KINDS.includes(kind)) return { error: "kind" };
+  if (!LINE_RE.test(line)) return { error: "line" };
+  if (place.length < 2) return { error: "place" };
   const db = await createSessionClient();
-  const { data: v } = await db.from("vehicles").select("id").eq("fleet_number", clean(fleet, 10)).maybeSingle();
+  const { data: v } = await db.from("vehicles").select("id").eq("fleet_number", fleet).maybeSingle();
   if (!v) return { error: "vehicle" };
-  const { error } = await db.from("photos").update({ vehicle_id: v.id, line: l, edited_by_admin: true }).eq("id", id);
+  const { data: before } = await db.from("photos").select("user_id,status,vehicles(fleet_number)").eq("id", id).maybeSingle();
+  if (!before) return { error: "generic" };
+  const { error } = await db
+    .from("photos")
+    .update({ vehicle_id: v.id, line, kind, place, ad: clean(input.ad, 80) || null, description: clean(input.description, 500) || null, edited_by_admin: true })
+    .eq("id", id);
   if (error) return { error: "generic" };
-  const { data: who } = await db.from("photos").select("user_id").eq("id", id).single();
+  if (before.status === "approved") {
+    // публикувана снимка → страниците на колата (старата и новата), галерията и снимката се обновяват
+    refresh();
+    updateTag(`photo:${id}`);
+    updateTag(`vehicle:${fleet}`);
+    const old = (before.vehicles as unknown as { fleet_number: string } | null)?.fleet_number;
+    if (old && old !== fleet) updateTag(`vehicle:${old}`);
+  }
   after(async () => {
-    await notifyUsers([who?.user_id], "photo_edited", { fleet: clean(fleet, 10), photo: id });
+    await notifyUsers([before.user_id as string | null], "photo_edited", { fleet, photo: id });
     await notifyAuthor(id, "edited");
   });
   return { ok: true };

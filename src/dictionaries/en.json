@@ -246,9 +246,17 @@
   },
   "reasons": {
     "blurry": "Blurry",
+    "dark": "Too dark",
+    "low_quality": "Low quality",
+    "cropped": "Vehicle is cut off",
+    "obstructed": "Vehicle is blocked",
     "wrong_number": "Wrong number",
+    "wrong_line": "Wrong line",
+    "not_burgasbus": "Not a Burgasbus vehicle",
+    "people": "Faces or plates",
+    "filters": "Over-edited",
     "duplicate": "Duplicate",
-    "not_own": "Not their photo",
+    "not_own": "Not your photo",
     "other": "Other"
   },
   "photoStatus": {
@@ -383,7 +391,7 @@
     "note": "Note to the author (optional)",
     "night": "Night",
     "rain": "Rain",
-    "edit": "Fix number/line",
+    "edit": "Edit",
     "save": "Save",
     "taken": "Taken",
     "uploaded": "Uploaded",
@@ -395,7 +403,9 @@
     "storageAvatars": "Avatars (in Supabase): {used} of 1 GB",
     "storageWarn": "Running out of space! Less than 15% left.",
     "photosCount": "photos",
-    "open": "Open the queue"
+    "open": "Open the queue",
+    "saved": "Saved",
+    "editPublished": "Edit photo (admin) – number, line, place, ad…"
   },
   "settingsEmail": {
     "title": "Emails",

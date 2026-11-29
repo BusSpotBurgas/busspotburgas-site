@@ -3,8 +3,9 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import type { Dictionary } from "@/lib/i18n";
-import { adminEditPhotoAction, approvePhotoAction, rejectPhotoAction, resolveClaimAction } from "@/lib/photo-actions";
+import { approvePhotoAction, rejectPhotoAction, resolveClaimAction } from "@/lib/photo-actions";
 import { REJECT_REASONS, type PhotoRow, type RejectReason } from "@/lib/photo-shared";
+import { AdminPhotoEditor } from "./AdminPhotoEditor";
 import { FormError } from "./ui";
 
 type T = Pick<Dictionary, "queue" | "reasons" | "kinds" | "upload">;
@@ -19,8 +20,6 @@ export function QueueItem({ p, t, lang }: { p: PhotoRow & { preview?: string; ta
   const [mode, setMode] = useState<"none" | "reject" | "edit">("none");
   const [reason, setReason] = useState<RejectReason>("blurry");
   const [note, setNote] = useState("");
-  const [fleet, setFleet] = useState(p.vehicles?.fleet_number ?? "");
-  const [line, setLine] = useState(p.line);
   const [err, setErr] = useState<string>();
   const [gone, setGone] = useState(false);
   const date = (s: string) => new Date(s).toLocaleString(lang === "bg" ? "bg-BG" : "en-GB", { dateStyle: "short", timeStyle: "short", timeZone: "Europe/Sofia" });
@@ -99,13 +98,12 @@ export function QueueItem({ p, t, lang }: { p: PhotoRow & { preview?: string; ta
         )}
 
         {mode === "edit" && (
-          <div className="grid gap-2 rounded-xl bg-canvas p-3 sm:grid-cols-[1fr_1fr_auto]">
-            <input value={fleet} onChange={(e) => setFleet(e.target.value.replace(/\D/g, "").slice(0, 6))} className={`${field} num`} aria-label={t.upload.vehicle} />
-            <input value={line} maxLength={12} onChange={(e) => setLine(e.target.value)} className={field} aria-label={t.upload.line} />
-            <button disabled={pending} onClick={() => run(() => adminEditPhotoAction(p.id, fleet, line).then((r) => (r.ok && setMode("none"), r)))} className="rounded-lg bg-sea-500 px-4 py-2 font-semibold text-white">
-              {t.queue.save}
-            </button>
-          </div>
+          <AdminPhotoEditor
+            id={p.id}
+            initial={{ fleet: p.vehicles?.fleet_number ?? "", line: p.line, kind: p.kind, place: p.place, ad: p.ad ?? "", description: p.description ?? "" }}
+            t={t}
+            onDone={() => setMode("none")}
+          />
         )}
         <FormError message={err} />
       </div>
