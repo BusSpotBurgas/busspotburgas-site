@@ -3,6 +3,8 @@
 -- Номер, линия, вид, статус и всичко останало остават както са (тях ги сменя само админът).
 -- Чакащите/отказаните – както досега: всяка поправка ги връща за одобрение.
 
+alter table public.photos add column if not exists bonuses text[] not null default '{}';
+
 create or replace function public.photos_guard()
 returns trigger
 language plpgsql
@@ -30,6 +32,7 @@ begin
     new.reviewed_by := case when admin then auth.uid() end;
     new.is_night := false; new.is_rain := false;
     new.reject_reason := null; new.reject_note := null; new.edited_by_admin := false;
+    new.bonuses := '{}'; -- бонусите ги дава само админът
     select coalesce(display_name, 'спотър') into new.author_name from public.profiles where id = new.user_id;
     return new;
   end if;
@@ -57,6 +60,7 @@ begin
   new.width := old.width; new.height := old.height; new.dhash := old.dhash;
   new.is_night := old.is_night; new.is_rain := old.is_rain;
   new.edited_by_admin := old.edited_by_admin; new.created_at := old.created_at;
+  new.bonuses := old.bonuses;
   new.reviewed_at := null; new.reviewed_by := null;
   new.reject_reason := null; new.reject_note := null;
   new.status := 'pending';

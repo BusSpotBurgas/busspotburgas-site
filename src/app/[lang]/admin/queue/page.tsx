@@ -71,7 +71,7 @@ async function Queue({ lang }: { lang: Locale }) {
       ) : (
         <ul className="space-y-5">
           {photos.map((p) => (
-            <QueueItem key={p.id} p={p} lang={lang} ads={ads} t={{ queue: t.queue, reasons: t.reasons, kinds: t.kinds, upload: t.upload }} />
+            <QueueItem key={p.id} p={p} lang={lang} ads={ads} t={{ queue: t.queue, reasons: t.reasons, kinds: t.kinds, upload: t.upload, bonuses: t.bonuses, bonusUi: t.bonusUi }} />
           ))}
         </ul>
       )}

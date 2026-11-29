@@ -4,11 +4,11 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import type { Dictionary } from "@/lib/i18n";
 import { approvePhotoAction, rejectPhotoAction, resolveClaimAction } from "@/lib/photo-actions";
-import { REJECT_REASONS, type PhotoRow, type RejectReason } from "@/lib/photo-shared";
+import { BONUSES, BONUS_KEYS, REJECT_REASONS, type BonusKey, type PhotoRow, type RejectReason } from "@/lib/photo-shared";
 import { AdminPhotoEditor } from "./AdminPhotoEditor";
 import { FormError } from "./ui";
 
-type T = Pick<Dictionary, "queue" | "reasons" | "kinds" | "upload">;
+type T = Pick<Dictionary, "queue" | "reasons" | "kinds" | "upload" | "bonuses" | "bonusUi">;
 
 const field = "rounded-lg border border-line bg-surface px-3 py-2 text-sm outline-none focus:border-sea-400";
 
@@ -17,6 +17,7 @@ export function QueueItem({ p, t, lang, ads = [] }: { p: PhotoRow & { preview?: 
   const [pending, start] = useTransition();
   const [night, setNight] = useState(false);
   const [rain, setRain] = useState(false);
+  const [bonus, setBonus] = useState<BonusKey[]>([]);
   const [mode, setMode] = useState<"none" | "reject" | "edit">("none");
   const [reason, setReason] = useState<RejectReason>("blurry");
   const [note, setNote] = useState("");
@@ -71,8 +72,29 @@ export function QueueItem({ p, t, lang, ads = [] }: { p: PhotoRow & { preview?: 
           <label className="flex items-center gap-1.5"><input type="checkbox" checked={rain} onChange={(e) => setRain(e.target.checked)} className="accent-sea-500" /> 🌧 {t.queue.rain}</label>
         </div>
 
+        <details className="rounded-xl border border-line bg-canvas p-3">
+          <summary className="cursor-pointer font-semibold">
+            ⭐ {t.bonusUi.title}
+            {bonus.length > 0 && <span className="ml-2 text-run">+{bonus.reduce((s, k) => s + BONUSES[k].pts, 0)}</span>}
+          </summary>
+          <p className="mt-1 text-xs text-muted">{t.bonusUi.hint}</p>
+          <div className="mt-2 grid gap-1.5 sm:grid-cols-2">
+            {BONUS_KEYS.map((k) => (
+              <label key={k} className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={bonus.includes(k)}
+                  onChange={(e) => setBonus(e.target.checked ? [...bonus, k] : bonus.filter((x) => x !== k))}
+                  className="accent-sea-500"
+                />
+                {BONUSES[k].icon} {t.bonuses[k]} <span className="num text-xs font-semibold text-run">+{BONUSES[k].pts}</span>
+              </label>
+            ))}
+          </div>
+        </details>
+
         <div className="flex flex-wrap gap-2">
-          <button disabled={pending} onClick={() => run(() => approvePhotoAction(p.id, { night, rain }), true)} className="rounded-xl bg-run px-5 py-2.5 font-semibold text-white disabled:opacity-60">
+          <button disabled={pending} onClick={() => run(() => approvePhotoAction(p.id, { night, rain }, bonus), true)} className="rounded-xl bg-run px-5 py-2.5 font-semibold text-white disabled:opacity-60">
             ✓ {t.queue.approve}
           </button>
           <button disabled={pending} onClick={() => setMode(mode === "reject" ? "none" : "reject")} className="rounded-xl bg-scrapped/10 px-5 py-2.5 font-semibold text-scrapped">

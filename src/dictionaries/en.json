@@ -578,6 +578,10 @@
       [
         "Photo of the month",
         "+50"
+      ],
+      [
+        "Admin bonus (sunset, rare line, event…)",
+        "+5 to +15"
       ]
     ],
     "potmTitle": "Photo of the month",
@@ -1042,5 +1046,23 @@
       "error": "Failed – try again",
       "read": "read"
     }
+  },
+  "bonuses": {
+    "golden": "Sunrise or sunset",
+    "weather": "Snow, fog or storm",
+    "several": "Several buses in the frame",
+    "new_ad": "First photo with a new ad",
+    "detail": "Interesting detail or interior",
+    "rare_line": "Vehicle on an unusual line",
+    "quality": "Excellent quality and framing",
+    "event": "Event (first day, decorations, special trip)",
+    "last_days": "Last days before scrapping"
+  },
+  "bonusUi": {
+    "title": "Bonus points",
+    "hint": "Tick what the photo deserves – the author gets the points and a notification.",
+    "save": "Save bonuses",
+    "saved": "Saved",
+    "onPhoto": "Bonuses"
   }
 }

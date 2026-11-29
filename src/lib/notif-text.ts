@@ -49,6 +49,7 @@ const T: Record<string, (d: NotifData, l: L) => string> = {
   holder_new_photo: (d, l) => (l === "bg" ? `Нова снимка на твоя ${d.fleet} от ${d.author} 📸` : `New photo of your ${d.fleet} by ${d.author} 📸`),
   follow_photo: (d, l) => (l === "bg" ? `${d.author} качи снимка на ${d.fleet}` : `${d.author} uploaded a photo of ${d.fleet}`),
   badge: (d, l) => (l === "bg" ? `Нова значка: ${badgeText(d, l)} 🎫` : `New badge: ${badgeText(d, l)} 🎫`),
+  bonus: (d, l) => (l === "bg" ? `⭐ +${d.count} бонус точки за снимката ти на ${d.fleet}!` : `⭐ +${d.count} bonus points for your photo of ${d.fleet}!`),
   rank: (d, l) => (l === "bg" ? `Нов ранг: ${RANK_BG[d.rank ?? ""] ?? d.rank} 🎉` : `New rank: ${RANK_EN[d.rank ?? ""] ?? d.rank} 🎉`),
   vehicle_scrapped: (d, l) =>
     l === "bg" ? `${d.fleet} е бракувана – избери си друга кола за титуляр` : `${d.fleet} was scrapped – pick another vehicle`,
