@@ -9,10 +9,10 @@ import { stripJpegMetadata } from "./jpeg-strip";
 export type Box = { x: number; y: number; w: number; h: number };
 export type Area = { x: number; y: number; width: number; height: number };
 
-export const MAX_INPUT_BYTES = 10 * 1024 * 1024;
+export const MAX_INPUT_BYTES = 25 * 1024 * 1024;
 export const INPUT_TYPES = ["image/jpeg", "image/png", "image/webp"];
-export const ORIGINAL_EDGE = 2048; // за автора (без воден знак)
-export const DISPLAY_EDGE = 1600; // за всички (с воден знак)
+export const ORIGINAL_EDGE = 3200; // за автора (без воден знак)
+export const DISPLAY_EDGE = 2048; // за всички (с воден знак)
 export const THUMB = { w: 800, h: 450 }; // 16:9 за галерията
 
 /** Датата на снимане от EXIF (пази се само за админа). */

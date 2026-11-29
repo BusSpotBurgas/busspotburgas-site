@@ -254,7 +254,7 @@
     "step3": "Line & place",
     "step4": "Details",
     "choose": "Choose a photo",
-    "chooseHint": "JPG, PNG or WebP up to 10 MB. GPS data is removed automatically.",
+    "chooseHint": "JPG, PNG or WebP up to 25 MB. GPS data is removed automatically.",
     "processing": "Processing the photo…",
     "faces": "Looking for faces to blur…",
     "facesFound": "Blurred spots: {n}. Tap the photo to add or remove a blur.",
@@ -290,7 +290,7 @@
     "faceTap": "Tap a face to blur it",
     "errors": {
       "type": "The photo must be JPG, PNG or WebP.",
-      "size": "The photo is over 10 MB.",
+      "size": "The photo is over 25 MB.",
       "small": "The photo is too small (at least 800 px).",
       "vehicle": "Pick a number from the list.",
       "line": "Enter a line (up to 12 characters) or \"depot\".",

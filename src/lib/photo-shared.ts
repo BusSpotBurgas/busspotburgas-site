@@ -9,8 +9,8 @@ export type RejectReason = (typeof REJECT_REASONS)[number];
 
 export const PHOTO_FILES = ["original", "display", "thumb"] as const;
 export const FILE_LIMITS: Record<(typeof PHOTO_FILES)[number], number> = {
-  original: 1_400_000,
-  display: 900_000,
+  original: 3_000_000, // под 3 MB лимита на резервното място в Supabase
+  display: 1_500_000,
   thumb: 200_000,
 };
 

@@ -170,9 +170,9 @@ export function Uploader({
       const display = resized(clean, DISPLAY_EDGE);
       watermark(display, authorName);
       const [original, displayBlob, thumb] = await Promise.all([
-        encode(clean, FILE_LIMITS.original, 0.86),
-        encode(display, FILE_LIMITS.display, 0.84),
-        encode(cropThumb(clean, area), FILE_LIMITS.thumb, 0.8),
+        encode(clean, FILE_LIMITS.original, 0.9),
+        encode(display, FILE_LIMITS.display, 0.88),
+        encode(cropThumb(clean, area), FILE_LIMITS.thumb, 0.82),
       ]);
       const files = [
         ["original", original],
