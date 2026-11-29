@@ -6,6 +6,7 @@ import type { Dictionary } from "@/lib/i18n";
 import { adminEditPhotoAction, type AdminPhotoEdit } from "@/lib/photo-actions";
 import { PHOTO_KINDS, sofiaDay } from "@/lib/photo-shared";
 import { AdInput } from "./AdInput";
+import { MapPicker } from "./MapPicker";
 import { FormError } from "./ui";
 
 type T = Pick<Dictionary, "queue" | "kinds" | "upload">;
@@ -65,6 +66,12 @@ export function AdminPhotoEditor({ id, initial, t, ads = [], onDone }: { id: str
         {label(`📅 ${t.upload.shotOn}`, <input type="date" value={v.shotOn} min="2000-01-01" max={sofiaDay()} onChange={set("shotOn")} className={field} />)}
         {label(`🚌 ${t.upload.alsoEdit}`, <input value={v.also} inputMode="numeric" onChange={(e) => set("also")({ target: { value: e.target.value.replace(/[^\d,\s]/g, "") } })} className={`${field} num`} />)}
       </div>
+      <details className="rounded-lg border border-line bg-surface p-2" open={v.lat != null}>
+        <summary className="cursor-pointer text-xs font-medium text-muted">📍 {t.upload.pin}{v.lat != null ? " ✓" : ""}</summary>
+        <div className="mt-2">
+          <MapPicker value={v.lat != null && v.lon != null ? { lat: v.lat, lon: v.lon } : null} onChange={(pt) => { setOk(false); setV((x) => ({ ...x, lat: pt?.lat ?? null, lon: pt?.lon ?? null })); }} clearLabel={t.upload.pinClear} />
+        </div>
+      </details>
       {label(t.upload.description, <textarea value={v.description} maxLength={500} rows={2} onChange={set("description")} className={field} />)}
       <div className="flex items-center gap-3">
         <button type="button" disabled={pending} onClick={save} className="rounded-lg bg-sea-500 px-4 py-2 font-semibold text-white disabled:opacity-60">

@@ -23,6 +23,7 @@ import { claimPhotoAction, findSimilarAction, submitPhotoAction, discardUploadAc
 import { FILE_LIMITS, LINE_RE, MAX_ALSO, PHOTO_KINDS, sofiaDay, type PhotoKind } from "@/lib/photo-shared";
 import { createClient } from "@/lib/supabase/client";
 import { AdInput } from "./AdInput";
+import { MapPicker, type Point } from "./MapPicker";
 import { FormError, fmt } from "./ui";
 
 type T = { upload: Dictionary["upload"]; kinds: Dictionary["kinds"] };
@@ -84,6 +85,7 @@ export function Uploader({
   const [kind, setKind] = useState<PhotoKind | "">("");
   const [ad, setAd] = useState("");
   const [shotOn, setShotOn] = useState("");
+  const [point, setPoint] = useState<Point>(null);
   const [also, setAlso] = useState<string[]>([]);
   const [alsoInput, setAlsoInput] = useState("");
   const [description, setDescription] = useState("");
@@ -216,6 +218,8 @@ export function Uploader({
         takenAt,
         shotOn,
         also,
+        lat: point?.lat ?? null,
+        lon: point?.lon ?? null,
       });
       if (!r.ok) throw new Error(r.error ?? "generic");
       setResult(r.status === "approved" ? "approved" : "pending");
@@ -246,6 +250,7 @@ export function Uploader({
     setKind("");
     setAd("");
     setShotOn("");
+    setPoint(null);
     setAlso([]);
     setAlsoInput("");
     setDescription("");
@@ -451,6 +456,11 @@ export function Uploader({
               <input className={input} value={place} maxLength={80} list="bsb-stops" autoComplete="off" placeholder={u.placePlaceholder} onChange={(e) => setPlace(e.target.value)} />
               <datalist id="bsb-stops">{stops.map((s) => <option key={s} value={s} />)}</datalist>
             </label>
+            <details className="rounded-xl border border-line bg-canvas p-3">
+              <summary className="cursor-pointer text-sm font-medium">📍 {u.pin}{point ? " ✓" : ""}</summary>
+              <p className="mb-2 mt-1 text-xs text-muted">{u.pinHint}</p>
+              <MapPicker value={point} onChange={setPoint} clearLabel={u.pinClear} />
+            </details>
             <label className="block">
               <span className="mb-1.5 block text-sm font-medium">📅 {u.shotOn}</span>
               <input type="date" className={input} value={shotOn} min="2000-01-01" max={sofiaDay()} onChange={(e) => setShotOn(e.target.value)} />

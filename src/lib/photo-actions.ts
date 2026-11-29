@@ -34,6 +34,15 @@ function parseDay(v: unknown): string | null | "bad" {
   return s;
 }
 
+/** Точка на картата: и двете числа или нищо; само в България. "bad" = невалидна. */
+function parsePoint(lat: unknown, lon: unknown): { lat: number | null; lon: number | null } | "bad" {
+  if (lat == null || lon == null || lat === "" || lon === "") return { lat: null, lon: null };
+  const a = Number(lat);
+  const o = Number(lon);
+  if (!Number.isFinite(a) || !Number.isFinite(o) || a < 41.2 || a > 44.3 || o < 22.3 || o > 28.7) return "bad";
+  return { lat: Math.round(a * 1e5) / 1e5, lon: Math.round(o * 1e5) / 1e5 };
+}
+
 /** Още автобуси на снимката: само съществуващи номера, без главния, без повторения, до MAX_ALSO. null = грешен номер. */
 async function parseAlso(db: Awaited<ReturnType<typeof createSessionClient>>, list: unknown, main: string): Promise<string[] | null> {
   const raw = Array.isArray(list) ? list : String(list ?? "").split(/[\s,;]+/);
@@ -172,6 +181,8 @@ export async function submitPhotoAction(input: {
   takenAt: string | null;
   shotOn?: string;
   also?: string[];
+  lat?: number | null;
+  lon?: number | null;
 }): Promise<ActionResult> {
   const user = await getCurrentUser();
   if (!user) return { error: "not_authenticated" };
@@ -194,6 +205,8 @@ export async function submitPhotoAction(input: {
   if (shotOn === "bad") return { error: "date" };
   const also = await parseAlso(db, input.also, clean(input.fleet, 10));
   if (!also) return { error: "also" };
+  const point = parsePoint(input.lat, input.lon);
+  if (point === "bad") return { error: "generic" };
 
   const bad = await verifyUpload(user.id, input.id);
   if (bad) return { error: bad };
@@ -215,6 +228,8 @@ export async function submitPhotoAction(input: {
       dhash: input.dhash,
       shot_on: shotOn,
       also_fleet: also,
+      lat: point.lat,
+      lon: point.lon,
     })
     .select("id,status")
     .single();
@@ -407,7 +422,7 @@ export async function rejectPhotoAction(id: string, reason: string, note: string
   return { ok: true };
 }
 
-export type AdminPhotoEdit = { fleet: string; line: string; kind: string; place: string; ad: string; description: string; shotOn: string; also: string };
+export type AdminPhotoEdit = { fleet: string; line: string; kind: string; place: string; ad: string; description: string; shotOn: string; also: string; lat: number | null; lon: number | null };
 
 /**
  * Админът поправя данните на снимка – в опашката или вече публикувана
@@ -430,11 +445,13 @@ export async function adminEditPhotoAction(id: string, input: AdminPhotoEdit): P
   if (shotOn === "bad") return { error: "date" };
   const also = await parseAlso(db, input.also, fleet);
   if (!also) return { error: "also" };
+  const point = parsePoint(input.lat, input.lon);
+  if (point === "bad") return { error: "generic" };
   const { data: before } = await db.from("photos").select("user_id,status,also_fleet,vehicles(fleet_number)").eq("id", id).maybeSingle();
   if (!before) return { error: "generic" };
   const { error } = await db
     .from("photos")
-    .update({ vehicle_id: v.id, line, kind, place, ad: clean(input.ad, 80) || null, description: clean(input.description, 500) || null, shot_on: shotOn, also_fleet: also, edited_by_admin: true })
+    .update({ vehicle_id: v.id, line, kind, place, ad: clean(input.ad, 80) || null, description: clean(input.description, 500) || null, shot_on: shotOn, also_fleet: also, lat: point.lat, lon: point.lon, edited_by_admin: true })
     .eq("id", id);
   if (error) return { error: "generic" };
   if (before.status === "approved") {

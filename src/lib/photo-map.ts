@@ -6,16 +6,66 @@ import { createPublicClient } from "./supabase/server";
 
 export type MapMarker = { name: string; lat: number; lon: number; count: number; photos: { id: string; fleet: string }[] };
 type Stop = { name: string; lat: number; lon: number };
+export type Unplaced = { id: string; place: string; fleet: string };
+
+/** Съкращения → пълно име (за да се срещнат „М. рудник, бл. 446“ и „Меден рудник бл.446“). */
+const ABBR: [RegExp, string][] = [
+  [/(^|\s)м\s*рудник/g, "$1меден рудник"],
+  [/(^|\s)д\s*езерово/g, "$1долно езерово"],
+  [/(^|\s)г\s*езерово/g, "$1горно езерово"],
+  [/(^|\s)блок(?=\s|\d|$)/g, "$1бл"],
+  [/(^|\s)бл(?=\d)/g, "$1бл "],
+];
 
 /** „Спирка „Опера““, „ОПЕРА.“ → „опера“ – за сравняване на мястото със спирките. */
-export const normPlace = (s: string) =>
-  s
+export const normPlace = (s: string) => {
+  let p = s
     .toLowerCase()
-    .replace(/[„“"'.,()]/g, " ")
-    // \b не работи с кирилица – затова границите са интервали
-    .replace(/(^|\s)(спирка|сп|до|при|на)(?=\s|$)/g, " ")
+    .replace(/[„“”″"'.,()]/g, " ")
     .replace(/\s+/g, " ")
     .trim();
+  for (const [re, to] of ABBR) p = p.replace(re, to);
+  return (
+    p
+      // \b не работи с кирилица – затова границите са интервали
+      .replace(/(^|\s)(спирка|сп|до|при|на|ул|улица|бул|булевард|пл|площад|кв|жк|ж к|гр|проф|професор)(?=\s|$)/g, " ")
+      .replace(/\s+/g, " ")
+      .trim()
+  );
+};
+
+/**
+ * Места извън спирките (координати от OpenStreetMap) + имена на квартали → най-близката им спирка.
+ * Първото име е това, което се показва на картата; останалите са други начини да се напише.
+ */
+const PLACES: { names: string[]; lat: number; lon: number }[] = [
+  { names: ["Гараж БургасБус", "гараж", "гаража", "депо", "депото", "автобусно депо", "автобусен гараж", "бургасбус гараж", "гараж бургасбус", "депо бургасбус", "бургасбус депо"], lat: 42.49539, lon: 27.45527 },
+  { names: ["пл. „Царица Йоанна“", "царица йоанна"], lat: 42.49133, lon: 27.47473 },
+  { names: ["бул. „Проф. Яким Якимов“", "яким якимов"], lat: 42.52378, lon: 27.44601 },
+  { names: ["Твърдица", "твърдица"], lat: 42.41004, lon: 27.45812 },
+  { names: ["Меден рудник", "меден рудник", "кметство меден рудник", "билла меден рудник"], lat: 42.4585, lon: 27.4189 },
+  { names: ["Лозово", "лозово"], lat: 42.533, lon: 27.409 },
+  { names: ["Черно море", "черно море"], lat: 42.6112, lon: 27.4883 },
+  { names: ["Изгрев", "изгрев"], lat: 42.5293, lon: 27.4594 },
+  { names: ["Славейков", "славейков"], lat: 42.5196, lon: 27.4386 },
+  { names: ["Сарафово", "сарафово"], lat: 42.5618, lon: 27.5202 },
+];
+
+/** Разстояние между думи (колко букви трябва да се сменят) – за правописни грешки („Медед Рудник“). */
+function dist(a: string, b: string) {
+  if (Math.abs(a.length - b.length) > 2) return 9;
+  const row = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    let prev = row[0];
+    row[0] = i;
+    for (let j = 1; j <= b.length; j++) {
+      const tmp = row[j];
+      row[j] = Math.min(row[j] + 1, row[j - 1] + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1));
+      prev = tmp;
+    }
+  }
+  return row[b.length];
+}
 
 /** Спирките на Бургасбус (еднакви имена в двете посоки → средна точка). */
 export async function getStops(): Promise<Stop[]> {
@@ -37,49 +87,73 @@ export async function getStops(): Promise<Stop[]> {
   return [...by.values()].map((s) => ({ name: s.name, lat: s.lat / s.n, lon: s.lon / s.n }));
 }
 
-/** Свързва мястото на снимката със спирка: точно име, иначе най-дългото съвпадение. */
-function match(place: string, stops: Stop[], index: Map<string, Stop>) {
+/** Всички имена, по които може да се познае място: спирки + известни места (с другите им имена). */
+function buildIndex(stops: Stop[]) {
+  const entries: { key: string; at: Stop }[] = stops.map((s) => ({ key: normPlace(s.name), at: s }));
+  for (const p of PLACES) {
+    const at = { name: p.names[0], lat: p.lat, lon: p.lon };
+    for (const n of p.names) entries.push({ key: normPlace(n), at });
+  }
+  return { entries, exact: new Map(entries.map((e) => [e.key, e.at])) };
+}
+
+/** Свързва мястото на снимката със спирка/място: точно име → най-дългото съвпадение → почти същото (грешка в буква). */
+function match(place: string, idx: ReturnType<typeof buildIndex>) {
   const p = normPlace(place);
   if (!p) return null;
-  const exact = index.get(p);
+  const exact = idx.exact.get(p);
   if (exact) return exact;
   let best: Stop | null = null;
   let bestLen = 0;
-  for (const s of stops) {
-    const n = normPlace(s.name);
-    if (n.length < 4 || p.length < 4) continue;
-    if ((p.includes(n) || n.includes(p)) && n.length > bestLen) {
-      best = s;
-      bestLen = n.length;
+  for (const { key, at } of idx.entries) {
+    if (key.length < 5 || p.length < 5) continue;
+    if ((p.includes(key) || key.includes(p)) && key.length > bestLen) {
+      best = at;
+      bestLen = key.length;
     }
   }
-  return best;
+  if (best) return best;
+  // правописна грешка: до 1 буква на 6, сравнено с цялото име
+  let near: Stop | null = null;
+  let nearD = 99;
+  for (const { key, at } of idx.entries) {
+    if (key.length < 6) continue;
+    const d = dist(p, key);
+    if (d <= Math.floor(key.length / 6) && d < nearD) {
+      near = at;
+      nearD = d;
+    }
+  }
+  return near;
 }
 
-/** Точките за картата: спирка + снимките, направени там. */
-export async function getPhotoMap(): Promise<{ markers: MapMarker[]; unmatched: number; total: number }> {
+/** Точките за картата: точка от спотъра/админа или спирка/място по името + снимките там. */
+export async function getPhotoMap(): Promise<{ markers: MapMarker[]; unmatched: number; total: number; unplaced: Unplaced[] }> {
   "use cache";
   cacheLife("minutes");
   cacheTag("photos", "lines");
-  if (!hasSupabase) return { markers: [], unmatched: 0, total: 0 };
+  if (!hasSupabase) return { markers: [], unmatched: 0, total: 0, unplaced: [] };
   const [stops, { data }] = await Promise.all([
     getStops(),
-    createPublicClient().from("photos").select("id,place,vehicles(fleet_number)").eq("status", "approved").order("created_at", { ascending: false }).limit(5000),
+    createPublicClient().from("photos").select("id,place,lat,lon,vehicles(fleet_number)").eq("status", "approved").order("created_at", { ascending: false }).limit(5000),
   ]);
-  const index = new Map(stops.map((s) => [normPlace(s.name), s]));
+  const idx = buildIndex(stops);
   const markers = new Map<string, MapMarker>();
-  let unmatched = 0;
-  const rows = (data ?? []) as unknown as { id: string; place: string; vehicles: { fleet_number: string } | null }[];
+  const unplaced: Unplaced[] = [];
+  const rows = (data ?? []) as unknown as { id: string; place: string; lat: number | null; lon: number | null; vehicles: { fleet_number: string } | null }[];
   for (const r of rows) {
-    const s = match(r.place ?? "", stops, index);
+    const fleet = r.vehicles?.fleet_number ?? "";
+    // Отбелязана точка на картата – най-точното; иначе по името на мястото
+    const s: Stop | null = r.lat != null && r.lon != null ? { name: (r.place ?? "").trim() || "📍", lat: r.lat, lon: r.lon } : match(r.place ?? "", idx);
     if (!s) {
-      unmatched++;
+      unplaced.push({ id: r.id, place: r.place ?? "", fleet });
       continue;
     }
-    const m = markers.get(s.name) ?? { name: s.name, lat: s.lat, lon: s.lon, count: 0, photos: [] };
+    const key = `${s.name}|${s.lat.toFixed(4)}|${s.lon.toFixed(4)}`;
+    const m = markers.get(key) ?? { name: s.name, lat: s.lat, lon: s.lon, count: 0, photos: [] };
     m.count++;
-    if (m.photos.length < 12) m.photos.push({ id: r.id, fleet: r.vehicles?.fleet_number ?? "" });
-    markers.set(s.name, m);
+    if (m.photos.length < 12) m.photos.push({ id: r.id, fleet });
+    markers.set(key, m);
   }
-  return { markers: [...markers.values()], unmatched, total: rows.length };
+  return { markers: [...markers.values()], unmatched: unplaced.length, total: rows.length, unplaced };
 }

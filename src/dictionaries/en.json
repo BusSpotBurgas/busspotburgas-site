@@ -331,7 +331,10 @@
     "alsoEdit": "More buses (numbers, comma separated)",
     "shotOn": "Date taken",
     "shotOnHint": "Optional – when it was taken.",
-    "shotOnFromPhoto": "Taken from the photo – you can change it."
+    "shotOnFromPhoto": "Taken from the photo – you can change it.",
+    "pin": "Mark the spot on the map (optional)",
+    "pinHint": "Tap the map where you took the photo – it will then show at the exact spot on the photo map.",
+    "pinClear": "Remove the point"
   },
   "bus": {
     "noPhotos": "No photos of this vehicle yet.",
@@ -860,7 +863,9 @@
     "lead": "Each dot is a stop where buses were photographed – based on the place the spotter wrote. Click a dot to see the photos.",
     "photos": "photos",
     "unmatched": "{n} photos have a place we could not find on the map.",
-    "empty": "No photos with a place we can find on the map yet."
+    "empty": "No photos with a place we can find on the map yet.",
+    "unplacedTitle": "Photos without a map spot (admin only)",
+    "unplacedHint": "Open the photo → “Edit photo (admin)” → “Mark the spot on the map”."
   },
   "help": {
     "title": "How to use the site",

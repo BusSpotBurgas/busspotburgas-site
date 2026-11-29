@@ -49,11 +49,14 @@ export type PhotoRow = {
   shot_on: string | null;
   /** още автобуси на снимката (номера) */
   also_fleet: string[];
+  /** точка на картата (по избор) */
+  lat: number | null;
+  lon: number | null;
   vehicles?: { fleet_number: string; model_id: string } | null;
 };
 
 export const PHOTO_COLS =
-  "id,vehicle_id,user_id,author_name,status,kind,line,place,ad,description,width,height,created_at,reject_reason,reject_note,edited_by_admin,is_night,is_rain,shot_on,also_fleet,vehicles(fleet_number,model_id)";
+  "id,vehicle_id,user_id,author_name,status,kind,line,place,ad,description,width,height,created_at,reject_reason,reject_note,edited_by_admin,is_night,is_rain,shot_on,also_fleet,lat,lon,vehicles(fleet_number,model_id)";
 
 /** Къде са публичните снимки: Cloudflare R2 (ако е зададен адресът) или Supabase Storage. */
 export const PHOTOS_URL = (process.env.NEXT_PUBLIC_PHOTOS_URL ?? "").replace(/\/+$/, "");
