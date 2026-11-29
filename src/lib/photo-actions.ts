@@ -1,6 +1,7 @@
 "use server";
 
 import { updateTag } from "next/cache";
+import { after } from "next/server";
 import { getCurrentUser } from "./auth";
 import { layout, sendMail, SITE } from "./mail";
 import { deliver, notifyUsers, pingAdmins } from "./notify";
@@ -68,13 +69,15 @@ async function verifyUpload(uid: string, id: string): Promise<string | null> {
 async function publish(uid: string | null, id: string) {
   if (!uid) return;
   const admin = createAdminClient();
-  for (const f of ["display", "thumb"] as const) {
-    await admin.storage.from("photos-public").remove([`${id}/${f}`]);
-    const { error } = await admin.storage
-      .from("photos-private")
-      .copy(`${uid}/${id}/${f}`, `${id}/${f}`, { destinationBucket: "photos-public" });
-    if (error) throw error;
-  }
+  // Двата файла едновременно (всяка заявка минава през океана – Охайо → Франкфурт)
+  await admin.storage.from("photos-public").remove([`${id}/display`, `${id}/thumb`]);
+  const results = await Promise.all(
+    (["display", "thumb"] as const).map((f) =>
+      admin.storage.from("photos-private").copy(`${uid}/${id}/${f}`, `${id}/${f}`, { destinationBucket: "photos-public" })
+    )
+  );
+  const failed = results.find((r) => r.error);
+  if (failed?.error) throw failed.error;
 }
 
 async function unpublish(id: string) {
@@ -190,9 +193,9 @@ export async function submitPhotoAction(input: {
   if (row.status === "approved") {
     await publish(user.id, row.id); // снимка на админа – веднага
     refresh();
-    await fanOutApproved(row.id);
+    after(() => fanOutApproved(row.id));
   } else {
-    await pingAdmins(); // push до админите: ново за одобрение
+    after(() => pingAdmins()); // push до админите: ново за одобрение
   }
   return { ok: true, id: row.id, status: row.status };
 }
@@ -331,8 +334,11 @@ export async function approvePhotoAction(id: string, flags: { night: boolean; ra
   if (error || !p) return { error: "generic" };
   await publish(p.user_id, id);
   refresh();
-  await fanOutApproved(id);
-  await notifyAuthor(id, "approved");
+  // Известия, push и имейл – след като админът вече е получил отговор
+  after(async () => {
+    await fanOutApproved(id);
+    await notifyAuthor(id, "approved");
+  });
   return { ok: true };
 }
 
@@ -348,8 +354,10 @@ export async function rejectPhotoAction(id: string, reason: string, note: string
   await unpublish(id);
   refresh();
   const { data: who } = await db.from("photos").select("user_id,vehicles(fleet_number)").eq("id", id).single();
-  await notifyUsers([who?.user_id], "photo_rejected", { fleet: (who?.vehicles as unknown as { fleet_number: string } | null)?.fleet_number ?? "" });
-  await notifyAuthor(id, "rejected");
+  after(async () => {
+    await notifyUsers([who?.user_id], "photo_rejected", { fleet: (who?.vehicles as unknown as { fleet_number: string } | null)?.fleet_number ?? "" });
+    await notifyAuthor(id, "rejected");
+  });
   return { ok: true };
 }
 
@@ -365,8 +373,10 @@ export async function adminEditPhotoAction(id: string, fleet: string, line: stri
   const { error } = await db.from("photos").update({ vehicle_id: v.id, line: l, edited_by_admin: true }).eq("id", id);
   if (error) return { error: "generic" };
   const { data: who } = await db.from("photos").select("user_id").eq("id", id).single();
-  await notifyUsers([who?.user_id], "photo_edited", { fleet: clean(fleet, 10), photo: id });
-  await notifyAuthor(id, "edited");
+  after(async () => {
+    await notifyUsers([who?.user_id], "photo_edited", { fleet: clean(fleet, 10), photo: id });
+    await notifyAuthor(id, "edited");
+  });
   return { ok: true };
 }
 

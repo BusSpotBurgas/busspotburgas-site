@@ -22,15 +22,22 @@ export function QueueItem({ p, t, lang }: { p: PhotoRow & { preview?: string; ta
   const [fleet, setFleet] = useState(p.vehicles?.fleet_number ?? "");
   const [line, setLine] = useState(p.line);
   const [err, setErr] = useState<string>();
+  const [gone, setGone] = useState(false);
   const date = (s: string) => new Date(s).toLocaleString(lang === "bg" ? "bg-BG" : "en-GB", { dateStyle: "short", timeStyle: "short" });
 
-  const run = (fn: () => Promise<{ ok?: boolean; error?: string }>) =>
+  const run = (fn: () => Promise<{ ok?: boolean; error?: string }>, hide = false) =>
     start(async () => {
       setErr(undefined);
-      const r = await fn();
+      if (hide) setGone(true); // махаме я от опашката веднага
+      const r = await fn().catch(() => ({ error: "generic" }) as { ok?: boolean; error?: string });
       if (r.ok) router.refresh();
-      else setErr(t.upload.errors[r.error as keyof typeof t.upload.errors] ?? t.upload.errors.generic);
+      else {
+        setGone(false);
+        setErr(t.upload.errors[r.error as keyof typeof t.upload.errors] ?? t.upload.errors.generic);
+      }
     });
+
+  if (gone) return null;
 
   return (
     <li className="overflow-hidden rounded-card border border-line bg-surface shadow-card">
@@ -64,7 +71,7 @@ export function QueueItem({ p, t, lang }: { p: PhotoRow & { preview?: string; ta
         </div>
 
         <div className="flex flex-wrap gap-2">
-          <button disabled={pending} onClick={() => run(() => approvePhotoAction(p.id, { night, rain }))} className="rounded-xl bg-run px-5 py-2.5 font-semibold text-white disabled:opacity-60">
+          <button disabled={pending} onClick={() => run(() => approvePhotoAction(p.id, { night, rain }), true)} className="rounded-xl bg-run px-5 py-2.5 font-semibold text-white disabled:opacity-60">
             ✓ {t.queue.approve}
           </button>
           <button disabled={pending} onClick={() => setMode(mode === "reject" ? "none" : "reject")} className="rounded-xl bg-scrapped/10 px-5 py-2.5 font-semibold text-scrapped">
@@ -83,7 +90,7 @@ export function QueueItem({ p, t, lang }: { p: PhotoRow & { preview?: string; ta
               ))}
             </select>
             <input value={note} maxLength={300} onChange={(e) => setNote(e.target.value)} placeholder={t.queue.note} className={field} />
-            <button disabled={pending} onClick={() => run(() => rejectPhotoAction(p.id, reason, note))} className="rounded-lg bg-scrapped px-4 py-2 font-semibold text-white">
+            <button disabled={pending} onClick={() => run(() => rejectPhotoAction(p.id, reason, note), true)} className="rounded-lg bg-scrapped px-4 py-2 font-semibold text-white">
               {t.queue.reject}
             </button>
           </div>
