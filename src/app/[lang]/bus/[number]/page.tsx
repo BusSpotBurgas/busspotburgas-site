@@ -231,11 +231,12 @@ async function Bus({ params }: { params: PageProps<"/[lang]/bus/[number]">["para
           </h2>
           {(() => {
             // „Преди и сега“ – само от снимките отвън, от най-старата към най-новата
-            const ext = photos.filter((p) => p.kind === "exterior").sort((x, y) => x.created_at.localeCompare(y.created_at));
+            const when = (p: { shot_on: string | null; created_at: string }) => p.shot_on ?? p.created_at;
+            const ext = photos.filter((p) => p.kind === "exterior").sort((x, y) => when(x).localeCompare(when(y)));
             return ext.length >= 2 ? (
               <div className="mb-5">
                 <BeforeAfter
-                  photos={ext.map((p) => ({ id: p.id, url: publicPhotoUrl(p.id, "display"), date: date(p.created_at), ad: p.ad }))}
+                  photos={ext.map((p) => ({ id: p.id, url: publicPhotoUrl(p.id, "display"), date: date(p.shot_on ? `${p.shot_on}T12:00:00Z` : p.created_at), ad: p.ad }))}
                   t={t.beforeAfter}
                 />
               </div>

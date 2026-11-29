@@ -2,6 +2,7 @@
 
 import { after } from "next/server";
 import { getCurrentUser } from "./auth";
+import { layout, sendMail, SITE } from "./mail";
 import { notifyUsers } from "./notify";
 import { createAdminClient, createSessionClient } from "./supabase/server";
 
@@ -26,7 +27,10 @@ export async function sendThreadMessageAction(text: string, toUser?: string): Pr
     if (!UUID_RE.test(toUser) || toUser === user.id) return { error: "generic" };
     const { error } = await db.from("admin_messages").insert({ user_id: toUser, from_admin: true, body });
     if (error) return { error: "generic" };
-    after(() => notifyUsers([toUser], "message", { text: body.slice(0, 140) }));
+    after(async () => {
+      await notifyUsers([toUser], "message", { text: body.slice(0, 140) });
+      await emailFromAdmin(toUser, body);
+    });
     return { ok: true };
   }
 
@@ -41,6 +45,33 @@ export async function sendThreadMessageAction(text: string, toUser?: string): Pr
     });
   });
   return { ok: true };
+}
+
+/** Имейл до спотъра с цялото съобщение от админа и бутон към разговора (идва винаги). */
+async function emailFromAdmin(uid: string, body: string) {
+  try {
+    const admin = createAdminClient();
+    const [{ data: u }, { data: p }] = await Promise.all([
+      admin.auth.admin.getUserById(uid),
+      admin.from("profiles").select("locale").eq("id", uid).maybeSingle(),
+    ]);
+    const to = u.user?.email;
+    if (!to) return;
+    const en = p?.locale === "en";
+    const lang = en ? "en" : "bg";
+    const title = en ? "The admin wrote to you" : "Админът ти писа";
+    const href = `${SITE}/${lang}/messages`;
+    const lines = body.split(/\n+/).filter(Boolean);
+    const html = layout({
+      title,
+      lines,
+      button: { label: en ? "Reply" : "Отговори", href },
+      footer: en ? "Reply on the site – answers to this email are not read." : "Отговори в сайта – отговорите на този имейл не се четат.",
+    });
+    await sendMail(to, `${title} · busspotburgas`, html, `${title}\n\n${body}\n\n${href}`);
+  } catch (e) {
+    console.error("admin message mail:", e);
+  }
 }
 
 /** Отбелязва разговора като прочетен (спотърът – своя; админът – на даден спотър). */

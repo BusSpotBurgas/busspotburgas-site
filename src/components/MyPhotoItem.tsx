@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import type { Dictionary } from "@/lib/i18n";
 import { deletePhotoAction, editPhotoAction } from "@/lib/photo-actions";
-import { PHOTO_KINDS, publicPhotoUrl, type PhotoKind, type PhotoRow } from "@/lib/photo-shared";
+import { PHOTO_KINDS, publicPhotoUrl, sofiaDay, type PhotoKind, type PhotoRow } from "@/lib/photo-shared";
 import { AdInput } from "./AdInput";
 import { FormError } from "./ui";
 
@@ -31,6 +31,8 @@ export function MyPhotoItem({ p, t, lang, ads = [] }: { p: PhotoRow & { preview?
     place: p.place,
     ad: p.ad ?? "",
     description: p.description ?? "",
+    shotOn: p.shot_on ?? "",
+    also: (p.also_fleet ?? []).join(", "),
   });
   const img = p.status === "approved" ? publicPhotoUrl(p.id, "thumb") : p.preview;
 
@@ -120,6 +122,14 @@ export function MyPhotoItem({ p, t, lang, ads = [] }: { p: PhotoRow & { preview?
           <label className="text-xs font-medium">
             {t.upload.ad}
             <AdInput className={`${field} mt-1`} value={f.ad} onChange={(ad) => setF((x) => ({ ...x, ad }))} ads={ads} />
+          </label>
+          <label className="text-xs font-medium">
+            📅 {t.upload.shotOn}
+            <input type="date" className={`${field} mt-1`} value={f.shotOn} min="2000-01-01" max={sofiaDay()} onChange={(e) => setF({ ...f, shotOn: e.target.value })} />
+          </label>
+          <label className="text-xs font-medium">
+            🚌 {t.upload.alsoEdit}
+            <input className={`${field} num mt-1`} value={f.also} inputMode="numeric" onChange={(e) => setF({ ...f, also: e.target.value.replace(/[^\d,\s]/g, "") })} />
           </label>
           <label className="text-xs font-medium sm:col-span-2">
             {t.upload.description}

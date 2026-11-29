@@ -320,9 +320,18 @@
       "upload_invalid": "The file is invalid or too large. Try again.",
       "upload_metadata": "Hidden data remained in the photo. Try another browser.",
       "emailNotConfirmed": "Confirm your email to upload photos.",
-      "generic": "Something went wrong. Try again."
+      "generic": "Something went wrong. Try again.",
+      "date": "The date must be between 2000 and today.",
+      "also": "No such fleet number (or it is the main bus)."
     },
-    "adHint": "Pick an ad that was already entered, or type a new one."
+    "adHint": "Pick an ad that was already entered, or type a new one.",
+    "also": "More buses in the photo",
+    "alsoHint": "Optional – if other vehicles are in the photo too (up to 4). The photo will also show on their pages.",
+    "alsoAdd": "Add",
+    "alsoEdit": "More buses (numbers, comma separated)",
+    "shotOn": "Date taken",
+    "shotOnHint": "Optional – when it was taken.",
+    "shotOnFromPhoto": "Taken from the photo – you can change it."
   },
   "bus": {
     "noPhotos": "No photos of this vehicle yet.",
@@ -370,7 +379,9 @@
     "claimAlready": "You already reported this photo.",
     "share": "Share to story",
     "making": "Making the image…",
-    "failed": "Failed – try again"
+    "failed": "Failed – try again",
+    "shotOn": "Taken",
+    "also": "Also in the photo"
   },
   "myPhotos": {
     "title": "My photos",

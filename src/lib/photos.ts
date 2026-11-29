@@ -38,7 +38,8 @@ export async function getVehiclePage(fleetNumber: string) {
     .maybeSingle();
   if (!v) return null;
   const [photos, holders] = await Promise.all([
-    db.from("photos").select(PHOTO_COLS).eq("vehicle_id", v.id).eq("status", "approved").order("created_at", { ascending: false }),
+    // и снимките, на които колата е като „още автобус“
+    db.from("photos").select(PHOTO_COLS).or(`vehicle_id.eq.${v.id},also_fleet.cs.{${fleetNumber}}`).eq("status", "approved").order("created_at", { ascending: false }),
     db.from("vehicle_holders").select("user_id,role,profiles(display_name,avatar_url)").eq("vehicle_id", v.id),
   ]);
   return {

@@ -101,10 +101,22 @@ async function Photo({ params }: { params: PageProps<"/[lang]/photo/[id]">["para
             <div><dt className="text-muted">{t.photo.place}</dt><dd className="font-semibold">{p.place}</dd></div>
             <div><dt className="text-muted">{t.photo.ad}</dt><dd className="font-semibold">{p.ad ?? "—"}</dd></div>
             <div>
-              <dt className="text-muted">{t.photo.date}</dt>
-              <dd className="font-semibold">{new Date(p.created_at).toLocaleDateString(lang === "bg" ? "bg-BG" : "en-GB")}</dd>
+              <dt className="text-muted">{p.shot_on ? t.photo.shotOn : t.photo.date}</dt>
+              <dd className="font-semibold">
+                {(p.shot_on ? new Date(`${p.shot_on}T12:00:00Z`) : new Date(p.created_at)).toLocaleDateString(lang === "bg" ? "bg-BG" : "en-GB", { timeZone: "Europe/Sofia" })}
+              </dd>
             </div>
           </dl>
+          {p.also_fleet?.length > 0 && (
+            <p className="flex flex-wrap items-center gap-2 rounded-card border border-line bg-surface p-4 text-sm shadow-card">
+              <span className="text-muted">🚌 {t.photo.also}:</span>
+              {p.also_fleet.map((n) => (
+                <Link key={n} href={`/${lang}/bus/${n}`} className="num rounded-md bg-sea-500 px-2 py-0.5 font-bold text-white hover:bg-sea-600">
+                  {n}
+                </Link>
+              ))}
+            </p>
+          )}
           {/* Текстовете на потребителите – само като обикновен текст */}
           {p.description && <p className="whitespace-pre-line rounded-card border border-line bg-surface p-4 text-sm shadow-card">{p.description}</p>}
 
@@ -115,7 +127,7 @@ async function Photo({ params }: { params: PageProps<"/[lang]/photo/[id]">["para
                 authorId={p.user_id}
                 t={t}
                 lang={lang}
-                edit={{ fleet: num, line: p.line, kind: p.kind, place: p.place, ad: p.ad ?? "", description: p.description ?? "" }}
+                edit={{ fleet: num, line: p.line, kind: p.kind, place: p.place, ad: p.ad ?? "", description: p.description ?? "", shotOn: p.shot_on ?? "", also: (p.also_fleet ?? []).join(", ") }}
               />
             </MembersOnly>
           </Suspense>

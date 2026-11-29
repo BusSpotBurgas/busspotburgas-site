@@ -6,8 +6,11 @@ import { getCurrentUser } from "./auth";
 import { layout, sendMail, SITE } from "./mail";
 import { deliver, notifyUsers, pingAdmins } from "./notify";
 import {
+  DAY_RE,
   FILE_LIMITS,
   LINE_RE,
+  MAX_ALSO,
+  sofiaDay,
   PHOTO_FILES,
   PHOTO_KINDS,
   REJECT_REASONS,
@@ -22,6 +25,24 @@ import { createAdminClient, createSessionClient } from "./supabase/server";
 export type ActionResult = { ok?: boolean; error?: string; id?: string; status?: string };
 
 const clean = (v: unknown, max: number) => String(v ?? "").trim().replace(/\s+/g, " ").slice(0, max);
+
+/** Датата на снимане: празно → null; иначе ГГГГ-ММ-ДД между 2000 г. и днес; невалидна → "bad". */
+function parseDay(v: unknown): string | null | "bad" {
+  const s = String(v ?? "").trim();
+  if (!s) return null;
+  if (!DAY_RE.test(s) || isNaN(Date.parse(s)) || s < "2000-01-01" || s > sofiaDay()) return "bad";
+  return s;
+}
+
+/** Още автобуси на снимката: само съществуващи номера, без главния, без повторения, до MAX_ALSO. null = грешен номер. */
+async function parseAlso(db: Awaited<ReturnType<typeof createSessionClient>>, list: unknown, main: string): Promise<string[] | null> {
+  const raw = Array.isArray(list) ? list : String(list ?? "").split(/[\s,;]+/);
+  const nums = [...new Set(raw.map((x) => String(x).replace(/\D/g, "").slice(0, 6)).filter((x) => x && x !== main))];
+  if (nums.length > MAX_ALSO) return null;
+  if (!nums.length) return [];
+  const { data } = await db.from("vehicles").select("fleet_number").in("fleet_number", nums);
+  return (data ?? []).length === nums.length ? nums : null;
+}
 
 // ── Проверка на файл: да няма EXIF/XMP (GPS) ─────────────────────────────
 function hasMetadata(buf: Uint8Array): boolean {
@@ -149,6 +170,8 @@ export async function submitPhotoAction(input: {
   height: number;
   dhash: string;
   takenAt: string | null;
+  shotOn?: string;
+  also?: string[];
 }): Promise<ActionResult> {
   const user = await getCurrentUser();
   if (!user) return { error: "not_authenticated" };
@@ -167,6 +190,10 @@ export async function submitPhotoAction(input: {
   const db = await createSessionClient();
   const { data: v } = await db.from("vehicles").select("id").eq("fleet_number", clean(input.fleet, 10)).maybeSingle();
   if (!v) return { error: "vehicle" };
+  const shotOn = parseDay(input.shotOn);
+  if (shotOn === "bad") return { error: "date" };
+  const also = await parseAlso(db, input.also, clean(input.fleet, 10));
+  if (!also) return { error: "also" };
 
   const bad = await verifyUpload(user.id, input.id);
   if (bad) return { error: bad };
@@ -186,6 +213,8 @@ export async function submitPhotoAction(input: {
       width: Math.round(input.width),
       height: Math.round(input.height),
       dhash: input.dhash,
+      shot_on: shotOn,
+      also_fleet: also,
     })
     .select("id,status")
     .single();
@@ -208,7 +237,7 @@ export async function submitPhotoAction(input: {
 }
 
 /** Авторът поправя отказана/чакаща снимка → отива отново за одобрение. */
-export async function editPhotoAction(id: string, input: { fleet: string; kind: string; line: string; place: string; ad?: string; description?: string }): Promise<ActionResult> {
+export async function editPhotoAction(id: string, input: { fleet: string; kind: string; line: string; place: string; ad?: string; description?: string; shotOn?: string; also?: string }): Promise<ActionResult> {
   if (!UUID_RE.test(id)) return { error: "generic" };
   const db = await createSessionClient();
   const kind = input.kind as PhotoKind;
@@ -219,9 +248,13 @@ export async function editPhotoAction(id: string, input: { fleet: string; kind: 
   if (place.length < 2) return { error: "place" };
   const { data: v } = await db.from("vehicles").select("id").eq("fleet_number", clean(input.fleet, 10)).maybeSingle();
   if (!v) return { error: "vehicle" };
+  const shotOn = parseDay(input.shotOn);
+  if (shotOn === "bad") return { error: "date" };
+  const also = await parseAlso(db, input.also, clean(input.fleet, 10));
+  if (!also) return { error: "also" };
   const { error } = await db
     .from("photos")
-    .update({ vehicle_id: v.id, kind, line, place, ad: clean(input.ad, 80) || null, description: clean(input.description, 500) || null })
+    .update({ vehicle_id: v.id, kind, line, place, ad: clean(input.ad, 80) || null, description: clean(input.description, 500) || null, shot_on: shotOn, also_fleet: also })
     .eq("id", id);
   if (error) return { error: "generic" };
   await pingAdmins();
@@ -374,7 +407,7 @@ export async function rejectPhotoAction(id: string, reason: string, note: string
   return { ok: true };
 }
 
-export type AdminPhotoEdit = { fleet: string; line: string; kind: string; place: string; ad: string; description: string };
+export type AdminPhotoEdit = { fleet: string; line: string; kind: string; place: string; ad: string; description: string; shotOn: string; also: string };
 
 /**
  * Админът поправя данните на снимка – в опашката или вече публикувана
@@ -393,11 +426,15 @@ export async function adminEditPhotoAction(id: string, input: AdminPhotoEdit): P
   const db = await createSessionClient();
   const { data: v } = await db.from("vehicles").select("id").eq("fleet_number", fleet).maybeSingle();
   if (!v) return { error: "vehicle" };
-  const { data: before } = await db.from("photos").select("user_id,status,vehicles(fleet_number)").eq("id", id).maybeSingle();
+  const shotOn = parseDay(input.shotOn);
+  if (shotOn === "bad") return { error: "date" };
+  const also = await parseAlso(db, input.also, fleet);
+  if (!also) return { error: "also" };
+  const { data: before } = await db.from("photos").select("user_id,status,also_fleet,vehicles(fleet_number)").eq("id", id).maybeSingle();
   if (!before) return { error: "generic" };
   const { error } = await db
     .from("photos")
-    .update({ vehicle_id: v.id, line, kind, place, ad: clean(input.ad, 80) || null, description: clean(input.description, 500) || null, edited_by_admin: true })
+    .update({ vehicle_id: v.id, line, kind, place, ad: clean(input.ad, 80) || null, description: clean(input.description, 500) || null, shot_on: shotOn, also_fleet: also, edited_by_admin: true })
     .eq("id", id);
   if (error) return { error: "generic" };
   if (before.status === "approved") {
@@ -407,6 +444,7 @@ export async function adminEditPhotoAction(id: string, input: AdminPhotoEdit): P
     updateTag(`vehicle:${fleet}`);
     const old = (before.vehicles as unknown as { fleet_number: string } | null)?.fleet_number;
     if (old && old !== fleet) updateTag(`vehicle:${old}`);
+    for (const n of new Set([...also, ...((before.also_fleet as string[] | null) ?? [])])) updateTag(`vehicle:${n}`);
   }
   after(async () => {
     await notifyUsers([before.user_id as string | null], "photo_edited", { fleet, photo: id });
