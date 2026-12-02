@@ -405,6 +405,27 @@ export function SignSimulator({ dests, l }: { dests: Dest[]; l: L }) {
     return { front, side: front, rear: [num ? { num } : {}] };
   }, [mode, sel, custom]);
 
+  // Опциите на пулта (автобус и вид пулт) – показват се под табелите, над самия пулт
+  const busSelect = (
+    <label className="flex items-center gap-2 text-sm">
+      <span className="text-muted">{l.bus}</span>
+      <select value={bus} onChange={(e) => setBus(e.target.value as keyof typeof BUSES)} className="rounded-lg border border-line bg-surface px-2 py-1.5">
+        {Object.entries(BUSES).map(([k, v]) => (
+          <option key={k} value={k}>{v.name}</option>
+        ))}
+      </select>
+    </label>
+  );
+  const panelSelect = (
+    <label className="flex items-center gap-2 text-sm">
+      <span className="text-muted">{l.panel}</span>
+      <select value={panel} onChange={(e) => setPanel(e.target.value as "mobitec" | "kpp")} className="rounded-lg border border-line bg-surface px-2 py-1.5">
+        <option value="mobitec">{l.panelMobitec}</option>
+        <option value="kpp">{l.panelKpp}</option>
+      </select>
+    </label>
+  );
+
   const tab = (on: boolean) => `rounded-full px-4 py-2 text-sm font-semibold transition ${on ? "bg-sea-600 text-white" : "bg-surface text-ink ring-1 ring-line hover:ring-sea-300"}`;
 
   return (
@@ -413,23 +434,11 @@ export function SignSimulator({ dests, l }: { dests: Dest[]; l: L }) {
         <button type="button" className={tab(mode === "mobitec")} onClick={() => setMode("mobitec")}>{l.mobitec}</button>
         <button type="button" className={tab(mode === "custom")} onClick={() => setMode("custom")}>{l.custom}</button>
         <button type="button" className={tab(mode === "game")} onClick={() => setMode("game")}>🎲 {l.game}</button>
-        <span className="mx-1 hidden h-6 w-px bg-line sm:block" />
-        <label className="flex items-center gap-2 text-sm">
-          <span className="text-muted">{l.bus}</span>
-          <select value={bus} onChange={(e) => setBus(e.target.value as keyof typeof BUSES)} className="rounded-lg border border-line bg-surface px-2 py-1.5">
-            {Object.entries(BUSES).map(([k, v]) => (
-              <option key={k} value={k}>{v.name}</option>
-            ))}
-          </select>
-        </label>
-        {mode === "mobitec" && (
-          <label className="flex items-center gap-2 text-sm">
-            <span className="text-muted">{l.panel}</span>
-            <select value={panel} onChange={(e) => setPanel(e.target.value as "mobitec" | "kpp")} className="rounded-lg border border-line bg-surface px-2 py-1.5">
-              <option value="mobitec">{l.panelMobitec}</option>
-              <option value="kpp">{l.panelKpp}</option>
-            </select>
-          </label>
+        {mode === "custom" && (
+          <>
+            <span className="mx-1 hidden h-6 w-px bg-line sm:block" />
+            {busSelect}
+          </>
         )}
       </div>
 
@@ -468,6 +477,10 @@ export function SignSimulator({ dests, l }: { dests: Dest[]; l: L }) {
 
       {mode === "mobitec" ? (
         <section className="space-y-3">
+          <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
+            {busSelect}
+            {panelSelect}
+          </div>
           {panel === "kpp" ? (
             <>
               <Kpp2 dests={dests} onSelect={setSel} />
