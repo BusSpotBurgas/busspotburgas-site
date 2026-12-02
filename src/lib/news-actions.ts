@@ -4,6 +4,7 @@ import { getCurrentUser } from "./auth";
 import { notifyUsers } from "./notify";
 import { sendThreadMessageAction } from "./thread-actions";
 import { createAdminClient } from "./supabase/server";
+import { logAdmin } from "./admin-log";
 
 /** Админът изпраща новина до всички (или лично съобщение до един спотър): известие в сайта + push на телефона. */
 export async function sendNewsAction(text: string, to?: string): Promise<{ ok: true; count: number } | { error: string }> {
@@ -24,5 +25,6 @@ export async function sendNewsAction(text: string, to?: string): Promise<{ ok: t
   const { data } = await createAdminClient().from("profiles").select("id");
   const ids = (data ?? []).map((p) => p.id as string);
   await notifyUsers(ids, "news", { text: clean });
+  await logAdmin({ id: user.id, name: user.profile.display_name }, "news", { table: "notifications" }, { text: clean, count: ids.length });
   return { ok: true, count: ids.length };
 }

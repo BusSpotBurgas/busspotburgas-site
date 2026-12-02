@@ -1,17 +1,19 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { composeSign, drawLed, type SignContent } from "@/lib/led";
+import { composeSign, drawLed, type SignContent, type SignPattern } from "@/lib/led";
 import { GuessLine } from "./GuessLine";
+import { Kpp2 } from "./Kpp2";
 import { SignShare } from "./SignShare";
 
-export type Dest = { code: number; line: string; kind: "bus" | "express" | "trolley"; front: string; side: string; holiday?: boolean };
+export type Dest = { code: number; line: string; kind: "bus" | "express" | "trolley"; front: string; side: string; holiday?: boolean; pattern?: SignPattern };
 
 type L = {
   front: string; side: string; rear: string; mobitec: string; custom: string; bus: string; color: string;
   number: string; frontText: string; sideText: string; hint: string; customHint: string; reset: string;
   colors: Record<"amber" | "white" | "yellow" | "green" | "red" | "blue" | "own", string>;
   game: string;
+  panel: string; panelMobitec: string; panelKpp: string; kppHint: string;
   share: { image: string; video: string; making: string; failed: string; noVideo: string };
   guess: { title: string; hint: string; score: string; streak: string; best: string; right: string; wrong: string; next: string };
 };
@@ -29,6 +31,8 @@ const COLORS: { id: keyof L["colors"]; hex: string }[] = [
 const BUSES = {
   solaris: { name: "Solaris Urbino", front: 144, side: 112, rear: 40 },
   irizar: { name: "Irizar ie bus", front: 160, side: 112, rear: 40 },
+  // тролейбусите (напр. 13528) – с бордовия компютър KPP-2
+  skoda: { name: "Škoda 26Tr Solaris (тролейбус)", front: 144, side: 112, rear: 40 },
 } as const;
 const ROWS = 16;
 const SPEED = 22; // точки в секунда при плъзгане
@@ -373,6 +377,7 @@ function Controller({ dests, selected, onSelect, onClear, v }: { dests: Dest[]; 
 // ── Страницата ──────────────────────────────────────────────────────────
 export function SignSimulator({ dests, l }: { dests: Dest[]; l: L }) {
   const [bus, setBus] = useState<keyof typeof BUSES>("irizar");
+  const [panel, setPanel] = useState<"mobitec" | "kpp">("mobitec");
   const [mode, setMode] = useState<"mobitec" | "custom" | "game">("mobitec");
   const [color, setColor] = useState(COLORS[0].hex);
   const [sel, setSel] = useState<Dest | null>(dests.find((d) => d.code === 6) ?? dests[0] ?? null);
@@ -388,6 +393,11 @@ export function SignSimulator({ dests, l }: { dests: Dest[]; l: L }) {
       };
     }
     if (!sel) return { front: [{}], side: [{}], rear: [{}] };
+    // Тест на табелата (служебна линия 999 на KPP-2) – светят всички табели
+    if (sel.pattern) {
+      const p = [{ pattern: sel.pattern }];
+      return { front: p, side: p, rear: p };
+    }
     // Специални надписи (напр. „ЗА ГАРАЖ“) нямат номер – само текст отпред и отстрани
     const num = sel.line || undefined;
     // Отстрани е същото като отпред (главната табела)
@@ -397,6 +407,27 @@ export function SignSimulator({ dests, l }: { dests: Dest[]; l: L }) {
     return { front, side: front, rear: [num ? { num } : {}] };
   }, [mode, sel, custom]);
 
+  // Опциите на пулта (автобус и вид пулт) – показват се под табелите, над самия пулт
+  const busSelect = (
+    <label className="flex items-center gap-2 text-sm">
+      <span className="text-muted">{l.bus}</span>
+      <select value={bus} onChange={(e) => { const v = e.target.value as keyof typeof BUSES; setBus(v); setPanel(v === "skoda" ? "kpp" : "mobitec"); }} className="rounded-lg border border-line bg-surface px-2 py-1.5">
+        {Object.entries(BUSES).map(([k, v]) => (
+          <option key={k} value={k}>{v.name}</option>
+        ))}
+      </select>
+    </label>
+  );
+  const panelSelect = (
+    <label className="flex items-center gap-2 text-sm">
+      <span className="text-muted">{l.panel}</span>
+      <select value={panel} onChange={(e) => { const p = e.target.value as "mobitec" | "kpp"; setPanel(p); setBus(p === "kpp" ? "skoda" : bus === "skoda" ? "solaris" : bus); }} className="rounded-lg border border-line bg-surface px-2 py-1.5">
+        <option value="mobitec">{l.panelMobitec}</option>
+        <option value="kpp">{l.panelKpp}</option>
+      </select>
+    </label>
+  );
+
   const tab = (on: boolean) => `rounded-full px-4 py-2 text-sm font-semibold transition ${on ? "bg-sea-600 text-white" : "bg-surface text-ink ring-1 ring-line hover:ring-sea-300"}`;
 
   return (
@@ -405,15 +436,12 @@ export function SignSimulator({ dests, l }: { dests: Dest[]; l: L }) {
         <button type="button" className={tab(mode === "mobitec")} onClick={() => setMode("mobitec")}>{l.mobitec}</button>
         <button type="button" className={tab(mode === "custom")} onClick={() => setMode("custom")}>{l.custom}</button>
         <button type="button" className={tab(mode === "game")} onClick={() => setMode("game")}>🎲 {l.game}</button>
-        <span className="mx-1 hidden h-6 w-px bg-line sm:block" />
-        <label className="flex items-center gap-2 text-sm">
-          <span className="text-muted">{l.bus}</span>
-          <select value={bus} onChange={(e) => setBus(e.target.value as keyof typeof BUSES)} className="rounded-lg border border-line bg-surface px-2 py-1.5">
-            {Object.entries(BUSES).map(([k, v]) => (
-              <option key={k} value={k}>{v.name}</option>
-            ))}
-          </select>
-        </label>
+        {mode === "custom" && (
+          <>
+            <span className="mx-1 hidden h-6 w-px bg-line sm:block" />
+            {busSelect}
+          </>
+        )}
       </div>
 
       {mode === "game" ? (
@@ -451,8 +479,21 @@ export function SignSimulator({ dests, l }: { dests: Dest[]; l: L }) {
 
       {mode === "mobitec" ? (
         <section className="space-y-3">
-          <Controller v={bus} dests={dests} selected={sel} onSelect={setSel} onClear={() => setSel(null)} />
-          <p className="text-center text-sm text-muted">{l.hint}</p>
+          <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
+            {busSelect}
+            {panelSelect}
+          </div>
+          {panel === "kpp" ? (
+            <>
+              <Kpp2 dests={dests} onSelect={setSel} />
+              <p className="text-center text-sm text-muted">{l.kppHint}</p>
+            </>
+          ) : (
+            <>
+              <Controller v={bus === "skoda" ? "solaris" : bus} dests={dests} selected={sel} onSelect={setSel} onClear={() => setSel(null)} />
+              <p className="text-center text-sm text-muted">{l.hint}</p>
+            </>
+          )}
         </section>
       ) : (
         <section className="space-y-3 rounded-card border border-line bg-surface p-4 shadow-card">

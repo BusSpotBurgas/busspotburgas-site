@@ -78,21 +78,121 @@ function Options({ options, correct, picked, onPick, label }: { options: string[
   );
 }
 
+// ── Къде е автобусът на снимката? ───────────────────────────────────────
+const ZOOM = 3.2;
+
+/**
+ * Намира парче от снимката, на което има автобус (а не дървета или небе):
+ * снимката се смалява до ~160 точки и всяко възможно парче получава точки за
+ * ръбове (прозорци, номера, врати) и цветове на автобус (бяло, тъмносиньо, черни стъкла),
+ * а губи точки за зелено (дървета) и гладко светлосиньо (небе). Връща позиция за backgroundPosition.
+ */
+async function busSpot(src: string): Promise<{ x: number; y: number }> {
+  const fallback = { x: 35 + Math.random() * 30, y: 50 + Math.random() * 20 };
+  try {
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.src = src;
+    await img.decode();
+    const W = 160;
+    const H = Math.max(40, Math.round((W * img.naturalHeight) / img.naturalWidth));
+    const cv = document.createElement("canvas");
+    cv.width = W;
+    cv.height = H;
+    const ctx = cv.getContext("2d", { willReadFrequently: true });
+    if (!ctx) return fallback;
+    ctx.drawImage(img, 0, 0, W, H);
+    const px = ctx.getImageData(0, 0, W, H).data;
+    const lum = new Float32Array(W * H);
+    for (let i = 0; i < W * H; i++) lum[i] = 0.3 * px[i * 4] + 0.59 * px[i * 4 + 1] + 0.11 * px[i * 4 + 2];
+    const GX = new Float32Array(W * H);
+    const GY = new Float32Array(W * H);
+    for (let y = 0; y < H; y++)
+      for (let x = 0; x < W; x++) {
+        const i = y * W + x;
+        GX[i] = x < W - 1 ? Math.abs(lum[i] - lum[i + 1]) : 0;
+        GY[i] = y < H - 1 ? Math.abs(lum[i] - lum[i + W]) : 0;
+      }
+    // права линия: един и същ ръб продължава 4 точки (прозорци, врати, номера – не клони)
+    const lineAt = (x: number, y: number) => {
+      const i = y * W + x;
+      const h = x < W - 4 && GY[i] > 12 && GY[i + 1] > 12 && GY[i + 2] > 12 && GY[i + 3] > 12;
+      const v = y < H - 4 && GX[i] > 12 && GX[i + W] > 12 && GX[i + 2 * W] > 12 && GX[i + 3 * W] > 12;
+      return h || v ? 1 : 0;
+    };
+    // точки за всеки пиксел + сбор по правоъгълници (интегрално изображение)
+    const S = new Float64Array((W + 1) * (H + 1));
+    for (let y = 0; y < H; y++)
+      for (let x = 0; x < W; x++) {
+        const i = y * W + x;
+        const [r, g, b] = [px[i * 4], px[i * 4 + 1], px[i * 4 + 2]];
+        const L = lum[i];
+        const sat = Math.max(r, g, b) - Math.min(r, g, b);
+        const gx = GX[i];
+        const gy = GY[i];
+        const edge = gx + gy;
+        // клони и листа: ръбове едновременно във всички посоки (автобусът – прави линии)
+        const texture = Math.min(gx, gy) > 9 ? 1 : 0;
+        const green = g > r + 12 && g > b + 4 && sat > 22 ? 1 : 0;
+        // небе: светло и гладко (синьо, сиво или облачно бяло)
+        const sky = L > 135 && edge < 5 ? (b > r + 10 ? 1.3 : 0.9) : 0;
+        // боята на автобуса: тъмносиньо или тъмните стъкла (бялото не – прилича на небе)
+        const bus = (b > r + 35 && L > 20 && L < 120) || L < 35 ? 1 : 0;
+        const v = Math.min(edge, 60) / 60 + lineAt(x, y) * 2.2 + bus * 0.9 - green * 2.2 - sky - texture * 1.6;
+        S[(y + 1) * (W + 1) + x + 1] = v + S[y * (W + 1) + x + 1] + S[(y + 1) * (W + 1) + x] - S[y * (W + 1) + x];
+      }
+    // каква част от снимката се вижда при увеличение ZOOM в кутия 16:9
+    const fw = 1 / ZOOM;
+    const fh = Math.min(1, ((9 / 16) * (img.naturalWidth / img.naturalHeight)) / ZOOM);
+    const ww = Math.max(4, Math.round(W * fw));
+    const wh = Math.max(3, Math.round(H * fh));
+    const cands: { s: number; L: number; T: number }[] = [];
+    for (let T = 0; T + wh <= H; T += 3)
+      for (let L = 0; L + ww <= W; L += 4) {
+        const sum = S[(T + wh) * (W + 1) + L + ww] - S[T * (W + 1) + L + ww] - S[(T + wh) * (W + 1) + L] + S[T * (W + 1) + L];
+        // лек превес за средата (там обикновено е автобусът)
+        const cx = (L + ww / 2) / W - 0.5;
+        const cy = (T + wh / 2) / H - 0.55;
+        // горната третина обикновено е небе и клони
+        const high = (T + wh / 2) / H < 0.36 ? 0.7 : 0;
+        cands.push({ s: sum / (ww * wh) - Math.abs(cx) * 0.35 - Math.abs(cy) * 0.9 - high, L, T });
+      }
+    if (!cands.length) return fallback;
+    cands.sort((a, b) => b.s - a.s);
+    // случайно от най-добрите (различни места) – за да не е винаги едно и също парче
+    const best = cands[0].s;
+    const top = cands
+      .filter((c, i) => i === 0 || cands.slice(0, i).every((d) => Math.abs(d.L - c.L) > ww / 3 || Math.abs(d.T - c.T) > wh / 3))
+      .slice(0, 2)
+      .filter((c) => c.s >= best - Math.abs(best) * 0.12);
+    const c = top[Math.floor(Math.random() * top.length)];
+    const toPct = (start: number, size: number, total: number) => (total - size <= 0 ? 50 : (start / (total - size)) * 100);
+    return { x: toPct(c.L, ww, W), y: toPct(c.T, wh, H) };
+  } catch {
+    return fallback;
+  }
+}
+
 // ── Кой модел е това? ────────────────────────────────────────────────────
 
 function ModelQuiz({ photos, models, base, t }: { photos: P[]; models: M[]; base: string; t: GamesT }) {
   const name = (id: string) => models.find((m) => m.id === id)?.name ?? id;
   const usable = useMemo(() => models.filter((m) => photos.some((p) => p.model === m.id)), [models, photos]);
-  const [q, setQ] = useState<{ p: P; options: string[]; x: number; y: number } | null>(null);
+  const [q, setQ] = useState<{ p: P; options: string[]; x: number | null; y: number | null } | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
   const [s, setS] = useState({ ok: 0, all: 0, streak: 0 });
   const [best, saveBest] = useBest("game-model-best");
+  const reqId = useRef(0);
   const next = () => {
     const p = rnd(photos);
     const others = shuffle(models.filter((m) => m.id !== p.model)).slice(0, 3).map((m) => m.id);
-    // Част от снимката: случайно място, увеличено 3 пъти
-    setQ({ p, options: shuffle([p.model, ...others]), x: 10 + Math.random() * 80, y: 25 + Math.random() * 55 });
+    // Част от снимката, увеличена 3,2 пъти – там, където е автобусът (не дървета/небе)
+    setQ({ p, options: shuffle([p.model, ...others]), x: null, y: null });
     setPicked(null);
+    const id = ++reqId.current;
+    busSpot(`${base}/${p.id}/display`).then((spot) => {
+      if (id === reqId.current) setQ((cur) => (cur && cur.p.id === p.id ? { ...cur, ...spot } : cur));
+    });
   };
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -107,16 +207,21 @@ function ModelQuiz({ photos, models, base, t }: { photos: P[]; models: M[]; base
         <p className="text-sm text-muted">{t.model.hint}</p>
         <Score ok={s.ok} all={s.all} streak={s.streak} best={best} t={t} />
       </div>
-      <div
-        className="aspect-video w-full overflow-hidden rounded-card bg-night bg-no-repeat transition-all duration-700"
-        style={{
-          backgroundImage: `url(${base}/${q.p.id}/display)`,
-          backgroundSize: picked ? "cover" : "320%",
-          backgroundPosition: picked ? "center" : `${q.x}% ${q.y}%`,
-        }}
-        role="img"
-        aria-label="?"
-      />
+      {q.x === null && !picked ? (
+        // докато се намери автобусът на снимката – нищо не издаваме
+        <div className="grid aspect-video w-full animate-pulse place-items-center rounded-card bg-night text-3xl" aria-label="…">🔍</div>
+      ) : (
+        <div
+          className="aspect-video w-full overflow-hidden rounded-card bg-night bg-no-repeat transition-all duration-700"
+          style={{
+            backgroundImage: `url(${base}/${q.p.id}/display)`,
+            backgroundSize: picked ? "cover" : `${ZOOM * 100}%`,
+            backgroundPosition: picked ? "center" : `${q.x}% ${q.y}%`,
+          }}
+          role="img"
+          aria-label="?"
+        />
+      )}
       <Options
         options={q.options}
         correct={q.p.model}

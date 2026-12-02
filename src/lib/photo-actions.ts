@@ -21,6 +21,7 @@ import {
   type RejectReason,
 } from "./photo-shared";
 import * as store from "./photo-store";
+import { logAdmin } from "./admin-log";
 import { createAdminClient, createSessionClient } from "./supabase/server";
 
 export type ActionResult = { ok?: boolean; error?: string; id?: string; status?: string };
@@ -417,6 +418,71 @@ async function notifyAuthor(photoId: string, kind: "approved" | "rejected" | "ed
   } catch (e) {
     console.error("notify:", e);
   }
+}
+
+/**
+ * Админът изтрива снимка (и вече публикувана) с причина.
+ * Авторът получава известие в сайта + имейл с причината (имейлът идва винаги – важно е).
+ */
+export async function adminDeletePhotoAction(id: string, reason: string, note: string): Promise<ActionResult> {
+  const me = await requireAdmin();
+  if (!UUID_RE.test(id) || !REJECT_REASONS.includes(reason as RejectReason)) return { error: "generic" };
+  const why = clean(note, 300);
+  const admin = createAdminClient();
+  const { data: p } = await admin
+    .from("photos")
+    .select("user_id,status,also_fleet,vehicles(fleet_number),profiles:user_id(locale,display_name)")
+    .eq("id", id)
+    .maybeSingle();
+  const row = p as unknown as {
+    user_id: string | null;
+    status: string;
+    also_fleet: string[] | null;
+    vehicles: { fleet_number: string } | null;
+    profiles: { locale: string; display_name: string | null } | null;
+  } | null;
+  if (!row) return { error: "generic" };
+  const fleet = row.vehicles?.fleet_number ?? "";
+  // имейлът на автора – взимаме го ПРЕДИ изтриването
+  const email = row.user_id ? (await admin.auth.admin.getUserById(row.user_id)).data.user?.email ?? null : null;
+
+  const db = await createSessionClient(); // през входа на админа – така се записва и в дневника
+  const { error } = await db.from("photos").delete().eq("id", id);
+  if (error) return { error: "generic" };
+  if (row.user_id) await store.removePrivate(row.user_id, id);
+  await unpublish(id);
+  refresh();
+  updateTag(`photo:${id}`);
+  for (const n of new Set([fleet, ...(row.also_fleet ?? [])])) if (n) updateTag(`vehicle:${n}`);
+
+  after(async () => {
+    const en = row.profiles?.locale === "en";
+    const lang = en ? "en" : "bg";
+    const reasonText = REASON_TEXT[reason as RejectReason][lang] + (why ? ` – ${why}` : "");
+    if (row.user_id) await notifyUsers([row.user_id], "photo_deleted", { fleet, text: reasonText });
+    if (email) {
+      const title = en ? `Your photo of ${fleet} was removed` : `Снимката ти на ${fleet} беше изтрита`;
+      const lines = [
+        `${en ? "Reason" : "Причина"}: ${reasonText}`,
+        en ? "If you think this is a mistake, write to the admin from the site." : "Ако смяташ, че е грешка, пиши на админа от сайта.",
+      ];
+      const href = `${SITE}/${lang}/messages`;
+      await sendMail(
+        email,
+        `${title} · busspotburgas`,
+        layout({ title, lines, button: { label: en ? "Write to the admin" : "Пиши на админа", href }, footer: en ? "This email is about your photo on busspotburgas." : "Този имейл е за твоя снимка в busspotburgas." }),
+        [title, ...lines, href].join("\n")
+      ).catch(() => undefined);
+    }
+    await logAdmin({ id: me.id, name: me.profile.display_name }, "delete_photo", { table: "photos", id }, {
+      about: { fleet, user: row.profiles?.display_name ?? null },
+      reason: REASON_TEXT[reason as RejectReason].bg,
+      note: why || null,
+      was: row.status,
+      emailed: Boolean(email),
+    });
+  });
+  return { ok: true };
 }
 
 /** Бонусите на снимка (само позволените ключове). Връща колко точки са дадени. */

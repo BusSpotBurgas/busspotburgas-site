@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { AdminPhotoEditor } from "@/components/AdminPhotoEditor";
+import { AdminDeletePhoto } from "@/components/AdminDeletePhoto";
 import { BonusEditor } from "@/components/BonusEditor";
 import { ClaimButton, DownloadOriginal, SwipeNav } from "@/components/PhotoClient";
 import { MembersOnly } from "@/components/MembersOnly";
@@ -169,6 +170,14 @@ async function Viewer({ photoId, authorId, t, lang, edit, bonuses }: { photoId: 
           <summary className="cursor-pointer text-sm font-semibold">⭐ {t.bonusUi.title} (admin)</summary>
           <div className="mt-3">
             <BonusEditor id={photoId} initial={bonuses} t={t} error={t.errors.generic} />
+          </div>
+        </details>
+      )}
+      {user?.profile.role === "admin" && (
+        <details className="rounded-card border border-scrapped/40 bg-surface p-4 shadow-card">
+          <summary className="cursor-pointer text-sm font-semibold text-scrapped">🗑 Изтрий снимката (admin)</summary>
+          <div className="mt-3">
+            <AdminDeletePhoto id={photoId} back={edit.fleet ? `/${lang}/bus/${edit.fleet}` : `/${lang}`} reasons={t.reasons} error={t.errors.generic} />
           </div>
         </details>
       )}

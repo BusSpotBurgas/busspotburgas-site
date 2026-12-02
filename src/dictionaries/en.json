@@ -741,7 +741,11 @@
       "right": "Correct! 🎉",
       "wrong": "No – it is line {x}",
       "next": "Next"
-    }
+    },
+    "panel": "Panel",
+    "panelMobitec": "Mobitec (signs)",
+    "panelKpp": "KPP-2 (on-board computer)",
+    "kppHint": "“Option” (C) → Options → “Stop the trip” → Main menu → “Line” → pick a line and direction with the ⌐/⌙ rocker and “Confirm” (middle button). Line 999 – service texts and sign tests. Works with the keyboard too (arrows, Enter, Esc)."
   },
   "perms": {
     "lines": "Lines & timetables",
@@ -943,7 +947,9 @@
       "iosSteps": "1. Tap the Share button (square with an arrow) in Safari.\n2. Choose “Add to Home Screen”.\n3. Tap “Add” – the busspotburgas icon appears with your other apps.",
       "close": "Got it"
     },
-    "themeLead": "Press 🌙 / ☀️ to switch. Your choice is remembered on this device."
+    "themeLead": "Press 🌙 / ☀️ to switch. Your choice is remembered on this device.",
+    "xmasOn": "Turn on Christmas decorations",
+    "xmasOff": "Turn off Christmas decorations"
   },
   "games": {
     "title": "Games",

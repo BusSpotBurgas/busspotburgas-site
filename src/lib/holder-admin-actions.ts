@@ -3,6 +3,7 @@
 import { updateTag } from "next/cache";
 import { getCurrentUser } from "./auth";
 import { createAdminClient, createSessionClient } from "./supabase/server";
+import { logAdmin } from "./admin-log";
 
 type R = { ok: true } | { error: string };
 const FLEET_RE = /^[0-9A-Za-z-]{1,10}$/;
@@ -58,14 +59,17 @@ export async function adminDeleteUserAction(userId: string): Promise<R> {
   const db = await adminDb();
   if (!db) return { error: "not_admin" };
   const admin = createAdminClient();
-  const { data: p } = await admin.from("profiles").select("role").eq("id", userId).maybeSingle();
+  const { data: p } = await admin.from("profiles").select("role,display_name,city").eq("id", userId).maybeSingle();
   if (!p) return { error: "not_found" };
   if (p.role === "admin") return { error: "is_admin" };
   // Снимката на профила
   const { data: files } = await admin.storage.from("avatars").list(userId);
   if (files?.length) await admin.storage.from("avatars").remove(files.map((x) => `${userId}/${x.name}`));
+  const { data: au } = await admin.auth.admin.getUserById(userId);
   const { error } = await admin.auth.admin.deleteUser(userId);
   if (error) return { error: "generic" };
+  const me = await getCurrentUser();
+  if (me) await logAdmin({ id: me.id, name: me.profile.display_name }, "delete_user", { table: "profiles", id: userId }, { about: { name: p.display_name, city: p.city, email: au.user?.email ?? null } });
   updateTag("spotters");
   updateTag("fleet");
   updateTag("photos");
