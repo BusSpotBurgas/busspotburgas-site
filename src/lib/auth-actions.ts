@@ -1,6 +1,7 @@
 "use server";
 
 import type { AuthError } from "@supabase/supabase-js";
+import { logAdminLogin } from "./admin-log";
 import { redirect } from "next/navigation";
 import { afterLoginPath, safeNext, siteOrigin } from "./auth";
 import { createSessionClient } from "./supabase/server";
@@ -63,6 +64,7 @@ export async function signInAction(_: FormState, f: FormData): Promise<FormState
     options: { captchaToken: str(f, "captcha") || undefined },
   });
   if (error || !data.user) return { error: error ? mapError(error) : "generic" };
+  await logAdminLogin(data.user.id, "password");
 
   const next = safeNext(str(f, "next"));
   const { data: aal } = await db.auth.mfa.getAuthenticatorAssuranceLevel();

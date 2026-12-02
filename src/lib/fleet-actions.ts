@@ -1,6 +1,7 @@
 "use server";
 
 import { updateTag } from "next/cache";
+import { logAdmin } from "./admin-log";
 import { getCurrentUser } from "./auth";
 import { notifyUsers } from "./notify";
 import { createAdminClient, createSessionClient } from "./supabase/server";
@@ -24,6 +25,7 @@ export async function adminSetStatusAction(fleet: string, status: string): Promi
     await admin.from("vehicle_holders").delete().eq("vehicle_id", v.id).eq("role", "partner");
     await admin.from("vehicle_holders").delete().eq("vehicle_id", v.id);
     await notifyUsers((holders ?? []).map((h) => h.user_id as string), "vehicle_scrapped", { fleet });
+    await logAdmin({ id: user.id, name: user.profile.display_name }, "scrap_holders", { table: "vehicle_holders", id: String(v.id) }, { about: { fleet }, count: (holders ?? []).length });
   }
   updateTag("fleet");
   updateTag(`vehicle:${fleet}`);
