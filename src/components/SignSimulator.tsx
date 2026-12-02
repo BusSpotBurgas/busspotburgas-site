@@ -31,6 +31,8 @@ const COLORS: { id: keyof L["colors"]; hex: string }[] = [
 const BUSES = {
   solaris: { name: "Solaris Urbino", front: 144, side: 112, rear: 40 },
   irizar: { name: "Irizar ie bus", front: 160, side: 112, rear: 40 },
+  // тролейбусите (напр. 13528) – с бордовия компютър KPP-2
+  skoda: { name: "Škoda 26Tr Solaris (тролейбус)", front: 144, side: 112, rear: 40 },
 } as const;
 const ROWS = 16;
 const SPEED = 22; // точки в секунда при плъзгане
@@ -409,7 +411,7 @@ export function SignSimulator({ dests, l }: { dests: Dest[]; l: L }) {
   const busSelect = (
     <label className="flex items-center gap-2 text-sm">
       <span className="text-muted">{l.bus}</span>
-      <select value={bus} onChange={(e) => setBus(e.target.value as keyof typeof BUSES)} className="rounded-lg border border-line bg-surface px-2 py-1.5">
+      <select value={bus} onChange={(e) => { const v = e.target.value as keyof typeof BUSES; setBus(v); setPanel(v === "skoda" ? "kpp" : "mobitec"); }} className="rounded-lg border border-line bg-surface px-2 py-1.5">
         {Object.entries(BUSES).map(([k, v]) => (
           <option key={k} value={k}>{v.name}</option>
         ))}
@@ -419,7 +421,7 @@ export function SignSimulator({ dests, l }: { dests: Dest[]; l: L }) {
   const panelSelect = (
     <label className="flex items-center gap-2 text-sm">
       <span className="text-muted">{l.panel}</span>
-      <select value={panel} onChange={(e) => setPanel(e.target.value as "mobitec" | "kpp")} className="rounded-lg border border-line bg-surface px-2 py-1.5">
+      <select value={panel} onChange={(e) => { const p = e.target.value as "mobitec" | "kpp"; setPanel(p); setBus(p === "kpp" ? "skoda" : bus === "skoda" ? "solaris" : bus); }} className="rounded-lg border border-line bg-surface px-2 py-1.5">
         <option value="mobitec">{l.panelMobitec}</option>
         <option value="kpp">{l.panelKpp}</option>
       </select>
@@ -488,7 +490,7 @@ export function SignSimulator({ dests, l }: { dests: Dest[]; l: L }) {
             </>
           ) : (
             <>
-              <Controller v={bus} dests={dests} selected={sel} onSelect={setSel} onClear={() => setSel(null)} />
+              <Controller v={bus === "skoda" ? "solaris" : bus} dests={dests} selected={sel} onSelect={setSel} onClear={() => setSel(null)} />
               <p className="text-center text-sm text-muted">{l.hint}</p>
             </>
           )}
