@@ -5,7 +5,7 @@ import type { SignPattern } from "@/lib/led";
 import type { Dest } from "./SignSimulator";
 
 /**
- * Бордовият компютър SiMS KPP-2 от кабината (по видео от автобус на Бургасбус).
+ * Бордовият компютър KPP-2 от кабината (по видео от автобус на Бургасбус).
  * Шофьорът избира линия и посока – табелите отвън се сменят.
  * Служебната линия 999 има специалните надписи и тестовете на табелата.
  */
@@ -280,7 +280,7 @@ export function Kpp2({ dests, onSelect }: { dests: Dest[]; onSelect: (d: KppPick
         <>
           <p className="border-b border-[#2b3a12]/60 font-bold">Информация</p>
           <div className="flex-1 text-[11px] leading-snug">
-            <p>SiMS KPP-2 · Бургасбус</p>
+            <p>KPP-2 · Бургасбус</p>
             <p>Шофьор: {driver}</p>
             <p>Линия: {cur ? `${cur.line}/${cur.idx}` : "—"}</p>
             <p>Симулатор · busspotburgas</p>
@@ -308,10 +308,10 @@ export function Kpp2({ dests, onSelect }: { dests: Dest[]; onSelect: (d: KppPick
   return (
     <div className="mx-auto w-full max-w-[720px] rounded-[18px] bg-[#1d1f22] p-2 shadow-lift">
       <div className="rounded-[14px] bg-gradient-to-b from-[#d9dee3] to-[#bfc6cd] p-3 ring-1 ring-black/30 sm:p-4">
-        {/* горе: захранване, SiMS, слот за карта */}
+        {/* горе: захранване, надпис (без марката на производителя), слот за карта */}
         <div className="mb-2 flex items-center gap-3">
           <span className="grid size-8 place-items-center rounded-full border-2 border-[#3f7fb7] bg-[#e9eef2] text-[#d6342c]" aria-hidden="true">⏻</span>
-          <span className="font-display text-2xl font-extrabold tracking-wide text-[#2f6fa8]">SiMS</span>
+          <span className="font-display text-lg font-extrabold uppercase tracking-wide text-[#2f6fa8]">Бордови компютър</span>
           <span className="ml-auto hidden items-center gap-1 rounded-md bg-[#2f6fa8] px-2 py-1 text-[10px] font-bold text-white sm:flex">
             CF <span className="inline-block h-2 w-20 rounded-sm bg-[#1a1b1d]" /> ▲
           </span>
