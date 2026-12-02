@@ -34,6 +34,7 @@ function badgeText(d: NotifData, l: L) {
 
 const T: Record<string, (d: NotifData, l: L) => string> = {
   photo_approved: (d, l) => (l === "bg" ? `Снимката ти на ${d.fleet} е одобрена ✅` : `Your photo of ${d.fleet} is approved ✅`),
+  photo_deleted: (d, l) => (l === "bg" ? `🗑 Админът изтри снимката ти на ${d.fleet}. Причина: ${d.text ?? "—"}` : `🗑 The admin removed your photo of ${d.fleet}. Reason: ${d.text ?? "—"}`),
   photo_rejected: (d, l) => (l === "bg" ? `Снимката ти на ${d.fleet} не е одобрена` : `Your photo of ${d.fleet} was not approved`),
   photo_edited: (d, l) => (l === "bg" ? `Админът поправи снимката ти на ${d.fleet}` : `The admin corrected your photo of ${d.fleet}`),
   invite_received: (d, l) => (l === "bg" ? `${d.from} иска да стане ортак на ${d.fleet} 🤝` : `${d.from} wants to co-own ${d.fleet} 🤝`),
@@ -88,7 +89,7 @@ export function notifHref(type: string, data: NotifData, lang: L): string {
   if (type === "badge" || type === "rank") return `/${lang}/me`;
   if (type.startsWith("invite") || type.startsWith("owner_")) return `/${lang}/me#holders-activity`;
   if (type === "vehicle_scrapped") return `/${lang}/settings/holders`;
-  if (type === "photo_rejected") return `/${lang}/me/photos`;
+  if (type === "photo_rejected" || type === "photo_deleted") return `/${lang}/me/photos`;
   if (data.photo) return `/${lang}/photo/${data.photo}`;
   if (data.fleet) return `/${lang}/bus/${data.fleet}`;
   return `/${lang}/notifications`;
