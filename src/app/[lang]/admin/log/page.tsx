@@ -17,7 +17,7 @@ type Row = {
   action: string;
   target_table: string | null;
   target_id: string | null;
-  details: { changes?: Record<string, unknown>; about?: { fleet?: string; name?: string; user?: string; email?: string; city?: string }; text?: string; count?: number; method?: string };
+  details: { changes?: Record<string, unknown>; about?: { fleet?: string; name?: string; user?: string; email?: string; city?: string }; text?: string; count?: number; method?: string; reason?: string; note?: string | null; emailed?: boolean };
   created_at: string;
 };
 
@@ -74,6 +74,7 @@ function summary(r: Row): string {
     case "login": return `влезе в профила (${r.details.method === "google" ? "Google" : "имейл и парола"})`;
     case "news": return `изпрати новина до всички (${r.details.count ?? 0} души): „${show(r.details.text)}“`;
     case "delete_user": return `ИЗТРИ профила на ${a.name ?? "?"}${a.email ? ` (${a.email})` : ""}`;
+    case "delete_photo": return `ИЗТРИ снимка${a.fleet ? ` на ${a.fleet}` : ""}${a.user ? ` от ${a.user}` : ""} – причина: ${r.details.reason ?? "?"}${r.details.note ? ` (${r.details.note})` : ""}${r.details.emailed ? " · имейл до автора" : ""}`;
     case "scrap_holders": return `бракува ${a.fleet ?? "?"} и махна титулярите ѝ (${r.details.count ?? 0})`;
   }
   const t = r.target_table ?? "";
@@ -132,7 +133,7 @@ async function Log({ lang, searchParams }: { lang: Locale; searchParams: PagePro
   let q = db.from("admin_log").select("id,admin_id,admin_name,action,target_table,target_id,details,created_at").order("id", { ascending: false }).limit(PAGE);
   if (who) q = q.eq("admin_id", who);
   if (what === "login") q = q.eq("action", "login");
-  else if (what === "other") q = q.in("action", ["news", "delete_user", "scrap_holders"]);
+  else if (what === "other") q = q.in("action", ["news", "delete_user", "scrap_holders", "delete_photo"]);
   else if (what) q = q.eq("target_table", what);
   if (before) q = q.lt("id", before);
   const [{ data }, { data: admins }] = await Promise.all([q, db.from("profiles").select("id,display_name").eq("role", "admin").order("display_name")]);
@@ -171,7 +172,7 @@ async function Log({ lang, searchParams }: { lang: Locale; searchParams: PagePro
         <div className="flex flex-wrap gap-1.5">
           <Link href={href({ what: "" })} className={chip(!what)}>Всичко</Link>
           <Link href={href({ what: "login" })} className={chip(what === "login")}>🔑 Входове</Link>
-          <Link href={href({ what: "other" })} className={chip(what === "other")}>⚠️ Новини, изтрити профили</Link>
+          <Link href={href({ what: "other" })} className={chip(what === "other")}>⚠️ Новини, изтрити профили и снимки</Link>
           {["photos", "profiles", "vehicles", "vehicle_holders", "photo_comments", "videos", "challenges", "ideas", "admin_messages", "roles"].map((t) => (
             <Link key={t} href={href({ what: t })} className={chip(what === t)}>{TABLES[t]}</Link>
           ))}
@@ -187,7 +188,7 @@ async function Log({ lang, searchParams }: { lang: Locale; searchParams: PagePro
             const head = i === 0 || day(rows[i - 1].created_at) !== d ? <li key={`d${r.id}`} className="pt-3 text-xs font-bold uppercase tracking-wider text-muted">{d}</li> : null;
             const changes = Object.entries(r.details.changes ?? {}).filter(([k]) => !SKIP.has(k));
             const l = link(r, lang);
-            const danger = r.action === "delete" || r.action === "delete_user";
+            const danger = r.action === "delete" || r.action === "delete_user" || r.action === "delete_photo";
             return [
               head,
               <li key={r.id} className={`rounded-xl border bg-surface p-3 text-sm shadow-card ${danger ? "border-scrapped/40" : "border-line"}`}>
