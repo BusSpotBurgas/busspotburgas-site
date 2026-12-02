@@ -5,6 +5,7 @@ import { getUnreadCount } from "@/lib/social";
 import type { Dictionary, Locale } from "@/lib/i18n";
 import { IconBell, IconSearch } from "./icons";
 import { InstallApp, ThemeToggle } from "./Extras";
+import { XmasToggle } from "./Xmas";
 import { Logo } from "./Logo";
 import { LangSwitch, LangSwitchView, TopNav, TopNavView } from "./Nav";
 import { Avatar } from "./ProfileForm";
@@ -35,6 +36,7 @@ export function Header({ lang, t }: { lang: Locale; t: Dictionary }) {
           <Suspense fallback={<span className="grid size-8 place-items-center text-muted min-[400px]:size-9"><IconBell className="size-5" /></span>}>
             <Bell lang={lang} label={t.nav.notifications} />
           </Suspense>
+          <XmasToggle label={{ on: t.extras.xmasOn, off: t.extras.xmasOff }} />
           <ThemeToggle label={t.extras.theme} />
           <Suspense fallback={<LangSwitchView lang={lang} label={t.nav.language} pathname={`/${lang}`} />}>
             <LangSwitch lang={lang} label={t.nav.language} />
@@ -97,6 +99,7 @@ export function Footer({ t, lang }: { t: Dictionary; lang: Locale }) {
           <Link href={`/${lang}/spotters`} className="hover:text-ink">👥 {t.spotters.title}</Link>
           <Link href={`/${lang}/models`} className="hover:text-ink">⚖️ {t.models.title}</Link>
           <InstallApp t={t.extras.install} />
+          <XmasToggle variant="text" label={{ on: t.extras.xmasOn, off: t.extras.xmasOff }} />
           <Link href={`/${lang}/rules`} className="hover:text-ink">{t.footer.rules}</Link>
           <Link href={`/${lang}/privacy`} className="hover:text-ink">{t.footer.privacy}</Link>
           <a href="https://www.tiktok.com/@busspotburgas_site" target="_blank" rel="noopener noreferrer" className="hover:text-ink">

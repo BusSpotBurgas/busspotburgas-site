@@ -120,3 +120,39 @@ h1, h2, h3 {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ── Коледа: лампички под горната лента (класът xmas идва от Xmas.tsx / скрипта в <head>) ── */
+html.xmas header::before,
+html.xmas header::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -6px;
+  height: 10px;
+  pointer-events: none;
+  background-repeat: repeat-x;
+  background-size: 72px 10px;
+  animation: xmas-twinkle 1.8s ease-in-out infinite alternate;
+}
+html.xmas header::before {
+  background-image:
+    radial-gradient(circle at 9px 5px, #ff4d4d 0 3px, transparent 3.6px),
+    radial-gradient(circle at 45px 5px, #38e27a 0 3px, transparent 3.6px);
+  filter: drop-shadow(0 0 3px rgba(255, 120, 120, 0.8));
+}
+html.xmas header::after {
+  background-image:
+    radial-gradient(circle at 27px 5px, #ffd21f 0 3px, transparent 3.6px),
+    radial-gradient(circle at 63px 5px, #3aa3ff 0 3px, transparent 3.6px);
+  filter: drop-shadow(0 0 3px rgba(255, 220, 120, 0.8));
+  animation-delay: -0.9s;
+}
+@keyframes xmas-twinkle {
+  from { opacity: 0.45; }
+  to { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html.xmas header::before,
+  html.xmas header::after { animation: none; }
+}

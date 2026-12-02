@@ -6,6 +6,7 @@ import { BottomNav, BottomNavView } from "@/components/Nav";
 import { Suspense } from "react";
 import { RegisterSW } from "@/components/RegisterSW";
 import { Analytics } from "@/components/Analytics";
+import { Snow } from "@/components/Xmas";
 import { getDictionary, hasLocale, locales } from "@/lib/i18n";
 import "../globals.css";
 
@@ -68,7 +69,7 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
             2) Тъмен режим: избраното от човека, иначе както е телефонът – преди да се нарисува страницата */}
         <script
           dangerouslySetInnerHTML={{
-            __html: `try{for(var n=document.head.firstChild;n;){var x=n.nextSibling;if(n.nodeType===8||(n.nodeType===3&&!n.data.trim()))n.remove();n=x}}catch(e){}try{var t=localStorage.getItem("theme");if(t==="dark"||(!t&&matchMedia("(prefers-color-scheme: dark)").matches))document.documentElement.classList.add("dark")}catch(e){}`,
+            __html: `try{for(var n=document.head.firstChild;n;){var x=n.nextSibling;if(n.nodeType===8||(n.nodeType===3&&!n.data.trim()))n.remove();n=x}}catch(e){}try{var t=localStorage.getItem("theme");if(t==="dark"||(!t&&matchMedia("(prefers-color-scheme: dark)").matches))document.documentElement.classList.add("dark")}catch(e){}try{var d=new Date();if((d.getMonth()===11||(d.getMonth()===0&&d.getDate()<=7))&&localStorage.getItem("xmas")!=="off")document.documentElement.classList.add("xmas")}catch(e){}`,
           }}
         />
       </head>
@@ -79,6 +80,7 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
         <Suspense fallback={<BottomNavView lang={lang} labels={navLabels} pathname="" />}>
           <BottomNav lang={lang} labels={navLabels} />
         </Suspense>
+        <Snow />
         <RegisterSW />
         <Analytics />
       </body>
