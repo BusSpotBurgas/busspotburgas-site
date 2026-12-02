@@ -745,7 +745,7 @@
     "panel": "Panel",
     "panelMobitec": "Mobitec (signs)",
     "panelKpp": "KPP-2 (on-board computer)",
-    "kppHint": "Type a line number and ✓ → pick a direction with ⌐ or ↓ and “Confirm”. Line 999 – service texts and sign tests. “Option” (C) opens the menu. Works with the keyboard too."
+    "kppHint": "“Option” (C) → Options → “Stop the trip” → Main menu → “Line” → pick a line and direction with the ⌐/⌙ rocker and “Confirm” (middle button). Line 999 – service texts and sign tests. Works with the keyboard too (arrows, Enter, Esc)."
   },
   "perms": {
     "lines": "Lines & timetables",
