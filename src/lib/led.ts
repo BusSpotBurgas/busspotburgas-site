@@ -76,7 +76,28 @@ function blit(dst: Uint8Array, cols: number, rows: number, src: Bits, x0: number
   }
 }
 
-export type SignContent = { num?: string; text?: string };
+/** Тестови шаблони на табелата (от служебната линия 999 на бордовия компютър). */
+export type SignPattern = "edges" | "black" | "white" | "grid1" | "grid2" | "vert1" | "vert2" | "horiz1" | "horiz2";
+export type SignContent = { num?: string; text?: string; pattern?: SignPattern };
+
+function patternBits(cols: number, rows: number, p: SignPattern) {
+  const data = new Uint8Array(cols * rows);
+  for (let y = 0; y < rows; y++)
+    for (let x = 0; x < cols; x++) {
+      const on =
+        p === "white" ? true :
+        p === "black" ? false :
+        p === "edges" ? x === 0 || x === cols - 1 :
+        p === "grid1" ? (x + y) % 2 === 0 :
+        p === "grid2" ? (x + y) % 2 === 1 :
+        p === "vert1" ? x % 2 === 0 :
+        p === "vert2" ? x % 2 === 1 :
+        p === "horiz1" ? y % 2 === 0 :
+        y % 2 === 1;
+      if (on) data[y * cols + x] = 1;
+    }
+  return data;
+}
 
 /**
  * Сглобява табела: голям номер вляво + текст вдясно.
@@ -84,6 +105,7 @@ export type SignContent = { num?: string; text?: string };
  * Връща и дали текстът се плъзга.
  */
 export function composeSign(cols: number, rows: number, s: SignContent, offset: number): { data: Uint8Array; scrolling: boolean; period: number } {
+  if (s.pattern) return { data: patternBits(cols, rows, s.pattern), scrolling: false, period: 0 };
   const data = new Uint8Array(cols * rows);
   let start = 0;
   if (s.num) {

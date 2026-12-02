@@ -1,17 +1,19 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { composeSign, drawLed, type SignContent } from "@/lib/led";
+import { composeSign, drawLed, type SignContent, type SignPattern } from "@/lib/led";
 import { GuessLine } from "./GuessLine";
+import { Kpp2 } from "./Kpp2";
 import { SignShare } from "./SignShare";
 
-export type Dest = { code: number; line: string; kind: "bus" | "express" | "trolley"; front: string; side: string; holiday?: boolean };
+export type Dest = { code: number; line: string; kind: "bus" | "express" | "trolley"; front: string; side: string; holiday?: boolean; pattern?: SignPattern };
 
 type L = {
   front: string; side: string; rear: string; mobitec: string; custom: string; bus: string; color: string;
   number: string; frontText: string; sideText: string; hint: string; customHint: string; reset: string;
   colors: Record<"amber" | "white" | "yellow" | "green" | "red" | "blue" | "own", string>;
   game: string;
+  panel: string; panelMobitec: string; panelKpp: string; kppHint: string;
   share: { image: string; video: string; making: string; failed: string; noVideo: string };
   guess: { title: string; hint: string; score: string; streak: string; best: string; right: string; wrong: string; next: string };
 };
@@ -373,6 +375,7 @@ function Controller({ dests, selected, onSelect, onClear, v }: { dests: Dest[]; 
 // ── Страницата ──────────────────────────────────────────────────────────
 export function SignSimulator({ dests, l }: { dests: Dest[]; l: L }) {
   const [bus, setBus] = useState<keyof typeof BUSES>("irizar");
+  const [panel, setPanel] = useState<"mobitec" | "kpp">("mobitec");
   const [mode, setMode] = useState<"mobitec" | "custom" | "game">("mobitec");
   const [color, setColor] = useState(COLORS[0].hex);
   const [sel, setSel] = useState<Dest | null>(dests.find((d) => d.code === 6) ?? dests[0] ?? null);
@@ -388,6 +391,11 @@ export function SignSimulator({ dests, l }: { dests: Dest[]; l: L }) {
       };
     }
     if (!sel) return { front: [{}], side: [{}], rear: [{}] };
+    // Тест на табелата (служебна линия 999 на KPP-2) – светят всички табели
+    if (sel.pattern) {
+      const p = [{ pattern: sel.pattern }];
+      return { front: p, side: p, rear: p };
+    }
     // Специални надписи (напр. „ЗА ГАРАЖ“) нямат номер – само текст отпред и отстрани
     const num = sel.line || undefined;
     // Отстрани е същото като отпред (главната табела)
@@ -414,6 +422,15 @@ export function SignSimulator({ dests, l }: { dests: Dest[]; l: L }) {
             ))}
           </select>
         </label>
+        {mode === "mobitec" && (
+          <label className="flex items-center gap-2 text-sm">
+            <span className="text-muted">{l.panel}</span>
+            <select value={panel} onChange={(e) => setPanel(e.target.value as "mobitec" | "kpp")} className="rounded-lg border border-line bg-surface px-2 py-1.5">
+              <option value="mobitec">{l.panelMobitec}</option>
+              <option value="kpp">{l.panelKpp}</option>
+            </select>
+          </label>
+        )}
       </div>
 
       {mode === "game" ? (
@@ -451,8 +468,17 @@ export function SignSimulator({ dests, l }: { dests: Dest[]; l: L }) {
 
       {mode === "mobitec" ? (
         <section className="space-y-3">
-          <Controller v={bus} dests={dests} selected={sel} onSelect={setSel} onClear={() => setSel(null)} />
-          <p className="text-center text-sm text-muted">{l.hint}</p>
+          {panel === "kpp" ? (
+            <>
+              <Kpp2 dests={dests} onSelect={setSel} />
+              <p className="text-center text-sm text-muted">{l.kppHint}</p>
+            </>
+          ) : (
+            <>
+              <Controller v={bus} dests={dests} selected={sel} onSelect={setSel} onClear={() => setSel(null)} />
+              <p className="text-center text-sm text-muted">{l.hint}</p>
+            </>
+          )}
         </section>
       ) : (
         <section className="space-y-3 rounded-card border border-line bg-surface p-4 shadow-card">
