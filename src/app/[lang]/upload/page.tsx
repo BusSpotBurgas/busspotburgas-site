@@ -6,7 +6,7 @@ import { Suspense } from "react";
 import { Uploader } from "@/components/Uploader";
 import { can, requireUser } from "@/lib/auth";
 import { getFleet } from "@/lib/fleet";
-import { getStops } from "@/lib/photo-map";
+import { PLACE_NAMES, getStops } from "@/lib/photo-map";
 import { getDictionary, hasLocale, type Locale } from "@/lib/i18n";
 
 export const metadata: Metadata = { robots: { index: false } };
@@ -55,7 +55,7 @@ async function Upload({ lang, searchParams }: { lang: Locale; searchParams: Page
       isAdmin={user.profile.role === "admin" && user.aal === "aal2"}
       vehicles={vehicles}
       initialFleet={pre}
-      stops={stops.map((s) => s.name).sort((a, b) => a.localeCompare(b, "bg"))}
+      stops={[...new Set([...PLACE_NAMES, ...stops.map((s) => s.name)])].sort((a, b) => a.localeCompare(b, "bg"))}
       ads={ads}
     />
   );
