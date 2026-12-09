@@ -34,9 +34,14 @@ export async function getChallenges(): Promise<Challenge[]> {
   return (data ?? []) as Challenge[];
 }
 
-/** Докъде е стигнал влезлият спотър (чете бисквитката – само в <Suspense>). */
-export async function getMyChallengeProgress(): Promise<Map<number, number>> {
+/** Докъде е стигнал влезлият спотър: одобрени коли + чакащи одобрение (чете бисквитката – само в <Suspense>). */
+export async function getMyChallengeProgress(): Promise<Map<number, { done: number; pending: number }>> {
   const db = await createSessionClient();
   const { data } = await db.rpc("my_challenges");
-  return new Map(((data ?? []) as { challenge_id: number; done: number }[]).map((r) => [Number(r.challenge_id), r.done]));
+  return new Map(
+    ((data ?? []) as { challenge_id: number; done: number; pending?: number }[]).map((r) => [
+      Number(r.challenge_id),
+      { done: r.done ?? 0, pending: r.pending ?? 0 }, // pending липсва преди миграция 0032
+    ])
+  );
 }
