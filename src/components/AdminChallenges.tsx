@@ -1,11 +1,24 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
-import { createChallengeAction, deleteChallengeAction } from "@/lib/challenges-actions";
+import { useMemo, useState, useTransition } from "react";
+import { challengeText } from "@/lib/challenge-text";
+import { createChallengeAction, deleteChallengeAction, updateChallengeAction } from "@/lib/challenges-actions";
 
 type T = Record<string, string>;
-type Row = { id: number; title: string; text: string; points: number; starts_on: string; ends_on: string; state: string };
+type Row = {
+  id: number;
+  title: string;
+  description: string;
+  kind: string;
+  param: string;
+  target: number;
+  text: string;
+  points: number;
+  starts_on: string;
+  ends_on: string;
+  state: string;
+};
 
 /** Понеделник и неделя на текущата седмица (дати по софийско време). */
 function thisWeek() {
@@ -22,21 +35,50 @@ export function AdminChallenges({ rows, models, t }: { rows: Row[]; models: { id
   const [mon, sun] = thisWeek();
   const empty = { title: "", description: "", kind: "vehicles", param: "", target: 3, points: 50, starts_on: mon, ends_on: sun };
   const [f, setF] = useState(empty);
+  const [editId, setEditId] = useState<number | null>(null);
   const [msg, setMsg] = useState<string>();
   const [pending, start] = useTransition();
   const set = (k: keyof typeof f, v: string | number) => setF((x) => ({ ...x, [k]: v }));
   const input = "w-full rounded-lg border border-line bg-canvas px-3 py-2";
+  const modelMap = useMemo(() => new Map(models.map((m) => [m.id, m.name])), [models]);
+  const preview = challengeText({ kind: f.kind, param: f.param || null, target: f.target || 0 }, t, modelMap);
+
+  const errText = (e: string) =>
+    e === "dates" ? t.badDates : e === "title" ? t.errTitle : e === "param" ? t.errParam : e === "nums" ? t.errNums : t.error;
+
+  const submit = () => {
+    if (editId === null && !confirm(t.confirmCreate)) return;
+    start(async () => {
+      const r = editId === null ? await createChallengeAction(f) : await updateChallengeAction(editId, f);
+      if ("error" in r) return setMsg(errText(r.error));
+      setMsg([editId === null ? t.created : t.saved, r.awarded ? t.awardedN.replace("{n}", String(r.awarded)) : ""].filter(Boolean).join(" · "));
+      setF(empty);
+      setEditId(null);
+      router.refresh();
+    });
+  };
+
+  const edit = (r: Row) => {
+    setEditId(r.id);
+    setF({ title: r.title, description: r.description, kind: r.kind, param: r.param, target: r.target, points: r.points, starts_on: r.starts_on, ends_on: r.ends_on });
+    setMsg(undefined);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
 
   return (
     <div className="space-y-6">
-      <section className="space-y-3 rounded-card border border-line bg-surface p-4 shadow-card">
-        <h2 className="font-display text-lg font-bold">＋ {t.new}</h2>
+      <section className={`space-y-3 rounded-card border bg-surface p-4 shadow-card ${editId !== null ? "border-sea-500" : "border-line"}`}>
+        <h2 className="font-display text-lg font-bold">{editId !== null ? `✏️ ${t.editing.replace("{t}", rows.find((r) => r.id === editId)?.title ?? "")}` : `＋ ${t.new}`}</h2>
         <input className={input} placeholder={t.titlePh} maxLength={80} value={f.title} onChange={(e) => set("title", e.target.value)} />
         <textarea className={input} placeholder={t.descPh} maxLength={300} rows={2} value={f.description} onChange={(e) => set("description", e.target.value)} />
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <label className="text-sm">
             <span className="mb-1 block font-semibold">{t.kind}</span>
-            <select className={input} value={f.kind} onChange={(e) => setF((x) => ({ ...x, kind: e.target.value, param: e.target.value === "kind" ? "interior" : e.target.value === "model" ? models[0]?.id ?? "" : "" }))}>
+            <select
+              className={input}
+              value={f.kind}
+              onChange={(e) => setF((x) => ({ ...x, kind: e.target.value, param: e.target.value === "kind" ? "interior" : e.target.value === "model" ? models[0]?.id ?? "" : "" }))}
+            >
               {["vehicles", "model", "line", "kind", "night"].map((k) => (
                 <option key={k} value={k}>
                   {t[`k_${k}`]}
@@ -93,25 +135,40 @@ export function AdminChallenges({ rows, models, t }: { rows: Row[]; models: { id
             <input type="date" className={input} value={f.ends_on} onChange={(e) => set("ends_on", e.target.value)} />
           </label>
         </div>
+        <div className="rounded-lg border border-dashed border-line bg-canvas p-3 text-sm">
+          <p className="text-xs text-muted">{t.preview}</p>
+          <p className="font-semibold">
+            {f.title.trim() || "…"} <span className="text-sea-600">+{f.points || 0}</span>
+          </p>
+          <p>{preview}</p>
+          {f.description.trim() && <p className="text-muted">{f.description.trim()}</p>}
+          <p className="text-xs text-muted">
+            📅 {f.starts_on} → {f.ends_on}
+          </p>
+        </div>
         <div className="flex flex-wrap items-center gap-3">
           <button
             type="button"
             disabled={f.title.trim().length < 3 || pending}
-            onClick={() =>
-              start(async () => {
-                const r = await createChallengeAction(f);
-                if ("error" in r) setMsg(r.error === "dates" ? t.badDates : t.error);
-                else {
-                  setMsg(t.created);
-                  setF(empty);
-                  router.refresh();
-                }
-              })
-            }
+            onClick={submit}
             className="rounded-lg bg-sea-500 px-4 py-2 font-semibold text-white hover:bg-sea-600 disabled:opacity-40"
           >
-            {t.create}
+            {editId !== null ? t.save : t.create}
           </button>
+          {editId !== null && (
+            <button
+              type="button"
+              disabled={pending}
+              onClick={() => {
+                setEditId(null);
+                setF(empty);
+                setMsg(undefined);
+              }}
+              className="rounded-lg px-4 py-2 font-semibold text-muted hover:bg-canvas"
+            >
+              {t.cancel}
+            </button>
+          )}
           {msg && <span className="text-sm">{msg}</span>}
         </div>
       </section>
@@ -131,20 +188,29 @@ export function AdminChallenges({ rows, models, t }: { rows: Row[]; models: { id
                   {r.starts_on} → {r.ends_on} · {r.state}
                 </p>
               </div>
-              <button
-                type="button"
-                disabled={pending}
-                onClick={() =>
-                  confirm(t.confirmDel) &&
-                  start(async () => {
-                    await deleteChallengeAction(r.id);
-                    router.refresh();
-                  })
-                }
-                className="rounded-lg px-3 py-1.5 text-sm font-semibold text-scrapped hover:bg-scrapped/10"
-              >
-                {t.del}
-              </button>
+              <div className="flex gap-1">
+                <button type="button" disabled={pending} onClick={() => edit(r)} className="rounded-lg px-3 py-1.5 text-sm font-semibold text-sea-600 hover:bg-sea-500/10">
+                  {t.edit}
+                </button>
+                <button
+                  type="button"
+                  disabled={pending}
+                  onClick={() =>
+                    confirm(t.confirmDel) &&
+                    start(async () => {
+                      await deleteChallengeAction(r.id);
+                      if (editId === r.id) {
+                        setEditId(null);
+                        setF(empty);
+                      }
+                      router.refresh();
+                    })
+                  }
+                  className="rounded-lg px-3 py-1.5 text-sm font-semibold text-scrapped hover:bg-scrapped/10"
+                >
+                  {t.del}
+                </button>
+              </div>
             </li>
           ))}
         </ul>

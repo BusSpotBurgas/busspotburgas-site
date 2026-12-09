@@ -9,7 +9,8 @@ export function challengeText(c: C, t: Record<string, string>, models: Map<strin
     case "line":
       return t.c_line.replace("{n}", n).replace("{x}", c.param ?? "");
     case "kind":
-      return t.c_kind.replace("{n}", n).replace("{x}", t[`pk_${c.param}`] ?? c.param ?? "");
+      // свой текст за всеки вид („Снимай салона отвътре на 3 различни коли“), иначе общият
+      return (t[`c_kind_${c.param}`] ?? t.c_kind.replace("{x}", t[`pk_${c.param}`] ?? c.param ?? "")).replace("{n}", n);
     case "night":
       return t.c_night.replace("{n}", n);
     default:

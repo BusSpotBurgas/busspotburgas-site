@@ -34,6 +34,10 @@ async function Admin({ lang }: { lang: Locale }) {
   const rows = list.map((x) => ({
     id: x.id,
     title: x.title,
+    description: x.description ?? "",
+    kind: x.kind,
+    param: x.param ?? "",
+    target: x.target,
     text: challengeText(x, c, models),
     points: x.points,
     starts_on: x.starts_on,
@@ -47,6 +51,29 @@ async function Admin({ lang }: { lang: Locale }) {
       </Link>
       <h1 className="font-display text-3xl font-extrabold">🎯 {c.title}</h1>
       <p className="text-muted">{c.adminLead}</p>
+      <details className="rounded-card border border-sea-500/30 bg-sea-500/5 p-4" open={rows.length === 0}>
+        <summary className="cursor-pointer font-display text-lg font-bold">{c.guideTitle}</summary>
+        <div className="mt-3 space-y-3 text-sm">
+          <div>
+            <p className="font-semibold">{c.g1t}</p>
+            <p>{c.g1}</p>
+          </div>
+          <div>
+            <p className="font-semibold">{c.g2t}</p>
+            <ul className="list-disc space-y-1 pl-5">
+              {(["g2a", "g2b", "g2c", "g2d", "g2e"] as const).map((k) => (
+                <li key={k}>{c[k]}</li>
+              ))}
+            </ul>
+          </div>
+          {(["g3", "g4", "g5"] as const).map((k) => (
+            <div key={k}>
+              <p className="font-semibold">{c[`${k}t`]}</p>
+              <p>{c[k]}</p>
+            </div>
+          ))}
+        </div>
+      </details>
       <AdminChallenges rows={rows} models={fleet.models.map((m) => ({ id: m.id, name: m.name }))} t={c} />
     </div>
   );

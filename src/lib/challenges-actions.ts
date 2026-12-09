@@ -10,10 +10,13 @@ import { layout, sendMail, SITE } from "./mail";
 import { notifyUsers } from "./notify";
 import { createAdminClient, createSessionClient } from "./supabase/server";
 
-type R = { ok: true } | { error: string };
+/** awarded = колко спотъри получиха точките веднага (вече бяха изпълнили условието). */
+type R = { ok: true; awarded?: number } | { error: "not_admin" | "title" | "param" | "nums" | "dates" | "generic" };
 const KINDS = ["vehicles", "model", "line", "kind", "night"];
 const PHOTO_KINDS = ["interior", "cab", "depot", "exterior"];
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+type Input = { title: string; description: string; kind: string; param: string; target: number; points: number; starts_on: string; ends_on: string };
 
 async function admin() {
   const user = await getCurrentUser();
@@ -21,36 +24,60 @@ async function admin() {
   return createSessionClient(); // базата пак проверява (RLS + is_admin())
 }
 
-export async function createChallengeAction(input: {
-  title: string;
-  description: string;
-  kind: string;
-  param: string;
-  target: number;
-  points: number;
-  starts_on: string;
-  ends_on: string;
-}): Promise<R> {
-  const db = await admin();
-  if (!db) return { error: "not_admin" };
+/** Проверява и почиства полетата; връща грешка с точната причина. */
+function clean(input: Input): { error: Exclude<R, { ok: true }>["error"] } | { row: NewChallenge } {
   const title = String(input.title ?? "").replace(/\s+/g, " ").trim().slice(0, 80);
   const description = String(input.description ?? "").trim().slice(0, 300) || null;
   const kind = String(input.kind);
   let param: string | null = String(input.param ?? "").trim().slice(0, 40) || null;
   const target = Math.round(Number(input.target));
   const points = Math.round(Number(input.points));
-  if (title.length < 3 || !KINDS.includes(kind)) return { error: "generic" };
+  if (title.length < 3) return { error: "title" };
+  if (!KINDS.includes(kind)) return { error: "generic" };
   if (kind === "vehicles" || kind === "night") param = null;
-  if (kind === "kind" && !PHOTO_KINDS.includes(param ?? "")) return { error: "generic" };
-  if ((kind === "model" || kind === "line") && !param) return { error: "generic" };
-  if (!(target >= 1 && target <= 100) || !(points >= 1 && points <= 1000)) return { error: "generic" };
+  if (kind === "kind" && !PHOTO_KINDS.includes(param ?? "")) return { error: "param" };
+  if ((kind === "model" || kind === "line") && !param) return { error: "param" };
+  if (!(target >= 1 && target <= 100) || !(points >= 1 && points <= 1000)) return { error: "nums" };
   if (!DATE.test(input.starts_on) || !DATE.test(input.ends_on) || input.ends_on < input.starts_on) return { error: "dates" };
-  const { error } = await db.from("challenges").insert({ title, description, kind, param, target, points, starts_on: input.starts_on, ends_on: input.ends_on });
-  if (error) return { error: "generic" };
+  return { row: { title, description, kind, param, target, points, starts_on: input.starts_on, ends_on: input.ends_on } };
+}
+
+/** Дава точките на всички, които вече изпълняват условието (миграция 0032; без нея – 0). */
+async function awardExisting(db: Awaited<ReturnType<typeof createSessionClient>>, id: number) {
+  const { data, error } = await db.rpc("check_challenge_all", { p_id: id });
+  if (error) {
+    console.error("check_challenge_all:", error.message);
+    return 0;
+  }
+  return Number(data ?? 0);
+}
+
+export async function createChallengeAction(input: Input): Promise<R> {
+  const db = await admin();
+  if (!db) return { error: "not_admin" };
+  const r = clean(input);
+  if ("error" in r) return r;
+  const { data, error } = await db.from("challenges").insert(r.row).select("id").single();
+  if (error || !data) return { error: "generic" };
+  const awarded = await awardExisting(db, Number(data.id));
   updateTag("challenges");
   // Известие + push + имейл до всички – след като админът вече е получил отговор
-  after(() => announceChallenge({ title, description, kind, param, target, points, starts_on: input.starts_on, ends_on: input.ends_on }));
-  return { ok: true };
+  after(() => announceChallenge(r.row));
+  return { ok: true, awarded };
+}
+
+/** Поправка на предизвикателство – без ново известие. Дадените точки не се пипат. */
+export async function updateChallengeAction(id: number, input: Input): Promise<R> {
+  const db = await admin();
+  if (!db) return { error: "not_admin" };
+  if (!Number.isInteger(id)) return { error: "generic" };
+  const r = clean(input);
+  if ("error" in r) return r;
+  const { error } = await db.from("challenges").update(r.row).eq("id", id);
+  if (error) return { error: "generic" };
+  const awarded = await awardExisting(db, id);
+  updateTag("challenges");
+  return { ok: true, awarded };
 }
 
 type NewChallenge = { title: string; description: string | null; kind: string; param: string | null; target: number; points: number; starts_on: string; ends_on: string };
