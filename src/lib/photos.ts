@@ -178,3 +178,70 @@ export async function getAds() {
     .sort((a, b) => b.n - a.n || a.ad.localeCompare(b.ad, "bg"))
     .map((x) => x.ad);
 }
+
+/** Общ брой одобрени снимки в сайта (от всички спотъри). */
+export async function getPhotoTotal() {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("photos");
+  if (!hasSupabase) return 0;
+  const { count } = await createPublicClient().from("photos").select("id", { count: "exact", head: true }).eq("status", "approved");
+  return count ?? 0;
+}
+
+export type TopPeriod = "week" | "month" | "all";
+export const TOP_PERIODS: TopPeriod[] = ["week", "month", "all"];
+export type TopVehicle = { fleet_number: string; model_id: string; photos: number; cover: string | null };
+
+/** Началото (UTC) на текущата седмица (от понеделник) или месец по софийско време. */
+function periodStart(period: "week" | "month", now = new Date()) {
+  const [y, m, d] = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Sofia" }).format(now).split("-").map(Number);
+  const day = new Date(Date.UTC(y, m - 1, period === "month" ? 1 : d));
+  if (period === "week") day.setUTCDate(day.getUTCDate() - ((day.getUTCDay() + 6) % 7));
+  // Колко е часовата разлика на София в този ден (+2 зимно / +3 лятно време)
+  const off = new Intl.DateTimeFormat("en-US", { timeZone: "Europe/Sofia", timeZoneName: "shortOffset" })
+    .formatToParts(day)
+    .find((p) => p.type === "timeZoneName")?.value.match(/[+-]\d+/)?.[0];
+  return new Date(day.getTime() - Number(off ?? 2) * 3600e3).toISOString();
+}
+
+/**
+ * Най-сниманите коли: за текущата седмица, текущия месец или за всички времена.
+ * Брои се главната кола на всяка одобрена снимка; при равен брой – по-скоро сниманата е първа.
+ */
+export async function getTopVehicles(period: TopPeriod, limit = 10): Promise<TopVehicle[]> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("photos");
+  if (!hasSupabase) return [];
+  const db = createPublicClient();
+  if (period === "all") {
+    const { data } = await db
+      .from("vehicle_photo_stats")
+      .select("vehicle_id,fleet_number,photo_count,cover_photo_id")
+      .gt("photo_count", 0)
+      .order("photo_count", { ascending: false })
+      .limit(limit);
+    const rows = (data ?? []) as { vehicle_id: number; fleet_number: string; photo_count: number; cover_photo_id: string | null }[];
+    if (!rows.length) return [];
+    const { data: vs } = await db.from("vehicles").select("id,model_id").in("id", rows.map((r) => r.vehicle_id));
+    const models = new Map(((vs ?? []) as { id: number; model_id: string }[]).map((v) => [v.id, v.model_id]));
+    return rows.map((r) => ({ fleet_number: r.fleet_number, model_id: models.get(r.vehicle_id) ?? "", photos: Number(r.photo_count), cover: r.cover_photo_id }));
+  }
+  const { data } = await db
+    .from("photos")
+    .select("id,vehicles(fleet_number,model_id)")
+    .eq("status", "approved")
+    .gte("created_at", periodStart(period))
+    .order("created_at", { ascending: false })
+    .range(0, 4999);
+  const counts = new Map<string, TopVehicle>();
+  for (const p of (data ?? []) as unknown as { id: string; vehicles: { fleet_number: string; model_id: string } | null }[]) {
+    if (!p.vehicles) continue;
+    const cur = counts.get(p.vehicles.fleet_number);
+    if (cur) cur.photos++;
+    else counts.set(p.vehicles.fleet_number, { fleet_number: p.vehicles.fleet_number, model_id: p.vehicles.model_id, photos: 1, cover: p.id });
+  }
+  // Map пази реда на първата поява (най-новата снимка), а sort е стабилен – при равенство остава по-новата
+  return [...counts.values()].sort((a, b) => b.photos - a.photos).slice(0, limit);
+}

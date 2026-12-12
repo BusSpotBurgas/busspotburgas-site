@@ -42,6 +42,7 @@
     "statVehicles": "vehicles",
     "statModels": "models",
     "statActive": "in service",
+    "statPhotos": "photos",
     "modelsTitle": "Models",
     "latest": "Latest photos",
     "noPhotos": "No approved photos yet. Upload the first one!",
@@ -274,7 +275,7 @@
     "step2": "Vehicle",
     "step3": "Line & place",
     "step4": "Details",
-    "choose": "Choose a photo",
+    "choose": "Choose photos",
     "chooseHint": "JPG, PNG or WebP up to 25 MB. GPS data is removed automatically.",
     "processing": "Processing the photo…",
     "faces": "Looking for faces to blur…",
@@ -302,6 +303,13 @@
     "donePending": "The photo is waiting for the admin's approval. You'll get an email.",
     "doneApproved": "The photo is published.",
     "another": "Upload another",
+    "chooseMany": "You can pick several photos at once (up to {n}).",
+    "batchOf": "Photo {i} of {n}",
+    "batchPrefill": "Place and type are copied from the previous photo. Choose the bus and line for this photo.",
+    "skippedTitle": "Skipped photos:",
+    "skipPhoto": "Skip",
+    "nextPhoto": "Next photo ({i} of {n})",
+    "batchDone": "You went through all {n} photos.",
     "myPhotos": "My photos",
     "duplicateTitle": "This photo looks like one already uploaded",
     "duplicateBy": "{n} by {author}",
@@ -323,7 +331,8 @@
       "emailNotConfirmed": "Confirm your email to upload photos.",
       "generic": "Something went wrong. Try again.",
       "date": "The date must be between 2000 and today.",
-      "also": "No such fleet number (or it is the main bus)."
+      "also": "No such fleet number (or it is the main bus).",
+      "noneUsable": "None of the selected photos can be used. Check the format (JPG, PNG, WebP), size (up to 25 MB) and that they are at least 800 px."
     },
     "adHint": "Pick an ad that was already entered, or type a new one.",
     "also": "More buses in the photo",
@@ -1131,5 +1140,16 @@
     "photos": "photos",
     "spotter1": "spotter",
     "spotters": "spotters"
+  },
+  "top": {
+    "title": "Most photographed buses",
+    "lead": "The buses with the most approved photos on the site.",
+    "week": "This week",
+    "month": "This month",
+    "all": "All time",
+    "photos": "photos",
+    "empty": "No approved photos for this period yet.",
+    "homeTitle": "Most photographed bus this week",
+    "homeMore": "See the ranking →"
   }
 }

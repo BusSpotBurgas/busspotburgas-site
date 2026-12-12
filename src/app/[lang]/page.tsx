@@ -8,19 +8,21 @@ import { MembersOnly } from "@/components/MembersOnly";
 import { PhotoOfDay } from "@/components/PhotoOfDay";
 import { Suspense } from "react";
 import { getFleet } from "@/lib/fleet";
-import { getLatestPhotos } from "@/lib/photos";
+import { getLatestPhotos, getPhotoTotal } from "@/lib/photos";
+import { TopVehicleOfWeek } from "@/components/TopVehicles";
 import { getDictionary, hasLocale } from "@/lib/i18n";
 
 export default async function HomePage({ params }: PageProps<"/[lang]">) {
   const { lang } = await params;
   if (!hasLocale(lang)) notFound();
-  const [t, fleet, latest] = await Promise.all([getDictionary(lang), getFleet(), getLatestPhotos(8)]);
+  const [t, fleet, latest, photoTotal] = await Promise.all([getDictionary(lang), getFleet(), getLatestPhotos(8), getPhotoTotal()]);
 
   const active = fleet.vehicles.filter((v) => v.status === "run").length;
   const stats = [
     { value: fleet.vehicles.length, label: t.home.statVehicles },
     { value: fleet.models.length, label: t.home.statModels },
     { value: active, label: t.home.statActive },
+    { value: photoTotal.toLocaleString("bg-BG"), label: t.home.statPhotos },
   ];
 
   return (
@@ -48,7 +50,7 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
               </Link>
             </div>
             {fleet.ok && (
-              <dl className="mt-10 flex gap-8">
+              <dl className="mt-10 flex flex-wrap gap-x-8 gap-y-4">
                 {stats.map((s) => (
                   <div key={s.label}>
                     <dt className="sr-only">{s.label}</dt>
@@ -73,6 +75,10 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
 
       <Suspense>
         <PhotoOfDay lang={lang} t={{ title: t.home.photoOfDay, likes: t.home.likes, by: t.home.by, former: t.photo.formerSpotter }} />
+      </Suspense>
+
+      <Suspense>
+        <TopVehicleOfWeek lang={lang} t={t.top} />
       </Suspense>
 
       <Suspense>

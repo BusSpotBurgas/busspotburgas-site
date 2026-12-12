@@ -30,6 +30,9 @@ type T = { upload: Dictionary["upload"]; kinds: Dictionary["kinds"] };
 type VehicleOption = { fleet_number: string; model: string };
 type Similar = { photo_id: string; author_name: string; fleet_number: string };
 
+// Най-много снимки, избрани наведнъж
+const MAX_BATCH = 10;
+
 const input =
   "block w-full rounded-xl border border-line bg-surface px-3.5 py-2.5 text-[15px] outline-none transition placeholder:text-muted/60 focus:border-sea-400 focus:ring-4 focus:ring-sea-100";
 
@@ -114,32 +117,94 @@ export function Uploader({
     };
   }, [boxes, phase]);
 
-  async function pick(file?: File) {
-    setErr(undefined);
-    if (!file) return;
-    if (!INPUT_TYPES.includes(file.type)) return setErr(u.errors.type);
-    if (file.size > MAX_INPUT_BYTES) return setErr(u.errors.size);
-    setPhase("busy");
-    setBusyText(u.processing);
+  // Няколко снимки наведнъж: опашка, минава се през тях една по една
+  const [queue, setQueue] = useState<File[]>([]);
+  const [pos, setPos] = useState(0);
+  const [skipped, setSkipped] = useState<string[]>([]);
+  const [sent, setSent] = useState(0); // колко снимки от опашката вече са изпратени
+
+  // Зарежда снимка; връща текст на грешката, ако не става
+  async function load(file: File): Promise<string | undefined> {
+    if (!INPUT_TYPES.includes(file.type)) return u.errors.type;
+    if (file.size > MAX_INPUT_BYTES) return u.errors.size;
     try {
       const [c, taken] = await Promise.all([loadScaled(file), readTakenAt(file)]);
-      if (Math.max(c.width, c.height) < 800) {
-        setPhase("pick");
-        return setErr(u.errors.small);
-      }
+      if (Math.max(c.width, c.height) < 800) return u.errors.small;
       base.current = c;
       setTakenAt(taken);
       // Датата от снимката (ако я има) – спотърът може да я смени
       setShotOn(taken ? sofiaDay(taken) : "");
+      setSimilar([]);
+      setClaimed([]);
       findSimilarAction(dhash(c)).then(setSimilar).catch(() => {});
       // Без автоматично търсене на лица – спотърът сам докосва, ако иска да замаже нещо
       setBoxes([]);
-      setPhase("faces");
+      setArea(null);
+      setZoom(1);
+      setCrop({ x: 0, y: 0 });
+      return undefined;
     } catch {
-      setPhase("pick");
-      setErr(u.errors.generic);
+      return u.errors.generic;
     }
   }
+
+  // Отваря първата годна снимка от опашката, започвайки от start
+  async function openFrom(files: File[], start: number) {
+    setPhase("busy");
+    setBusyText(u.processing);
+    const bad: string[] = [];
+    for (let i = start; i < files.length; i++) {
+      const e = await load(files[i]);
+      if (!e) {
+        setPos(i);
+        setSkipped((s) => [...s, ...bad]);
+        setStep(1);
+        setPhase("faces");
+        return true;
+      }
+      bad.push(files.length > 1 ? `${files[i].name} – ${e}` : e);
+    }
+    setSkipped((s) => [...s, ...bad]);
+    setPhase("pick");
+    if (files.length === 1 && bad[0]) setErr(bad[0]);
+    return false;
+  }
+
+  async function pick(list?: FileList | null) {
+    setErr(undefined);
+    const files = Array.from(list ?? []).slice(0, MAX_BATCH);
+    if (!files.length) return;
+    setQueue(files);
+    setSkipped([]);
+    setSent(0);
+    const ok = await openFrom(files, 0);
+    if (!ok && files.length > 1) setErr(u.errors.noneUsable);
+  }
+
+  // Следваща снимка от опашката – колата, линията, мястото и видът остават от предишната
+  async function nextPhoto() {
+    setErr(undefined);
+    const ok = await openFrom(queue, pos + 1);
+    if (ok) {
+      // Всяка снимка може да е на друга кола – колата, линията, рекламата, описанието
+      // и другите автобуси започват празни; мястото, точката и видът остават
+      setResult(undefined);
+      setFleet(initialFleet ?? "");
+      setSearch(initialFleet ?? "");
+      setLine("");
+      setAd("");
+      setDescription("");
+      setAlso([]);
+      setAlsoInput("");
+    } else {
+      // Няма повече годни снимки – край на опашката
+      setQueue((q) => q.slice(0, pos + 1));
+      setStep(5);
+    }
+  }
+
+  const batch = queue.length > 1;
+  const hasNext = batch && pos + 1 < queue.length;
 
   function tapFace(e: MouseEvent<HTMLImageElement>) {
     const c = base.current;
@@ -223,6 +288,7 @@ export function Uploader({
       });
       if (!r.ok) throw new Error(r.error ?? "generic");
       setResult(r.status === "approved" ? "approved" : "pending");
+      setSent((n) => n + 1);
       setStep(5);
     } catch (e) {
       if (paths.length) await db.storage.from("photos-private").remove(paths);
@@ -257,6 +323,10 @@ export function Uploader({
     setRights(false);
     setResult(undefined);
     setErr(undefined);
+    setQueue([]);
+    setPos(0);
+    setSkipped([]);
+    setSent(0);
   }
 
   const steps = [u.step1, u.step2, u.step3, u.step4];
@@ -291,8 +361,36 @@ export function Uploader({
             <span className="text-4xl" aria-hidden="true">📷</span>
             <span className="rounded-xl bg-sea-500 px-5 py-2.5 font-semibold text-white">{u.choose}</span>
             <span className="text-xs text-muted">{u.chooseHint}</span>
-            <input type="file" accept={INPUT_TYPES.join(",")} className="sr-only" onChange={(e) => pick(e.target.files?.[0])} />
+            <span className="text-xs text-muted">{fmt(u.chooseMany, { n: MAX_BATCH })}</span>
+            <input
+              type="file"
+              multiple
+              accept={INPUT_TYPES.join(",")}
+              className="sr-only"
+              onChange={(e) => {
+                pick(e.target.files);
+                e.target.value = "";
+              }}
+            />
           </label>
+        )}
+
+        {!busy && batch && step < 5 && (
+          <div className="mb-4 space-y-1 rounded-xl bg-sea-50 px-4 py-2.5 text-sm">
+            <p className="font-semibold text-sea-700">{fmt(u.batchOf, { i: pos + 1, n: queue.length })}</p>
+            {sent > 0 && step === 1 && <p className="text-muted">{u.batchPrefill}</p>}
+          </div>
+        )}
+
+        {!busy && skipped.length > 0 && step === 1 && (
+          <div className="mb-4 rounded-xl border border-stop/30 bg-sand px-4 py-2.5 text-sm">
+            <p className="font-semibold">{u.skippedTitle}</p>
+            <ul className="mt-1 list-disc pl-5 text-muted">
+              {skipped.map((s) => (
+                <li key={s}>{s}</li>
+              ))}
+            </ul>
+          </div>
         )}
 
         {!busy && step === 1 && phase === "faces" && preview && (
@@ -330,6 +428,11 @@ export function Uploader({
               <button type="button" onClick={reset} className="rounded-xl border border-line px-5 py-3 font-semibold hover:bg-canvas">
                 {u.back}
               </button>
+              {hasNext && (
+                <button type="button" onClick={nextPhoto} className="rounded-xl border border-line px-5 py-3 font-semibold hover:bg-canvas">
+                  {u.skipPhoto}
+                </button>
+              )}
               <button type="button" onClick={() => setPhase("crop")} className="flex-1 rounded-xl bg-sea-500 px-5 py-3 font-semibold text-white hover:bg-sea-600">
                 {similar.length ? u.duplicateContinue : u.next}
               </button>
@@ -527,10 +630,17 @@ export function Uploader({
           <div className="py-6 text-center">
             <p className="font-display text-2xl font-extrabold">{u.doneTitle}</p>
             <p className="mt-2 text-muted">{result === "approved" ? u.doneApproved : u.donePending}</p>
+            {batch && !hasNext && <p className="mt-2 font-semibold text-sea-700">{fmt(u.batchDone, { n: queue.length })}</p>}
             <div className="mt-6 flex flex-wrap justify-center gap-3">
-              <button type="button" onClick={reset} className="rounded-xl bg-sea-500 px-5 py-3 font-semibold text-white hover:bg-sea-600">
-                {u.another}
-              </button>
+              {hasNext ? (
+                <button type="button" onClick={nextPhoto} className="rounded-xl bg-sea-500 px-5 py-3 font-semibold text-white hover:bg-sea-600">
+                  {fmt(u.nextPhoto, { i: pos + 2, n: queue.length })}
+                </button>
+              ) : (
+                <button type="button" onClick={reset} className="rounded-xl bg-sea-500 px-5 py-3 font-semibold text-white hover:bg-sea-600">
+                  {u.another}
+                </button>
+              )}
               <Link href={`/${lang}/me/photos`} className="rounded-xl border border-line px-5 py-3 font-semibold hover:bg-canvas">
                 {u.myPhotos}
               </Link>

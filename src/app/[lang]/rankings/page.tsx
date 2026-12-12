@@ -5,6 +5,8 @@ import { Suspense } from "react";
 import { Board } from "@/components/Game";
 import { getFleet } from "@/lib/fleet";
 import { getLeaderboard, type BoardKind } from "@/lib/game";
+import { TopVehicles } from "@/components/TopVehicles";
+import { TOP_PERIODS, type TopPeriod } from "@/lib/photos";
 import { getDictionary, hasLocale, type Locale } from "@/lib/i18n";
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/rankings">): Promise<Metadata> {
@@ -29,6 +31,9 @@ export default async function RankingsPage({ params, searchParams }: PageProps<"
       <Suspense fallback={<div className="h-96 animate-pulse" />}>
         <Rankings lang={lang} searchParams={searchParams} />
       </Suspense>
+      <Suspense fallback={<div className="h-96 animate-pulse" />}>
+        <TopBuses lang={lang} searchParams={searchParams} />
+      </Suspense>
       <section className="rounded-card border border-line bg-surface p-5 shadow-card">
         <h2 className="mb-3 font-display text-lg font-bold">{t.game.howTitle}</h2>
         <ul className="divide-y divide-line text-sm">
@@ -45,6 +50,13 @@ export default async function RankingsPage({ params, searchParams }: PageProps<"
 }
 
 const KINDS: BoardKind[] = ["month", "all", "model", "collection"];
+
+// Най-сниманите коли – седмица / месец / всички времена (?top=)
+async function TopBuses({ lang, searchParams }: { lang: Locale; searchParams: PageProps<"/[lang]/rankings">["searchParams"] }) {
+  const [t, sp] = await Promise.all([getDictionary(lang), searchParams]);
+  const period = (TOP_PERIODS.includes(sp.top as TopPeriod) ? sp.top : "week") as TopPeriod;
+  return <TopVehicles lang={lang} t={t.top} period={period} />;
+}
 
 async function Rankings({ lang, searchParams }: { lang: Locale; searchParams: PageProps<"/[lang]/rankings">["searchParams"] }) {
   const [t, sp, fleet] = await Promise.all([getDictionary(lang), searchParams, getFleet()]);
