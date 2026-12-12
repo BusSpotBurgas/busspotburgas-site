@@ -44,23 +44,25 @@ export function Header({ lang, t }: { lang: Locale; t: Dictionary }) {
           <Suspense fallback={<span className="hidden size-9 sm:block" />}>
             <UserSlot lang={lang} t={t} />
           </Suspense>
-          <MobileMenu
-            label={t.nav.menu}
-            items={[
-              { href: `/${lang}/fleet`, label: t.nav.fleet, icon: "🚌" },
-              { href: `/${lang}/history`, label: t.nav.history, icon: "📜" },
-              { href: `/${lang}/lines`, label: t.nav.lines, icon: "🗺️" },
-              { href: `/${lang}/rankings`, label: t.nav.rankings, icon: "🏆" },
-              { href: `/${lang}/signs`, label: t.nav.signs, icon: "🪧" },
-              { href: `/${lang}/spotters`, label: t.nav.spotters, icon: "👥" },
-              { href: `/${lang}/games`, label: t.nav.mGames, icon: "🎮" },
-              { href: `/${lang}/map`, label: t.nav.mMap, icon: "📍" },
-              { href: `/${lang}/challenges`, label: t.nav.mChallenges, icon: "🎯" },
-              { href: `/${lang}/models`, label: t.nav.mModels, icon: "⚖️" },
-              { href: `/${lang}/ideas`, label: t.nav.mIdeas, icon: "💡" },
-              { href: `/${lang}/help`, label: t.nav.mHelp, icon: "❓" },
-            ]}
-          />
+          <Suspense fallback={<span className="grid size-8 place-items-center text-xl text-muted min-[400px]:size-9 lg:hidden">☰</span>}>
+            <MobileMenu
+              label={t.nav.menu}
+              items={[
+                { href: `/${lang}/fleet`, label: t.nav.fleet, icon: "🚌" },
+                { href: `/${lang}/history`, label: t.nav.history, icon: "📜" },
+                { href: `/${lang}/lines`, label: t.nav.lines, icon: "🗺️" },
+                { href: `/${lang}/rankings`, label: t.nav.rankings, icon: "🏆" },
+                { href: `/${lang}/signs`, label: t.nav.signs, icon: "🪧" },
+                { href: `/${lang}/spotters`, label: t.nav.spotters, icon: "👥" },
+                { href: `/${lang}/games`, label: t.nav.mGames, icon: "🎮" },
+                { href: `/${lang}/map`, label: t.nav.mMap, icon: "📍" },
+                { href: `/${lang}/challenges`, label: t.nav.mChallenges, icon: "🎯" },
+                { href: `/${lang}/models`, label: t.nav.mModels, icon: "⚖️" },
+                { href: `/${lang}/ideas`, label: t.nav.mIdeas, icon: "💡" },
+                { href: `/${lang}/help`, label: t.nav.mHelp, icon: "❓" },
+              ]}
+            />
+          </Suspense>
         </div>
       </div>
     </header>
