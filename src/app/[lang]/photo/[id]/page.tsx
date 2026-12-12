@@ -109,6 +109,11 @@ async function Photo({ params }: { params: PageProps<"/[lang]/photo/[id]">["para
               </dd>
             </div>
           </dl>
+          {p.reviewer?.display_name && (
+            <p className="px-1 text-sm text-muted">
+              ✔ {t.photo.approvedBy} <span className="font-semibold text-ink">{p.reviewer.display_name}</span>
+            </p>
+          )}
           {p.also_fleet?.length > 0 && (
             <p className="flex flex-wrap items-center gap-2 rounded-card border border-line bg-surface p-4 text-sm shadow-card">
               <span className="text-muted">🚌 {t.photo.also}:</span>

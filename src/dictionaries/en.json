@@ -376,6 +376,8 @@
     "notFound": "No vehicle with this number."
   },
   "photo": {
+    "approvedBy": "Approved by",
+    "rejectedBy": "Rejected by",
     "by": "Photo",
     "line": "Line",
     "place": "Place",

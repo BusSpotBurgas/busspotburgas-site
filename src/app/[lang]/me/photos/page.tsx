@@ -44,7 +44,7 @@ async function MyPhotos({ lang }: { lang: Locale }) {
               p={p}
               lang={lang}
               ads={ads}
-              t={{ myPhotos: t.myPhotos, photoStatus: t.photoStatus, reasons: t.reasons, kinds: t.kinds, upload: t.upload }}
+              t={{ myPhotos: t.myPhotos, photoStatus: t.photoStatus, reasons: t.reasons, kinds: t.kinds, upload: t.upload, photo: t.photo }}
             />
           ))}
         </ul>

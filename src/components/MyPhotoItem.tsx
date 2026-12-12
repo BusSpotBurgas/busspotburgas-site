@@ -10,7 +10,7 @@ import { AdInput } from "./AdInput";
 import { MapPicker } from "./MapPicker";
 import { FormError } from "./ui";
 
-type T = Pick<Dictionary, "myPhotos" | "photoStatus" | "reasons" | "kinds" | "upload">;
+type T = Pick<Dictionary, "myPhotos" | "photoStatus" | "reasons" | "kinds" | "upload" | "photo">;
 
 const STATUS_CLS = {
   pending: "bg-stop/10 text-stop",
@@ -56,6 +56,11 @@ export function MyPhotoItem({ p, t, lang, ads = [] }: { p: PhotoRow & { preview?
             {t.kinds[p.kind]} · {p.line} · {p.place}
           </p>
           {p.edited_by_admin && <p className="text-xs text-sea-600">{t.myPhotos.editedByAdmin}</p>}
+          {p.status !== "pending" && p.reviewer?.display_name && (
+            <p className="text-xs text-muted">
+              {p.status === "approved" ? t.photo.approvedBy : t.photo.rejectedBy} <span className="font-semibold text-ink">{p.reviewer.display_name}</span>
+            </p>
+          )}
           {p.status === "rejected" && (
             <p className="text-scrapped">
               {t.myPhotos.reason}: {p.reject_reason ? t.reasons[p.reject_reason] : "—"}

@@ -512,12 +512,12 @@ export async function adminSetBonusesAction(id: string, keys: string[]): Promise
 }
 
 export async function approvePhotoAction(id: string, flags: { night: boolean; rain: boolean }, bonuses: string[] = []): Promise<ActionResult> {
-  await requireAdmin();
+  const admin = await requireAdmin();
   if (!UUID_RE.test(id)) return { error: "generic" };
   const db = await createSessionClient();
   const { data: p, error } = await db
     .from("photos")
-    .update({ status: "approved", reviewed_at: new Date().toISOString(), reject_reason: null, reject_note: null, is_night: !!flags.night, is_rain: !!flags.rain })
+    .update({ status: "approved", reviewed_at: new Date().toISOString(), reviewed_by: admin.id, reject_reason: null, reject_note: null, is_night: !!flags.night, is_rain: !!flags.rain })
     .eq("id", id)
     .select("user_id")
     .single();
@@ -538,12 +538,12 @@ export async function approvePhotoAction(id: string, flags: { night: boolean; ra
 }
 
 export async function rejectPhotoAction(id: string, reason: string, note: string): Promise<ActionResult> {
-  await requireAdmin();
+  const admin = await requireAdmin();
   if (!UUID_RE.test(id) || !REJECT_REASONS.includes(reason as RejectReason)) return { error: "generic" };
   const db = await createSessionClient();
   const { error } = await db
     .from("photos")
-    .update({ status: "rejected", reviewed_at: new Date().toISOString(), reject_reason: reason, reject_note: clean(note, 300) || null })
+    .update({ status: "rejected", reviewed_at: new Date().toISOString(), reviewed_by: admin.id, reject_reason: reason, reject_note: clean(note, 300) || null })
     .eq("id", id);
   if (error) return { error: "generic" };
   await unpublish(id);
