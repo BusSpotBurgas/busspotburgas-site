@@ -42,6 +42,7 @@
     "statVehicles": "vehicles",
     "statModels": "models",
     "statActive": "in service",
+    "statPhotos": "photos",
     "modelsTitle": "Models",
     "latest": "Latest photos",
     "noPhotos": "No approved photos yet. Upload the first one!",
@@ -1139,5 +1140,16 @@
     "photos": "photos",
     "spotter1": "spotter",
     "spotters": "spotters"
+  },
+  "top": {
+    "title": "Most photographed buses",
+    "lead": "The buses with the most approved photos on the site.",
+    "week": "This week",
+    "month": "This month",
+    "all": "All time",
+    "photos": "photos",
+    "empty": "No approved photos for this period yet.",
+    "homeTitle": "Most photographed bus this week",
+    "homeMore": "See the ranking →"
   }
 }
