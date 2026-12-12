@@ -304,7 +304,7 @@
     "another": "Upload another",
     "chooseMany": "You can pick several photos at once (up to {n}).",
     "batchOf": "Photo {i} of {n}",
-    "batchPrefill": "Bus, line, place and type are copied from the previous photo – change only what differs.",
+    "batchPrefill": "Place and type are copied from the previous photo. Choose the bus and line for this photo.",
     "skippedTitle": "Skipped photos:",
     "skipPhoto": "Skip",
     "nextPhoto": "Next photo ({i} of {n})",

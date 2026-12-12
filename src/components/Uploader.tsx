@@ -186,8 +186,13 @@ export function Uploader({
     setErr(undefined);
     const ok = await openFrom(queue, pos + 1);
     if (ok) {
-      // Описанието и другите автобуси на снимката са различни за всяка снимка
+      // Всяка снимка може да е на друга кола – колата, линията, рекламата, описанието
+      // и другите автобуси започват празни; мястото, точката и видът остават
       setResult(undefined);
+      setFleet(initialFleet ?? "");
+      setSearch(initialFleet ?? "");
+      setLine("");
+      setAd("");
       setDescription("");
       setAlso([]);
       setAlsoInput("");
