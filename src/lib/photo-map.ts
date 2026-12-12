@@ -162,3 +162,54 @@ export async function getPhotoMap(): Promise<{ markers: MapMarker[]; unmatched: 
   }
   return { markers: [...markers.values()], unmatched: unplaced.length, total: rows.length, unplaced };
 }
+
+export type LineWarning = { kind: "no_line"; line: string } | { kind: "not_on_line"; line: string; stop: string };
+
+/** „b1“, „7a“ (латиница) → „Б1“, „7А“ – както са линиите в разписанията. */
+const normLine = (s: string) =>
+  s
+    .trim()
+    .toUpperCase()
+    .replace(/\s+/g, "")
+    .replace(/[ABTHOEKMPCX]/g, (c) => ({ A: "А", B: "Б", T: "Т", H: "Н", O: "О", E: "Е", K: "К", M: "М", P: "Р", C: "С", X: "Х" })[c] ?? c);
+
+/**
+ * За опашката на админа: съмнителна линия/място.
+ * – „no_line“: линия с цифра, която я няма в разписанията (напр. 5);
+ * – „not_on_line“: мястото е спирка, но линията не минава през нея.
+ * Мълчи, когато не може да се каже със сигурност (служебен рейс, гараж, непознато място).
+ */
+export async function lineWarnings(items: { id: string; line: string; place: string }[]): Promise<Map<string, LineWarning>> {
+  const out = new Map<string, LineWarning>();
+  if (!hasSupabase || !items.length) return out;
+  const db = createPublicClient();
+  const [{ data: lines }, stops] = await Promise.all([db.from("transit_lines").select("id"), getStops()]);
+  const known = new Map(((lines ?? []) as { id: string }[]).map((l) => [normLine(l.id), l.id]));
+  const want = [...new Set(items.map((i) => known.get(normLine(i.line))).filter((x): x is string => Boolean(x)))];
+  const { data: dirs } = want.length ? await db.from("transit_directions").select("line_id,stops").in("line_id", want) : { data: [] };
+  const lineStops = new Map<string, Set<string>>();
+  for (const d of (dirs ?? []) as { line_id: string; stops: string[] }[]) {
+    const set = lineStops.get(d.line_id) ?? new Set<string>();
+    for (const s of d.stops ?? []) set.add(normPlace(s));
+    lineStops.set(d.line_id, set);
+  }
+  const idx = buildIndex(stops);
+  const stopKeys = new Set(stops.map((s) => normPlace(s.name)));
+  for (const it of items) {
+    const n = normLine(it.line);
+    if (!/\d/.test(n)) continue; // „ЗА ГАРАЖ“, „-“, „депо“ – не се проверява
+    const id = known.get(n);
+    if (!id) {
+      out.set(it.id, { kind: "no_line", line: it.line.trim() });
+      continue;
+    }
+    const set = lineStops.get(id);
+    if (!set?.size) continue; // няма данни за спирките на линията
+    // „бул. Христо Ботев“ е улица, а не спирката „Христо Ботев“ – колата може да е снимана по пътя
+    if (/^\s*(бул|ул|улица|булевард)[\s.]/i.test(it.place)) continue;
+    const at = match(it.place, idx);
+    if (!at || !stopKeys.has(normPlace(at.name))) continue; // непознато място или не е спирка (гараж, квартал)
+    if (!set.has(normPlace(at.name))) out.set(it.id, { kind: "not_on_line", line: id, stop: at.name });
+  }
+  return out;
+}

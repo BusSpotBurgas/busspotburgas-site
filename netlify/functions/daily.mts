@@ -1,4 +1,5 @@
 // Всеки ден в 18:00 българско време (16:00 UTC; през лятото – 19:00):
+//  8) напомняне до админите за снимки, които чакат над 24 часа;
 //  1) обобщение до админите – какво чака одобрение;
 //  2) изтриване на отказани и непоправени снимки, по-стари от 30 дни;
 //  3) предупреждение, ако мястото за снимки свършва.
@@ -78,6 +79,13 @@ ${SITE}/bg/me#holders-activity` });
     db.from("videos").select("id", { count: "exact", head: true }).eq("status", "pending"),
   ]);
   const used = ((usage.data ?? []) as { bytes: number }[]).reduce((s, u) => s + Number(u.bytes), 0);
+
+  // 8) Напомняне: снимки, които чакат одобрение повече от 24 часа → известие до всеки админ
+  const { count: waiting } = await db.from("photos").select("id", { count: "exact", head: true }).eq("status", "pending").lt("created_at", since);
+  if ((waiting ?? 0) > 0) {
+    const { data: adminIds } = await db.from("profiles").select("id").eq("role", "admin");
+    if (adminIds?.length) await db.from("notifications").insert(adminIds.map((a) => ({ user_id: a.id, type: "queue_waiting", data: { count: waiting } })));
+  }
   const pct = Math.round((used / GB) * 100);
   const lowSpace = pct >= 85;
 
@@ -97,7 +105,7 @@ ${SITE}/bg/me#holders-activity` });
     }
     if (emails.length) {
       const lines = [
-        `Снимки за одобрение: ${pending ?? 0}`,
+        `Снимки за одобрение: ${pending ?? 0}${waiting ? ` (от тях ${waiting} чакат над 24 ч!)` : ""}`,
         `Спорове за авторство: ${claims ?? 0}`,
         `Коментари за одобрение: ${comments ?? 0}`,
         `Докладвания: ${reports ?? 0}`,

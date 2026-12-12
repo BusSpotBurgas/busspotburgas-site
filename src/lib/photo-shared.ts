@@ -95,3 +95,6 @@ export const photosBase = USE_R2 ? PHOTOS_URL : `${supabaseUrl}/storage/v1/objec
 
 /** Адреси на одобрените (публични) файлове. */
 export const publicPhotoUrl = (id: string, file: "display" | "thumb") => `${photosBase}/${id}/${file}`;
+
+/** Спрян ли е още спотърът за качване („infinity“ = до второ нареждане). */
+export const banActive = (until: string | null | undefined) => Boolean(until) && (until === "infinity" || new Date(until as string).getTime() > Date.now());

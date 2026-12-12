@@ -4,7 +4,8 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Avatar } from "@/components/ProfileForm";
 import { RoleSelect } from "@/components/AdminRoles";
-import { ApproveUser, DeleteUser } from "@/components/AdminHolders";
+import { ApproveUser, DeleteUser, UploadBan } from "@/components/AdminHolders";
+import { banActive } from "@/lib/photo-shared";
 import { requireUser } from "@/lib/auth";
 import { getDictionary, hasLocale, type Locale } from "@/lib/i18n";
 import { createAdminClient } from "@/lib/supabase/server";
@@ -63,6 +64,9 @@ async function Users({ lang }: { lang: Locale }) {
     admin.from("model_no_holder").select("user_id,model_id"),
     admin.from("models").select("id,name,sort_order").order("sort_order"),
   ]);
+  // Спрените за качване (отделно – ако колоната още я няма, никой не е спрян)
+  const { data: bans } = await admin.from("profiles").select("id,upload_banned_until").not("upload_banned_until", "is", null);
+  const banMap = new Map(((bans ?? []) as { id: string; upload_banned_until: string }[]).filter((b) => banActive(b.upload_banned_until)).map((b) => [b.id, b.upload_banned_until]));
   const modelName = new Map((models.data ?? []).map((m) => [m.id as string, m.name as string]));
   const holderRows = (holders.data ?? []) as unknown as { user_id: string; role: "owner" | "partner"; vehicles: { fleet_number: string; model_id: string } | null }[];
   const roleList = (roles.data ?? []) as { id: number; name: string }[];
@@ -157,6 +161,9 @@ async function Users({ lang }: { lang: Locale }) {
                       <ApproveUser userId={r.id} approved={r.accepted} t={{ approve: u.approve, unapprove: u.unapprove, confirmUnapprove: u.confirmUnapprove, error: t.errors.generic }} />
                       <Link href={`/${lang}/admin/messages/${r.id}`} className="text-xs font-semibold text-sea-600 hover:underline">✉️ {u.write}</Link>
                       <DeleteUser userId={r.id} name={r.name ?? r.email} t={{ del: u.del, confirm1: u.delConfirm1, confirm2: u.delConfirm2, error: t.errors.generic }} />
+                    </div>
+                    <div className="mt-2">
+                      <UploadBan userId={r.id} name={r.name ?? r.email} until={banMap.get(r.id) ?? null} lang={lang} t={{ ban: u.ban, banDay: u.banDay, banWeek: u.banWeek, banForever: u.banForever, banLift: u.banLift, bannedUntil: u.bannedUntil, bannedForever: u.bannedForever, banConfirm: u.banConfirm, error: t.errors.generic }} />
                     </div>
                   </div>
                 )}

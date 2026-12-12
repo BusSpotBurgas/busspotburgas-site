@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
-import { adminApproveUserAction, adminDeleteUserAction, adminRemoveHolderAction, adminSetHolderAction } from "@/lib/holder-admin-actions";
+import { adminApproveUserAction, adminDeleteUserAction, adminRemoveHolderAction, adminSetHolderAction, adminSetUploadBanAction } from "@/lib/holder-admin-actions";
 
 type Role = "owner" | "partner";
 type T = {
@@ -150,6 +150,59 @@ export function DeleteUser({ userId, name, t }: { userId: string; name: string; 
       >
         {pending ? "…" : `🗑 ${t.del}`}
       </button>
+      {err && <span className="text-xs text-scrapped">{t.error}</span>}
+    </span>
+  );
+}
+
+/** Спиране/пускане на качването на снимки за спотър (само за админа). */
+export function UploadBan({
+  userId,
+  name,
+  until,
+  lang,
+  t,
+}: {
+  userId: string;
+  name: string;
+  until: string | null;
+  lang: string;
+  t: { ban: string; banDay: string; banWeek: string; banForever: string; banLift: string; bannedUntil: string; bannedForever: string; banConfirm: string; error: string };
+}) {
+  const router = useRouter();
+  const [pending, start] = useTransition();
+  const [err, setErr] = useState(false);
+  // сървърът подава само активните спирания
+  const active = until !== null;
+  const set = (days: 1 | 7 | 0 | null) =>
+    (days === null || confirm(t.banConfirm.replace("{name}", name))) &&
+    start(async () => {
+      const r = await adminSetUploadBanAction(userId, days);
+      setErr(!("ok" in r));
+      if ("ok" in r) router.refresh();
+    });
+  const btn = "rounded-lg border border-line px-2 py-1 text-xs font-semibold hover:border-scrapped/50 disabled:opacity-60";
+  return (
+    <span className="inline-flex flex-wrap items-center gap-1.5">
+      <span className="text-xs text-muted">{t.ban}:</span>
+      {active ? (
+        <>
+          <span className="text-xs font-semibold text-scrapped">
+            {until === "infinity"
+              ? t.bannedForever
+              : t.bannedUntil.replace("{date}", new Date(until!).toLocaleString(lang === "bg" ? "bg-BG" : "en-GB", { dateStyle: "short", timeStyle: "short", timeZone: "Europe/Sofia" }))}
+          </span>
+          <button type="button" disabled={pending} onClick={() => set(null)} className={btn}>
+            {t.banLift}
+          </button>
+        </>
+      ) : (
+        <>
+          <button type="button" disabled={pending} onClick={() => set(1)} className={btn}>{t.banDay}</button>
+          <button type="button" disabled={pending} onClick={() => set(7)} className={btn}>{t.banWeek}</button>
+          <button type="button" disabled={pending} onClick={() => set(0)} className={btn}>{t.banForever}</button>
+        </>
+      )}
       {err && <span className="text-xs text-scrapped">{t.error}</span>}
     </span>
   );

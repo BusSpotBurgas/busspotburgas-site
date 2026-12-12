@@ -267,6 +267,10 @@
     "rejected": "Rejected"
   },
   "upload": {
+    "bannedContact": "Message the admin",
+    "bannedUntil": "until {date}",
+    "bannedForever": "until further notice",
+    "banned": "⛔ The admin has paused your photo uploads {until}. Message the admin if you have questions.",
     "title": "Upload a photo",
     "lead": "4 quick steps. The admin approves every photo before it appears.",
     "needLogin": "Log in to upload photos.",
@@ -329,6 +333,7 @@
       "upload_invalid": "The file is invalid or too large. Try again.",
       "upload_metadata": "Hidden data remained in the photo. Try another browser.",
       "emailNotConfirmed": "Confirm your email to upload photos.",
+      "uploadBanned": "The admin has temporarily paused your photo uploads.",
       "generic": "Something went wrong. Try again.",
       "date": "The date must be between 2000 and today.",
       "also": "No such fleet number (or it is the main bus).",
@@ -412,6 +417,12 @@
     "completeHint": "The photo is approved – you can add the place, map point, date, ad, description and more buses. The number, line and type can only be changed by the admin – write to them if something is wrong."
   },
   "queue": {
+    "warnNoLine": "Line {line} is not in the Burgasbus timetables.",
+    "warnNotOnLine": "Line {line} does not pass \"{stop}\" according to the timetables.",
+    "warnFuture": "The shooting date ({date}) is after the upload.",
+    "warnSimilar": "Looks like an existing photo: {fleet} by {author}.",
+    "warnSimilarOpen": "Open it →",
+    "quickNotes": "Recent notes",
     "title": "Approval queue",
     "empty": "Nothing to approve. 🎉",
     "approve": "Approve",
@@ -678,6 +689,14 @@
     "noPerm": "Your role does not allow this. If you think it is a mistake, contact the admin."
   },
   "adminUsers": {
+    "ban": "Uploads",
+    "banDay": "Pause 1 day",
+    "banWeek": "Pause 7 days",
+    "banForever": "Pause until further notice",
+    "banLift": "Allow again",
+    "bannedUntil": "⛔ Paused until {date}",
+    "bannedForever": "⛔ Paused until further notice",
+    "banConfirm": "Pause photo uploads for {name}? They will get a notification.",
     "title": "Registered users",
     "total": "Total",
     "confirmed": "Email confirmed",

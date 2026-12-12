@@ -2,7 +2,8 @@ import "server-only";
 
 import { cacheLife, cacheTag } from "next/cache";
 import * as store from "./photo-store";
-import { PHOTO_COLS, UUID_RE, adKey, type PhotoRow } from "./photo-shared";
+import { PHOTO_COLS, UUID_RE, adKey, sofiaDay, type PhotoRow } from "./photo-shared";
+import { lineWarnings, type LineWarning } from "./photo-map";
 import { vehicleRarity } from "./rarity";
 import { hasSupabase } from "./supabase/env";
 import { createPublicClient, createSessionClient } from "./supabase/server";
@@ -111,9 +112,9 @@ export async function getQueue() {
     ? await db.from("photo_private").select("photo_id,taken_at").in("photo_id", rows.map((r) => r.id))
     : { data: [] };
   const takenAt = new Map((priv ?? []).map((p) => [p.photo_id as string, p.taken_at as string | null]));
-  const withUrls = await withPrivatePreviews(db, rows, rows);
+  const [withUrls, warn] = await Promise.all([withPrivatePreviews(db, rows, rows), queueWarnings(db, rows, takenAt)]);
   return {
-    photos: withUrls.map((p) => ({ ...p, taken_at: takenAt.get(p.id) ?? null })),
+    photos: withUrls.map((p) => ({ ...p, taken_at: takenAt.get(p.id) ?? null, warnings: warn.get(p.id) ?? [] })),
     claims: (claims ?? []) as unknown as { id: number; photo_id: string; note: string | null; created_at: string; profiles: { display_name: string | null } | null }[],
     usage: (usage ?? []) as { bucket: string; files: number; bytes: number }[],
   };
@@ -244,4 +245,64 @@ export async function getTopVehicles(period: TopPeriod, limit = 10): Promise<Top
   }
   // Map пази реда на първата поява (най-новата снимка), а sort е стабилен – при равенство остава по-новата
   return [...counts.values()].sort((a, b) => b.photos - a.photos).slice(0, limit);
+}
+
+export type QueueWarning =
+  | LineWarning
+  | { kind: "future"; date: string }
+  | { kind: "similar"; photo_id: string; fleet: string; author: string };
+
+/** Предупрежденията за снимките в опашката: линия/място, дата в бъдещето, прилича на друга снимка. */
+async function queueWarnings(
+  db: Awaited<ReturnType<typeof createSessionClient>>,
+  rows: PhotoRow[],
+  takenAt: Map<string, string | null>
+): Promise<Map<string, QueueWarning[]>> {
+  const out = new Map<string, QueueWarning[]>();
+  if (!rows.length) return out;
+  const add = (id: string, w: QueueWarning) => out.set(id, [...(out.get(id) ?? []), w]);
+  const [lines, { data: hashes }] = await Promise.all([
+    lineWarnings(rows.map((r) => ({ id: r.id, line: r.line, place: r.place }))).catch(() => new Map<string, LineWarning>()),
+    db.from("photos").select("id,dhash").in("id", rows.map((r) => r.id)),
+  ]);
+  for (const [id, w] of lines) add(id, w);
+  for (const r of rows) {
+    // датата на снимане (посочена или от самата снимка) е след качването
+    const uploaded = sofiaDay(r.created_at);
+    if (r.shot_on && r.shot_on > uploaded) add(r.id, { kind: "future", date: r.shot_on });
+    else {
+      const t = takenAt.get(r.id);
+      if (t && new Date(t).getTime() > new Date(r.created_at).getTime() + 3600e3) add(r.id, { kind: "future", date: sofiaDay(t) });
+    }
+  }
+  const sims = await Promise.all(
+    ((hashes ?? []) as { id: string; dhash: string | null }[])
+      .filter((h) => h.dhash)
+      .map(async (h) => ({ id: h.id, res: (await db.rpc("find_similar_photos", { p_dhash: h.dhash })).data as { photo_id: string; author_name: string; fleet_number: string }[] | null }))
+  );
+  for (const { id, res } of sims) {
+    const other = (res ?? []).find((x) => x.photo_id !== id);
+    if (other) add(id, { kind: "similar", photo_id: other.photo_id, fleet: other.fleet_number, author: other.author_name });
+  }
+  return out;
+}
+
+/** Последните бележки при отказ – за бързо попълване (първо твоите, после на другите админи). */
+export async function getRejectNotes(uid: string, limit = 8) {
+  const db = await createSessionClient();
+  const { data } = await db
+    .from("photos")
+    .select("reject_note,reviewed_by")
+    .eq("status", "rejected")
+    .not("reject_note", "is", null)
+    .order("reviewed_at", { ascending: false })
+    .limit(200);
+  const rows = (data ?? []) as { reject_note: string; reviewed_by: string | null }[];
+  const seen = new Set<string>();
+  const pick = (own: boolean) =>
+    rows
+      .filter((r) => (r.reviewed_by === uid) === own)
+      .map((r) => r.reject_note.trim())
+      .filter((n) => n && !seen.has(n.toLowerCase()) && seen.add(n.toLowerCase()));
+  return [...pick(true), ...pick(false)].slice(0, limit);
 }
