@@ -71,6 +71,14 @@ const T: Record<string, (d: NotifData, l: L) => string> = {
     return l === "bg" ? `💡 Идеята ти „${d.text}“ ${bg[d.status ?? ""] ?? ""}` : `💡 Your idea "${d.text}" ${en[d.status ?? ""] ?? ""}`;
   },
   admin_pending: (d, l) => (l === "bg" ? `Ново за одобрение (${d.count ?? 1})` : `New items to approve (${d.count ?? 1})`),
+  queue_waiting: (d, l) => (l === "bg" ? `⏰ ${d.count} снимки чакат одобрение повече от 24 часа` : `⏰ ${d.count} photos have been waiting for approval for over 24 hours`),
+  upload_banned: (d, l) => {
+    const until = d.text && d.text !== "∞" ? new Date(d.text).toLocaleString(l === "bg" ? "bg-BG" : "en-GB", { dateStyle: "short", timeStyle: "short", timeZone: "Europe/Sofia" }) : null;
+    return l === "bg"
+      ? `⛔ Админът спря качването на снимки за теб ${until ? `до ${until}` : "до второ нареждане"}. Пиши на админа, ако имаш въпроси.`
+      : `⛔ The admin paused your photo uploads ${until ? `until ${until}` : "until further notice"}. Message the admin if you have questions.`;
+  },
+  upload_unbanned: (_d, l) => (l === "bg" ? "✅ Отново можеш да качваш снимки." : "✅ You can upload photos again."),
 };
 
 export function notifText(type: string, data: NotifData, lang: L): string {
@@ -78,7 +86,9 @@ export function notifText(type: string, data: NotifData, lang: L): string {
 }
 
 export function notifHref(type: string, data: NotifData, lang: L): string {
-  if (type === "admin_pending") return `/${lang}/admin/queue`;
+  if (type === "admin_pending" || type === "queue_waiting") return `/${lang}/admin/queue`;
+  if (type === "upload_banned") return `/${lang}/messages`;
+  if (type === "upload_unbanned") return `/${lang}/upload`;
   if (type === "idea_new") return `/${lang}/admin/ideas`;
   if (type === "message") return `/${lang}/messages`;
   if (type === "message_reply") return data.ref ? `/${lang}/admin/messages/${data.ref}` : `/${lang}/admin/messages`;

@@ -8,6 +8,9 @@ import { can, requireUser } from "@/lib/auth";
 import { getFleet } from "@/lib/fleet";
 import { PLACE_NAMES, getStops } from "@/lib/photo-map";
 import { getDictionary, hasLocale, type Locale } from "@/lib/i18n";
+import { fmt } from "@/lib/fmt";
+import { banActive } from "@/lib/photo-shared";
+import { createSessionClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { robots: { index: false } };
 
@@ -39,6 +42,23 @@ async function Upload({ lang, searchParams }: { lang: Locale; searchParams: Page
         <p className="text-muted">{user.emailConfirmed ? t.upload.needLogin : t.upload.needConfirm}</p>
         <Link href={`/${lang}/me`} className="mt-4 inline-block font-semibold text-sea-600 hover:underline">
           {t.me.title} →
+        </Link>
+      </div>
+    );
+  }
+  // Временно спрян от админ? (отделна заявка – ако колоната още я няма, просто се пропуска)
+  const { data: ban } = await (await createSessionClient()).from("profiles").select("upload_banned_until").eq("id", user.id).maybeSingle();
+  const bannedUntil = (ban as { upload_banned_until?: string | null } | null)?.upload_banned_until ?? null;
+  if (bannedUntil && banActive(bannedUntil)) {
+    const until =
+      bannedUntil === "infinity"
+        ? t.upload.bannedForever
+        : fmt(t.upload.bannedUntil, { date: new Date(bannedUntil).toLocaleString(lang === "bg" ? "bg-BG" : "en-GB", { dateStyle: "short", timeStyle: "short", timeZone: "Europe/Sofia" }) });
+    return (
+      <div className="mx-auto max-w-md px-4 py-16 text-center">
+        <p className="text-muted">{fmt(t.upload.banned, { until })}</p>
+        <Link href={`/${lang}/messages`} className="mt-4 inline-block font-semibold text-sea-600 hover:underline">
+          ✉️ {t.upload.bannedContact} →
         </Link>
       </div>
     );

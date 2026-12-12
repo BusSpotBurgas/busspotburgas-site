@@ -5,6 +5,8 @@ import { useState, useTransition } from "react";
 import type { Dictionary } from "@/lib/i18n";
 import { approvePhotoAction, rejectPhotoAction, resolveClaimAction } from "@/lib/photo-actions";
 import { BONUSES, BONUS_KEYS, REJECT_REASONS, type BonusKey, type PhotoRow, type RejectReason } from "@/lib/photo-shared";
+import type { QueueWarning } from "@/lib/photos";
+import { fmt } from "@/lib/fmt";
 import { AdminPhotoEditor } from "./AdminPhotoEditor";
 import { FormError } from "./ui";
 
@@ -12,7 +14,19 @@ type T = Pick<Dictionary, "queue" | "reasons" | "kinds" | "upload" | "bonuses" |
 
 const field = "rounded-lg border border-line bg-surface px-3 py-2 text-sm outline-none focus:border-sea-400";
 
-export function QueueItem({ p, t, lang, ads = [] }: { p: PhotoRow & { preview?: string; taken_at: string | null }; t: T; lang: string; ads?: string[] }) {
+export function QueueItem({
+  p,
+  t,
+  lang,
+  ads = [],
+  notes = [],
+}: {
+  p: PhotoRow & { preview?: string; taken_at: string | null; warnings?: QueueWarning[] };
+  t: T;
+  lang: string;
+  ads?: string[];
+  notes?: string[];
+}) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [night, setNight] = useState(false);
@@ -60,6 +74,26 @@ export function QueueItem({ p, t, lang, ads = [] }: { p: PhotoRow & { preview?: 
           <b className="text-ink">{p.author_name}</b> · {t.queue.uploaded} {date(p.created_at)}
           {p.taken_at && <> · {t.queue.taken} {date(p.taken_at)}</>}
         </p>
+        {(p.warnings?.length ?? 0) > 0 && (
+          <ul className="space-y-1 rounded-lg border border-scrapped/30 bg-scrapped/5 p-2.5 text-scrapped">
+            {p.warnings!.map((w, i) => (
+              <li key={i}>
+                ⚠️{" "}
+                {w.kind === "no_line" && fmt(t.queue.warnNoLine, { line: w.line })}
+                {w.kind === "not_on_line" && fmt(t.queue.warnNotOnLine, { line: w.line, stop: w.stop })}
+                {w.kind === "future" && fmt(t.queue.warnFuture, { date: w.date })}
+                {w.kind === "similar" && (
+                  <>
+                    {fmt(t.queue.warnSimilar, { fleet: w.fleet, author: w.author })}{" "}
+                    <a href={`/${lang}/photo/${w.photo_id}`} target="_blank" rel="noreferrer" className="font-semibold underline">
+                      {t.queue.warnSimilarOpen}
+                    </a>
+                  </>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
         {(p.ad || p.description) && (
           <p className="whitespace-pre-line rounded-lg bg-canvas p-2">
             {p.ad && <>📢 {p.ad}{"\n"}</>}
@@ -116,6 +150,21 @@ export function QueueItem({ p, t, lang, ads = [] }: { p: PhotoRow & { preview?: 
             <button disabled={pending} onClick={() => run(() => rejectPhotoAction(p.id, reason, note), true)} className="rounded-lg bg-scrapped px-4 py-2 font-semibold text-white">
               {t.queue.reject}
             </button>
+            {notes.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5 sm:col-span-3">
+                <span className="text-xs text-muted">{t.queue.quickNotes}:</span>
+                {notes.map((n) => (
+                  <button
+                    key={n}
+                    type="button"
+                    onClick={() => setNote(n)}
+                    className={`max-w-full truncate rounded-full border px-2.5 py-1 text-xs ${note === n ? "border-scrapped bg-scrapped text-white" : "border-line bg-surface hover:border-scrapped/50"}`}
+                  >
+                    {n}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         )}
 

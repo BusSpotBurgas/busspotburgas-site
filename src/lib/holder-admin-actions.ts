@@ -75,3 +75,19 @@ export async function adminDeleteUserAction(userId: string): Promise<R> {
   updateTag("photos");
   return { ok: true };
 }
+
+/**
+ * Админът спира качването на снимки за спотър: за 1 ден, 7 дни, до второ нареждане (days = 0)
+ * или го пуска отново (days = null). Спотърът получава известие.
+ */
+export async function adminSetUploadBanAction(userId: string, days: 1 | 7 | 0 | null): Promise<R> {
+  if (!UUID_RE.test(userId) || ![1, 7, 0, null].includes(days)) return { error: "bad" };
+  const db = await adminDb();
+  if (!db) return { error: "not_admin" };
+  const until = days === null ? null : days === 0 ? "infinity" : new Date(Date.now() + days * 864e5).toISOString();
+  const { data, error } = await db.rpc("admin_set_upload_ban", { p_user: userId, p_until: until });
+  if (error || data !== "ok") return { error: data === "is_admin" ? "is_admin" : "generic" };
+  const { notifyUsers } = await import("./notify");
+  await notifyUsers([userId], days === null ? "upload_unbanned" : "upload_banned", days === null ? {} : { text: days === 0 ? "∞" : until ?? "" });
+  return { ok: true };
+}

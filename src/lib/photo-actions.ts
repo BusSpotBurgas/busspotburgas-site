@@ -237,7 +237,7 @@ export async function submitPhotoAction(input: {
     .single();
   if (error || !row) {
     console.error("photo insert:", error);
-    return { error: error?.message?.includes("email_not_confirmed") ? "emailNotConfirmed" : "generic" };
+    return { error: error?.message?.includes("email_not_confirmed") ? "emailNotConfirmed" : error?.message?.includes("upload_banned") ? "uploadBanned" : "generic" };
   }
 
   const taken = input.takenAt && !isNaN(Date.parse(input.takenAt)) ? new Date(input.takenAt).toISOString() : null;
