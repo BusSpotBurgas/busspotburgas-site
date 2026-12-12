@@ -53,6 +53,7 @@ export function Uploader({
   vehicles,
   initialFleet,
   stops = [],
+  watermarkOpts,
   ads = [],
 }: {
   t: T;
@@ -63,6 +64,8 @@ export function Uploader({
   vehicles: VehicleOption[];
   initialFleet?: string;
   stops?: string[];
+  /** къде и колко голям е водният знак (от настройките на спотъра) */
+  watermarkOpts?: { pos: "br" | "bl" | "tr" | "tl"; size: "s" | "m" | "l" };
   ads?: string[];
 }) {
   const u = t.upload;
@@ -243,7 +246,7 @@ export function Uploader({
       const clean = copyCanvas(c0);
       blurBoxes(clean, boxes);
       const display = resized(clean, DISPLAY_EDGE);
-      watermark(display, authorName);
+      watermark(display, authorName, watermarkOpts);
       const [original, displayBlob, thumb] = await Promise.all([
         encode(clean, FILE_LIMITS.original, 0.9),
         encode(display, FILE_LIMITS.display, 0.88),

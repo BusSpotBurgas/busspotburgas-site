@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { IconBus, IconHome, IconPlus, IconTrophy, IconUser } from "./icons";
 
 type Item = { href: string | null; label: string };
@@ -86,7 +86,7 @@ export function BottomNavView({ lang, labels, pathname }: { lang: string; labels
   ];
   return (
     <nav
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/95 backdrop-blur lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/95 backdrop-blur lg:hidden print:hidden"
       style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
     >
       <ul className="mx-auto grid max-w-md grid-cols-5">
@@ -118,5 +118,52 @@ export function BottomNavView({ lang, labels, pathname }: { lang: string; labels
         })}
       </ul>
     </nav>
+  );
+}
+
+/** Бутон ☰ на телефона – всички раздели (на телефона горното меню не се вижда). */
+export function MobileMenu({ items, label }: { items: { href: string; label: string; icon: string }[]; label: string }) {
+  const [open, setOpen] = useState(false);
+  const pathname = usePathname();
+  // при смяна на страницата менюто се затваря само
+  const [at, setAt] = useState(pathname);
+  if (at !== pathname) {
+    setAt(pathname);
+    setOpen(false);
+  }
+  return (
+    <div className="lg:hidden">
+      <button
+        type="button"
+        aria-label={label}
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+        className="grid size-8 place-items-center rounded-full text-xl text-muted hover:bg-canvas hover:text-ink min-[400px]:size-9"
+      >
+        {open ? "✕" : "☰"}
+      </button>
+      {open && (
+        <>
+          <button type="button" aria-hidden="true" tabIndex={-1} onClick={() => setOpen(false)} className="fixed inset-0 top-16 z-40 bg-black/20" />
+          <nav className="fixed inset-x-0 top-16 z-50 max-h-[calc(100dvh-4rem)] overflow-y-auto border-b border-line bg-surface p-3 shadow-lift">
+            <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+              {items.map((it) => (
+                <li key={it.href}>
+                  <Link
+                    href={it.href}
+                    className={`flex items-center gap-2.5 rounded-xl border px-3 py-3 text-[15px] font-semibold ${
+                      pathname.startsWith(it.href) ? "border-sea-500 bg-sea-50 text-sea-700" : "border-line bg-surface hover:border-sea-300"
+                    }`}
+                  >
+                    <span className="text-xl" aria-hidden="true">{it.icon}</span>
+                    <span className="min-w-0 break-words leading-tight">{it.label}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        </>
+      )}
+    </div>
   );
 }

@@ -165,7 +165,7 @@ function CommentItem({ c, lang, t, uid, onReply, photoId }: { c: Comment; lang: 
           {c.status !== "approved" && <span className="ml-2 rounded bg-stop/10 px-1.5 text-xs text-stop">{t.pendingBadge}</span>}
         </p>
         {/* Само обикновен текст – без HTML */}
-        <p className="whitespace-pre-line break-words text-sm">{c.body}</p>
+        <p className="whitespace-pre-line break-words text-sm"><WithMentions text={c.body} /></p>
         <div className="mt-1 flex gap-3 text-xs text-muted">
           {onReply && uid && <button type="button" onClick={onReply} className="hover:text-ink">{t.reply}</button>}
           {uid && uid !== c.user_id && (
@@ -391,4 +391,10 @@ export function VoteOwner({ election, candidates, myVote }: { election: number; 
       ))}
     </div>
   );
+}
+
+/** Текст на коментар с удебелени @споменавания (само текст – без HTML). */
+export function WithMentions({ text }: { text: string }) {
+  const parts = text.split(/(@[\p{L}\d_.-]+)/u);
+  return <>{parts.map((x, i) => (x.startsWith("@") && x.length > 1 ? <b key={i} className="text-sea-600">{x}</b> : x))}</>;
 }

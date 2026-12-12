@@ -10,6 +10,7 @@ import { PLACE_NAMES, getStops } from "@/lib/photo-map";
 import { getDictionary, hasLocale, type Locale } from "@/lib/i18n";
 import { fmt } from "@/lib/fmt";
 import { banActive } from "@/lib/photo-shared";
+import { getWatermark } from "@/lib/collect";
 import { createSessionClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { robots: { index: false } };
@@ -77,6 +78,7 @@ async function Upload({ lang, searchParams }: { lang: Locale; searchParams: Page
       initialFleet={pre}
       stops={[...new Set([...PLACE_NAMES, ...stops.map((s) => s.name)])].sort((a, b) => a.localeCompare(b, "bg"))}
       ads={ads}
+      watermarkOpts={await getWatermark(user.id).catch(() => undefined)}
     />
   );
 }

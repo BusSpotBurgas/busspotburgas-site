@@ -71,6 +71,7 @@ const T: Record<string, (d: NotifData, l: L) => string> = {
     return l === "bg" ? `💡 Идеята ти „${d.text}“ ${bg[d.status ?? ""] ?? ""}` : `💡 Your idea "${d.text}" ${en[d.status ?? ""] ?? ""}`;
   },
   admin_pending: (d, l) => (l === "bg" ? `Ново за одобрение (${d.count ?? 1})` : `New items to approve (${d.count ?? 1})`),
+  mention: (d, l) => (l === "bg" ? `💬 ${d.author} те спомена в коментар към ${d.fleet}: „${d.text ?? ""}“` : `💬 ${d.author} mentioned you in a comment on ${d.fleet}: "${d.text ?? ""}"`),
   queue_waiting: (d, l) => (l === "bg" ? `⏰ ${d.count} снимки чакат одобрение повече от 24 часа` : `⏰ ${d.count} photos have been waiting for approval for over 24 hours`),
   upload_banned: (d, l) => {
     const until = d.text && d.text !== "∞" ? new Date(d.text).toLocaleString(l === "bg" ? "bg-BG" : "en-GB", { dateStyle: "short", timeStyle: "short", timeZone: "Europe/Sofia" }) : null;

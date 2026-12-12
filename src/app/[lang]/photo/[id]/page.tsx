@@ -9,6 +9,8 @@ import { ClaimButton, DownloadOriginal, SwipeNav } from "@/components/PhotoClien
 import { MembersOnly } from "@/components/MembersOnly";
 import { ShareStory } from "@/components/ShareStory";
 import { Comments, FollowButton, LikeButton } from "@/components/Social";
+import { AlbumPicker, CoverButton, SaveButton } from "@/components/Collect";
+import { getViewerCollect } from "@/lib/collect";
 import { getPhotoSocial, getViewerPhoto } from "@/lib/social";
 import { getCurrentUser } from "@/lib/auth";
 import { getDictionary, hasLocale, type Dictionary, type Locale } from "@/lib/i18n";
@@ -160,6 +162,7 @@ async function Viewer({ photoId, authorId, t, lang, edit, bonuses }: { photoId: 
   const [user, social] = await Promise.all([getCurrentUser(), getPhotoSocial(photoId)]);
   const view = user ? await getViewerPhoto(user.id, photoId) : { liked: false, pending: [], followsAuthor: false };
   const isAuthor = Boolean(user && user.id === authorId);
+  const col = user ? await getViewerCollect(user.id, photoId, isAuthor).catch(() => null) : null;
   return (
     <div className="space-y-6">
       {user?.profile.role === "admin" && (
@@ -189,9 +192,12 @@ async function Viewer({ photoId, authorId, t, lang, edit, bonuses }: { photoId: 
       <div className="flex flex-wrap items-center gap-3">
         <LikeButton photoId={photoId} liked={view.liked} count={social.likes} t={t.social} canLike={Boolean(user?.perms.includes("comment"))} />
         {user && authorId && !isAuthor && <FollowButton type="spotter" id={authorId} following={view.followsAuthor} t={t.social} />}
+        {col?.ready && <SaveButton photoId={photoId} saved={col.saved} t={t.collect} />}
+        {isAuthor && col?.ready && <CoverButton photoId={photoId} isCover={col.isCover} t={t.collect} />}
         {isAuthor && <DownloadOriginal id={photoId} label={t.photo.download} />}
         {user && !isAuthor && <ClaimButton id={photoId} t={t.photo} />}
       </div>
+      {isAuthor && col?.ready && <AlbumPicker photoId={photoId} albums={col.albums} t={t.collect} />}
       <div className="rounded-card border border-line bg-surface p-5 shadow-card">
         <Comments photoId={photoId} comments={social.comments} pending={view.pending} uid={user?.id ?? null} lang={lang} t={t.social} />
       </div>

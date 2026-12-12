@@ -10,6 +10,7 @@ import { Suspense } from "react";
 import { getFleet } from "@/lib/fleet";
 import { getLatestPhotos, getPhotoTotal } from "@/lib/photos";
 import { TopVehicleOfWeek } from "@/components/TopVehicles";
+import { MissionCard } from "@/components/Mission";
 import { getDictionary, hasLocale } from "@/lib/i18n";
 
 export default async function HomePage({ params }: PageProps<"/[lang]">) {
@@ -75,6 +76,10 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
 
       <Suspense>
         <PhotoOfDay lang={lang} t={{ title: t.home.photoOfDay, likes: t.home.likes, by: t.home.by, former: t.photo.formerSpotter }} />
+      </Suspense>
+
+      <Suspense>
+        <MissionCard lang={lang} t={t.collect} />
       </Suspense>
 
       <Suspense>

@@ -1,5 +1,6 @@
 // Всеки ден в 18:00 българско време (16:00 UTC; през лятото – 19:00):
 //  8) напомняне до админите за снимки, които чакат над 24 часа;
+//  9) мисия на деня за утре (еднодневно предизвикателство за линия);
 //  1) обобщение до админите – какво чака одобрение;
 //  2) изтриване на отказани и непоправени снимки, по-стари от 30 дни;
 //  3) предупреждение, ако мястото за снимки свършва.
@@ -63,6 +64,29 @@ ${SITE}/bg/me#holders-activity` });
     if (error) console.error("decide_month:", error.message);
   }
 
+  // 9) Мисия на деня за УТРЕ: „Снимай кола на линия X“ – еднодневно предизвикателство (само линии с цифри,
+  //    за да няма бъркане между латиница и кирилица; различна от вчерашната)
+  {
+    const tomorrow = new Date(Date.now() + day).toLocaleDateString("en-CA", { timeZone: "Europe/Sofia" });
+    const { data: exists } = await db.from("challenges").select("id").like("title", "Мисия на деня%").eq("starts_on", tomorrow).limit(1);
+    if (!exists?.length) {
+      const { data: lines } = await db.from("transit_lines").select("id").order("sort_order");
+      const nums = ((lines ?? []) as { id: string }[]).map((l) => l.id).filter((id) => /^\d+$/.test(id));
+      const { data: last } = await db.from("challenges").select("param").like("title", "Мисия на деня%").order("starts_on", { ascending: false }).limit(1);
+      const prev = (last?.[0]?.param as string | undefined) ?? "";
+      const pool = nums.filter((n) => n !== prev);
+      if (pool.length) {
+        let h = 0;
+        for (const ch of tomorrow) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+        const line = pool[h % pool.length];
+        await db.from("challenges").insert({
+          title: `Мисия на деня: линия ${line}`,
+          description: `Снимай кола на линия ${line} днес и вземи бонус точки.`,
+          kind: "line", param: line, target: 1, points: 15, starts_on: tomorrow, ends_on: tomorrow,
+        });
+      }
+    }
+  }
   // 6) Стари известия (над 90 дни)
   await db.from("notifications").delete().lt("created_at", new Date(Date.now() - 90 * day).toISOString());
   if (notes.length) await db.from("notifications").insert(notes);

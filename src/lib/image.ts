@@ -152,17 +152,21 @@ export function resized(src: HTMLCanvasElement, maxEdge: number): HTMLCanvasElem
   return c;
 }
 
-/** Воден знак долу вдясно – само името на спотъра. */
-export function watermark(c: HTMLCanvasElement, name: string) {
+/** Воден знак с името на спотъра: ъгъл (долу/горе, ляво/дясно) и размер – по избор на спотъра. */
+export function watermark(c: HTMLCanvasElement, name: string, opts: { pos?: "br" | "bl" | "tr" | "tl"; size?: "s" | "m" | "l" } = {}) {
+  const pos = opts.pos ?? "br";
+  const scale = opts.size === "s" ? 0.7 : opts.size === "l" ? 1.45 : 1;
   const ctx = c.getContext("2d")!;
-  const size = Math.max(14, Math.round(c.width / 55));
+  const size = Math.max(12, Math.round((c.width / 55) * scale));
   ctx.save();
   ctx.font = `700 ${size}px Inter, "Segoe UI", Arial, sans-serif`;
-  ctx.textAlign = "right";
-  ctx.textBaseline = "bottom";
+  const right = pos === "br" || pos === "tr";
+  const bottom = pos === "br" || pos === "bl";
+  ctx.textAlign = right ? "right" : "left";
+  ctx.textBaseline = bottom ? "bottom" : "top";
   const text = `© ${name} · busspotburgas`;
-  const x = c.width - size;
-  const y = c.height - size * 0.8;
+  const x = right ? c.width - size : size;
+  const y = bottom ? c.height - size * 0.8 : size * 0.8;
   ctx.shadowColor = "rgba(0,0,0,0.65)";
   ctx.shadowBlur = size / 3;
   ctx.fillStyle = "rgba(255,255,255,0.88)";

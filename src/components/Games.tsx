@@ -8,7 +8,7 @@ type P = { id: string; user: string | null; fleet: string; model: string };
 type M = { id: string; name: string };
 type DuelRow = { photo_id: string; wins: number; games: number; fleet: string };
 export type GamesT = {
-  tabs: { model: string; number: string; duel: string };
+  tabs: { model: string; number: string; duel: string; detail: string };
   notEnough: string;
   score: string;
   streak: string;
@@ -18,6 +18,7 @@ export type GamesT = {
   next: string;
   model: { hint: string };
   number: { hint: string; points: string; time: string };
+  detail: { hint: string; more: string; points: string };
   duel: { hint: string; skip: string; thanks: string; week: string; all: string; empty: string; wins: string; rateLimit: string; error: string; noMore: string };
 };
 
@@ -348,6 +349,93 @@ function NumberQuiz({ photos, base, t }: { photos: P[]; base: string; t: GamesT 
   );
 }
 
+// ── Познай колата по детайл ─────────────────────────────────────────────
+// Вижда се само увеличено парче от автобуса (без номера). „Покажи още“ отдалечава – но носи по-малко точки.
+const STEPS = [3.4, 2.3, 1.5, 1];
+const STEP_POINTS = [40, 25, 12, 5];
+
+function DetailQuiz({ photos, base, t }: { photos: P[]; base: string; t: GamesT }) {
+  const [q, setQ] = useState<{ p: P; options: string[]; x: number; y: number } | null>(null);
+  const [step, setStep] = useState(0);
+  const [picked, setPicked] = useState<string | null>(null);
+  const [s, setS] = useState({ ok: 0, all: 0, streak: 0, points: 0 });
+  const [best, saveBest] = useBest("game-detail-best");
+  const fleets = useMemo(() => [...new Set(photos.map((p) => p.fleet))], [photos]);
+
+  const next = async () => {
+    const p = rnd(photos);
+    const same = [...new Set(photos.filter((x) => x.model === p.model && x.fleet !== p.fleet).map((x) => x.fleet))];
+    const pool = same.length >= 3 ? same : fleets.filter((f) => f !== p.fleet);
+    const spot = await busSpot(`${base}/${p.id}/display`);
+    setQ({ p, options: shuffle([p.fleet, ...shuffle(pool).slice(0, 3)]), x: spot.x, y: spot.y });
+    setStep(0);
+    setPicked(null);
+  };
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    next();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  if (!q || fleets.length < 4) return <p className="text-muted">{t.notEnough}</p>;
+  const zoom = picked ? 1 : STEPS[step];
+  const ok = picked === q.p.fleet;
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <p className="text-sm text-muted">{t.detail.hint}</p>
+        <p className="text-sm text-muted">
+          {t.detail.points}: <b className="text-ink">{s.points}</b> · {t.streak}: <b className="text-ink">{s.streak}</b> · {t.best}: <b className="text-ink">{best}</b>
+        </p>
+      </div>
+      <div
+        className="aspect-video w-full rounded-card bg-night bg-no-repeat transition-[background-size] duration-500"
+        style={{ backgroundImage: `url(${base}/${q.p.id}/display)`, backgroundSize: `${zoom * 100}%`, backgroundPosition: `${q.x}% ${q.y}%` }}
+        role="img"
+        aria-label={t.tabs.detail}
+      />
+      {!picked && step < STEPS.length - 1 && (
+        <button type="button" onClick={() => setStep(step + 1)} className="rounded-lg border border-line px-4 py-2 text-sm font-semibold hover:border-sea-300">
+          🔍 {t.detail.more} ({STEP_POINTS[step + 1]})
+        </button>
+      )}
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {q.options.map((o) => {
+          const state = !picked ? "" : o === q.p.fleet ? "border-[#2fae4e] bg-[#2fae4e]/15" : o === picked ? "border-scrapped bg-scrapped/10" : "opacity-60";
+          return (
+            <button
+              key={o}
+              type="button"
+              disabled={!!picked}
+              onClick={() => {
+                setPicked(o);
+                const good = o === q.p.fleet;
+                const gained = good ? STEP_POINTS[step] : 0;
+                setS((x) => {
+                  const points = x.points + gained;
+                  saveBest(points);
+                  return { ok: x.ok + (good ? 1 : 0), all: x.all + 1, streak: good ? x.streak + 1 : 0, points };
+                });
+              }}
+              className={`num rounded-xl border-2 border-line bg-canvas py-3 text-2xl font-extrabold transition hover:border-sea-300 ${state}`}
+            >
+              {o}
+            </button>
+          );
+        })}
+      </div>
+      {picked && (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className={`font-semibold ${ok ? "text-[#2fae4e]" : "text-scrapped"}`}>{ok ? `${t.right} +${STEP_POINTS[step]}` : t.wrong.replace("{x}", q.p.fleet)}</p>
+          <button type="button" onClick={next} className="rounded-lg bg-sea-500 px-4 py-2 font-semibold text-white hover:bg-sea-600">
+            {t.next} →
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 // ── Дуел на снимки ──────────────────────────────────────────────────────
 
 function Duel({ photos, uid, base, lang, top, t }: { photos: P[]; uid: string; base: string; lang: string; top: { week: DuelRow[]; all: DuelRow[] }; t: GamesT }) {
@@ -471,13 +559,14 @@ function Duel({ photos, uid, base, lang, top, t }: { photos: P[]; uid: string; b
 }
 
 export function Games({ photos, models, uid, base, lang, top, t }: { photos: P[]; models: M[]; uid: string; base: string; lang: string; top: { week: DuelRow[]; all: DuelRow[] }; t: GamesT }) {
-  const [tab, setTab] = useState<"model" | "number" | "duel">("model");
+  const [tab, setTab] = useState<"model" | "number" | "detail" | "duel">("model");
   const tabCls = (on: boolean) => `rounded-full px-4 py-2 text-sm font-semibold transition ${on ? "bg-sea-500 text-white" : "border border-line bg-surface hover:border-sea-300"}`;
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap gap-2">
         <button type="button" className={tabCls(tab === "model")} onClick={() => setTab("model")}>🔍 {t.tabs.model}</button>
         <button type="button" className={tabCls(tab === "number")} onClick={() => setTab("number")}>🔢 {t.tabs.number}</button>
+        <button type="button" className={tabCls(tab === "detail")} onClick={() => setTab("detail")}>🕵️ {t.tabs.detail}</button>
         <button type="button" className={tabCls(tab === "duel")} onClick={() => setTab("duel")}>⚔️ {t.tabs.duel}</button>
       </div>
       <div className="rounded-card border border-line bg-surface p-4 shadow-card">
@@ -487,6 +576,8 @@ export function Games({ photos, models, uid, base, lang, top, t }: { photos: P[]
           <ModelQuiz photos={photos} models={models} base={base} t={t} />
         ) : tab === "number" ? (
           <NumberQuiz photos={photos} base={base} t={t} />
+        ) : tab === "detail" ? (
+          <DetailQuiz photos={photos} base={base} t={t} />
         ) : (
           <Duel photos={photos} uid={uid} base={base} lang={lang} top={top} t={t} />
         )}
