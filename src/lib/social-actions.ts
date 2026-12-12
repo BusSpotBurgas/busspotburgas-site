@@ -2,7 +2,7 @@
 
 import { updateTag } from "next/cache";
 import { getCurrentUser } from "./auth";
-import { deliver, pingAdmins } from "./notify";
+import { deliver, notifyUsers, pingAdmins } from "./notify";
 import { UUID_RE } from "./photo-shared";
 import { createAdminClient, createSessionClient } from "./supabase/server";
 
@@ -187,11 +187,14 @@ export async function addCommentAction(photoId: string, body: string, parentId?:
   const { data, error } = await db
     .from("photo_comments")
     .insert({ photo_id: photoId, body: text, parent_id: parentId ?? null })
-    .select("status")
+    .select("id,status")
     .single();
   if (error) return { error: error.message.includes("rate_limit") ? "rate_limit" : "generic" };
   if (data?.status === "pending") await pingAdmins();
-  else updateTag(`photo:${photoId}`);
+  else {
+    updateTag(`photo:${photoId}`);
+    if (data?.id) await notifyMentions(data.id as number);
+  }
   return { ok: true, value: data?.status ?? "pending" };
 }
 
@@ -213,6 +216,7 @@ export async function adminReviewCommentAction(id: number, approve: boolean): Pr
     .single();
   if (error) return { error: "generic" };
   if (data?.photo_id) updateTag(`photo:${data.photo_id}`);
+  if (approve) await notifyMentions(id);
   return { ok: true };
 }
 
@@ -270,3 +274,35 @@ export async function removePushAction(endpoint: string): Promise<Result> {
   return { ok: true };
 }
 
+
+/**
+ * @споменаване в коментар: всеки спотър, чието име е написано след „@“ (без значение от главни/малки),
+ * получава известие – чак когато коментарът се вижда (веднага или след одобрение от админ).
+ */
+async function notifyMentions(commentId: number) {
+  try {
+    const admin = createAdminClient();
+    const { data: c } = await admin.from("photo_comments").select("body,user_id,photo_id,photos(vehicles(fleet_number)),profiles(display_name)").eq("id", commentId).maybeSingle();
+    if (!c || !c.body.includes("@")) return;
+    const body = (c.body as string).toLowerCase();
+    const { data: people } = await admin.from("profiles").select("id,display_name").not("display_name", "is", null).limit(5000);
+    // по-дългите имена първо – „@Plamen Admin“ да не се брои и като „@Plamen“
+    const list = ((people ?? []) as { id: string; display_name: string }[]).sort((a, b) => b.display_name.length - a.display_name.length);
+    let rest = body;
+    const ids: string[] = [];
+    for (const p of list) {
+      const tag = `@${p.display_name.toLowerCase()}`;
+      if (rest.includes(tag)) {
+        ids.push(p.id);
+        rest = rest.split(tag).join(" ");
+      }
+    }
+    const to = ids.filter((x) => x !== c.user_id).slice(0, 10);
+    if (!to.length) return;
+    const fleet = (c.photos as unknown as { vehicles: { fleet_number: string } | null } | null)?.vehicles?.fleet_number ?? "";
+    const author = (c.profiles as unknown as { display_name: string | null } | null)?.display_name ?? "";
+    await notifyUsers(to, "mention", { author, fleet, photo: c.photo_id as string, text: (c.body as string).slice(0, 120) });
+  } catch (e) {
+    console.error("mentions:", e);
+  }
+}

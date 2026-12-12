@@ -6,6 +6,8 @@ import { BadgeList, RankProgress, StickerAlbum } from "@/components/Game";
 import { getSpotterGame } from "@/lib/game";
 import { getFleet } from "@/lib/fleet";
 import { FollowButton } from "@/components/Social";
+import { AlbumGrid } from "@/components/AlbumGrid";
+import { getAlbums } from "@/lib/collect";
 import { getCurrentUser } from "@/lib/auth";
 import { createSessionClient } from "@/lib/supabase/server";
 import { getDictionary, hasLocale, type Locale } from "@/lib/i18n";
@@ -30,13 +32,13 @@ async function Spotter({ params }: { params: PageProps<"/[lang]/spotter/[id]">["
   const [t, fleet, profile, holders, none] = await Promise.all([
     getDictionary(lang as Locale),
     getFleet(),
-    db.from("profiles").select("id,display_name,avatar_url,tiktok,role,onboarding_step,bio").eq("id", id).maybeSingle(),
+    db.from("profiles").select("id,display_name,avatar_url,tiktok,role,onboarding_step,bio,cover_url").eq("id", id).maybeSingle(),
     db.from("vehicle_holders").select("vehicles(fleet_number,model_id)").eq("user_id", id),
     db.from("model_no_holder").select("model_id").eq("user_id", id),
   ]);
   const p = profile.data;
   if (!p || !p.display_name) notFound();
-  const game = await getSpotterGame(id);
+  const [game, albums] = await Promise.all([getSpotterGame(id), getAlbums(id)]);
   const numbers = ((holders.data ?? []) as unknown as { vehicles: { fleet_number: string; model_id: string } | null }[])
     .map((h) => h.vehicles)
     .filter((v): v is { fleet_number: string; model_id: string } => Boolean(v));
@@ -46,6 +48,10 @@ async function Spotter({ params }: { params: PageProps<"/[lang]/spotter/[id]">["
       <div className="flex justify-end">
         <Link href={`/${lang}/compare?b=${id}`} className="rounded-full bg-sand px-4 py-1.5 text-sm font-semibold hover:bg-sand/70">⚖️ {t.compare.link}</Link>
       </div>
+      {p.cover_url && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={p.cover_url as string} alt="" className="aspect-[3/1] w-full rounded-card border border-line object-cover shadow-card" />
+      )}
       <ProfileHeader
         name={p.display_name}
         avatar={p.avatar_url}
@@ -81,6 +87,13 @@ async function Spotter({ params }: { params: PageProps<"/[lang]/spotter/[id]">["
           noneLabel={t.me.noHolderModels}
         />
       </section>
+
+      {albums.length > 0 && (
+        <section>
+          <h2 className="mb-3 font-display text-xl font-bold">{t.collect.albumsTitle}</h2>
+          <AlbumGrid albums={albums} lang={lang} countLabel={t.collect.photosCount} />
+        </section>
+      )}
 
       <section className="rounded-card border border-line bg-surface p-5 shadow-card">
         <h2 className="mb-3 font-display text-lg font-bold">📒 {t.game.album}</h2>

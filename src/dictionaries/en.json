@@ -4,6 +4,13 @@
     "description": "Photos of every bus in Burgas by fleet number, owners, ratings, points and rankings."
   },
   "nav": {
+    "menu": "Menu",
+    "mGames": "Games",
+    "mMap": "Map",
+    "mChallenges": "Challenges",
+    "mModels": "Compare models",
+    "mIdeas": "Ideas",
+    "mHelp": "Help",
     "home": "Home",
     "fleet": "Fleet",
     "history": "History",
@@ -482,7 +489,7 @@
     "like": "Like",
     "comments": "Comments",
     "noComments": "No comments yet.",
-    "writeComment": "Write a comment…",
+    "writeComment": "Write a comment… (use @name to mention a spotter)",
     "reply": "Reply",
     "send": "Send",
     "commentPending": "Your comment is waiting for the admin's approval.",
@@ -1024,13 +1031,14 @@
   },
   "games": {
     "title": "Games",
-    "lead": "Three games with the spotters' photos. The more photos get uploaded, the better they get.",
+    "lead": "Four games with the spotters' photos. The more photos get uploaded, the better they get.",
     "guestTitle": "Sign in to play",
     "guestLead": "The games are for registered spotters.",
     "tabs": {
       "model": "Which model is it?",
       "number": "Guess the number",
-      "duel": "Photo duel"
+      "duel": "Photo duel",
+      "detail": "Guess the bus"
     },
     "notEnough": "Not enough approved photos for this game yet. Upload some and come back! 📸",
     "score": "Correct",
@@ -1046,6 +1054,11 @@
       "hint": "The photo starts blurred and gets sharper. Guess the fleet number – the faster, the more points.",
       "points": "Points",
       "time": "s"
+    },
+    "detail": {
+      "hint": "You only see a zoomed-in detail of the bus. Which one is it? \"Show more\" zooms out but gives fewer points.",
+      "more": "Show more",
+      "points": "Points"
     },
     "duel": {
       "hint": "Which photo is better? Tap it. Your own photos are not shown.",
@@ -1172,5 +1185,63 @@
     "empty": "No approved photos for this period yet.",
     "homeTitle": "Most photographed bus this week",
     "homeMore": "See the ranking →"
+  },
+  "collect": {
+    "save": "Save",
+    "saved": "Saved",
+    "addToAlbum": "Add to album",
+    "noAlbums": "No albums yet – make your first one.",
+    "newAlbumPlaceholder": "Album name, e.g. \"Night shots\"",
+    "newAlbum": "New album",
+    "error": "Something went wrong. Try again.",
+    "isCover": "Profile cover ✓",
+    "setCover": "Use as profile cover",
+    "wmTitle": "Watermark",
+    "wmLead": "Where your name goes on your photos and how big. Applies to new photos.",
+    "wmPos": "Position",
+    "wmPosNames": {
+      "tl": "↖ Top left",
+      "tr": "↗ Top right",
+      "bl": "↙ Bottom left",
+      "br": "↘ Bottom right"
+    },
+    "wmSize": "Size",
+    "wmSizeNames": {
+      "s": "Small",
+      "m": "Medium",
+      "l": "Large"
+    },
+    "wmSave": "Save",
+    "wmSaved": "Saved ✓",
+    "wmHint": "Photos already uploaded do not change.",
+    "rename": "Rename",
+    "delete": "Delete",
+    "deleteConfirm": "Delete the album? The photos stay – they are only removed from the album.",
+    "savedTitle": "❤️ Saved photos",
+    "savedLead": "Photos you saved with \"Save\". Only you can see them.",
+    "savedEmpty": "No saved photos yet. Tap \"🤍 Save\" under a photo.",
+    "albumsTitle": "📁 Albums",
+    "myAlbumsTitle": "📁 My albums",
+    "albumsLead": "Organise your photos: \"Night shots\", \"Winter 2026\", \"2941’s last day\"… Add a photo from its page with \"📁 Add to album\".",
+    "albumEmpty": "No photos in this album yet.",
+    "photosCount": "{n} photos",
+    "albumBy": "Album by {name}",
+    "collectionTitle": "📒 My collection",
+    "collectionLead": "Every bus you have photographed. Download it as a picture or save it as a PDF.",
+    "collectionImage": "🖼 Download as picture",
+    "collectionPdf": "🖨 Print / PDF",
+    "collectionCount": "{n} buses",
+    "collectionEmpty": "No approved photos yet.",
+    "missionTitle": "🎯 Mission of the day",
+    "missionText": "Photograph a bus on line {line} today",
+    "missionPts": "+{n} pts",
+    "missionMore": "See the challenges →",
+    "missionDone": "✅ Done!",
+    "links": {
+      "saved": "❤️ Saved",
+      "albums": "📁 Albums",
+      "collection": "📒 Collection",
+      "watermark": "💧 Watermark"
+    }
   }
 }

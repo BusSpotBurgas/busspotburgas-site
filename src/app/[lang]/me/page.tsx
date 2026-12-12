@@ -79,6 +79,11 @@ async function Me({ lang }: { lang: Locale }) {
         <Link href={`/${lang}/spotter/${user.id}`} className="rounded-xl border border-line bg-surface px-4 py-2.5 text-sm font-semibold hover:border-sea-300">
           👁 {t.me.publicProfile}
         </Link>
+        {(["saved", "albums", "collection", "watermark"] as const).map((k) => (
+          <Link key={k} href={`/${lang}/me/${k}`} className="rounded-xl border border-line bg-surface px-4 py-2.5 text-sm font-semibold hover:border-sea-300">
+            {t.collect.links[k]}
+          </Link>
+        ))}
         {isAdmin && (
           <Link href={`/${lang}/admin`} className="rounded-xl bg-ink px-4 py-2.5 text-sm font-semibold text-white">
             🛡 {t.nav.admin}

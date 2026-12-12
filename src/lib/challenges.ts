@@ -45,3 +45,19 @@ export async function getMyChallengeProgress(): Promise<Map<number, { done: numb
     ])
   );
 }
+
+/** Днешната „Мисия на деня“ (еднодневно предизвикателство, което дневната задача създава). */
+export async function getMissionToday(): Promise<{ id: number; line: string; points: number } | null> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("challenges");
+  if (!hasSupabase) return null;
+  const { data } = await createPublicClient()
+    .from("challenges")
+    .select("id,param,points")
+    .like("title", "Мисия на деня%")
+    .eq("starts_on", sofiaToday())
+    .limit(1)
+    .maybeSingle();
+  return data ? { id: data.id as number, line: (data.param as string) ?? "", points: data.points as number } : null;
+}

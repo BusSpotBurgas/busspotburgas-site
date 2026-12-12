@@ -7,7 +7,7 @@ import { IconBell, IconSearch } from "./icons";
 import { InstallApp, ThemeToggle } from "./Extras";
 import { XmasToggle } from "./Xmas";
 import { Logo } from "./Logo";
-import { LangSwitch, LangSwitchView, TopNav, TopNavView } from "./Nav";
+import { LangSwitch, LangSwitchView, MobileMenu, TopNav, TopNavView } from "./Nav";
 import { Avatar } from "./ProfileForm";
 
 export function Header({ lang, t }: { lang: Locale; t: Dictionary }) {
@@ -20,7 +20,7 @@ export function Header({ lang, t }: { lang: Locale; t: Dictionary }) {
     { href: `/${lang}/spotters`, label: t.nav.spotters },
   ];
   return (
-    <header className="sticky top-0 z-40 border-b border-line bg-surface/90 backdrop-blur">
+    <header className="sticky top-0 z-40 border-b border-line bg-surface/90 backdrop-blur print:hidden">
       <div className="mx-auto flex h-16 max-w-6xl items-center gap-1.5 px-2.5 min-[400px]:gap-2 min-[400px]:px-3 sm:gap-3 sm:px-4">
         <Link href={`/${lang}`} aria-label={t.nav.home} className="shrink-0">
           <Logo />
@@ -43,6 +43,25 @@ export function Header({ lang, t }: { lang: Locale; t: Dictionary }) {
           </Suspense>
           <Suspense fallback={<span className="hidden size-9 sm:block" />}>
             <UserSlot lang={lang} t={t} />
+          </Suspense>
+          <Suspense fallback={<span className="grid size-8 place-items-center text-xl text-muted min-[400px]:size-9 lg:hidden">☰</span>}>
+            <MobileMenu
+              label={t.nav.menu}
+              items={[
+                { href: `/${lang}/fleet`, label: t.nav.fleet, icon: "🚌" },
+                { href: `/${lang}/history`, label: t.nav.history, icon: "📜" },
+                { href: `/${lang}/lines`, label: t.nav.lines, icon: "🗺️" },
+                { href: `/${lang}/rankings`, label: t.nav.rankings, icon: "🏆" },
+                { href: `/${lang}/signs`, label: t.nav.signs, icon: "🪧" },
+                { href: `/${lang}/spotters`, label: t.nav.spotters, icon: "👥" },
+                { href: `/${lang}/games`, label: t.nav.mGames, icon: "🎮" },
+                { href: `/${lang}/map`, label: t.nav.mMap, icon: "📍" },
+                { href: `/${lang}/challenges`, label: t.nav.mChallenges, icon: "🎯" },
+                { href: `/${lang}/models`, label: t.nav.mModels, icon: "⚖️" },
+                { href: `/${lang}/ideas`, label: t.nav.mIdeas, icon: "💡" },
+                { href: `/${lang}/help`, label: t.nav.mHelp, icon: "❓" },
+              ]}
+            />
           </Suspense>
         </div>
       </div>
@@ -89,7 +108,7 @@ async function UserSlot({ lang, t }: { lang: Locale; t: Dictionary }) {
 
 export function Footer({ t, lang }: { t: Dictionary; lang: Locale }) {
   return (
-    <footer className="mt-16 border-t border-line bg-surface pb-24 lg:pb-0">
+    <footer className="mt-16 border-t border-line bg-surface pb-24 lg:pb-0 print:hidden">
       <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-8 text-sm text-muted sm:flex-row sm:items-center sm:justify-between">
         <p>{t.footer.tagline}</p>
         <nav className="flex flex-wrap gap-x-5 gap-y-2">
