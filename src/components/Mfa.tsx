@@ -151,7 +151,8 @@ export function MfaEnroll({ t, friendlyName, onDone }: { t: T; friendlyName: str
 }
 
 /** Списък с устройствата за код + махане (само при вход с код). */
-export function MfaFactors({ t }: { t: T }) {
+/** canAdd = само главният админ може да добавя още устройства. */
+export function MfaFactors({ t, canAdd = false }: { t: T; canAdd?: boolean }) {
   const router = useRouter();
   const [factors, setFactors] = useState<{ id: string; name: string }[]>([]);
   const [adding, setAdding] = useState(false);
@@ -191,8 +192,8 @@ export function MfaFactors({ t }: { t: T }) {
           </li>
         ))}
       </ul>
-      <p className="text-sm text-muted">{t.admin.backupNote}</p>
-      {adding ? (
+      {canAdd && <p className="text-sm text-muted">{t.admin.backupNote}</p>}
+      {!canAdd ? null : adding ? (
         <MfaEnroll t={t} friendlyName="backup" onDone={() => { setAdding(false); load(); }} />
       ) : (
         <button type="button" onClick={() => setAdding(true)} className="text-sm font-semibold text-sea-600 hover:underline">
