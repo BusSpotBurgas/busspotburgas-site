@@ -45,8 +45,12 @@ async function Admin({ lang }: { lang: Locale }) {
     <div className="mx-auto max-w-3xl space-y-6 px-4 py-8">
       <h1 className="font-display text-3xl font-extrabold">🛡 {t.admin.title}</h1>
       <Suspense fallback={<div className="h-32 animate-pulse rounded-card bg-surface" />}>
-        <AdminAttention lang={lang} />
+        <AdminAttention lang={lang} userId={user.id} />
       </Suspense>
+      <Link href={`/${lang}/admin/tasks`} className="flex items-center justify-between rounded-card border border-line bg-surface p-5 shadow-card transition hover:border-sea-300">
+        <span className="font-display text-lg font-bold">🗂 {lang === "bg" ? "Задачи на админите" : "Admin tasks"}</span>
+        <span className="font-semibold text-sea-600">→</span>
+      </Link>
       <Link href={`/${lang}/admin/queue`} className="flex items-center justify-between rounded-card border border-line bg-surface p-5 shadow-card transition hover:border-sea-300">
         <span className="font-display text-lg font-bold">📥 {t.queue.title}</span>
         <span className="font-semibold text-sea-600">{t.queue.open} →</span>
@@ -69,6 +73,10 @@ async function Admin({ lang }: { lang: Locale }) {
       </Link>
       <Link href={`/${lang}/admin/news`} className="flex items-center justify-between rounded-card border border-line bg-surface p-5 shadow-card transition hover:border-sea-300">
         <span className="font-display text-lg font-bold">📢 {t.adminNews.title}</span>
+        <span className="font-semibold text-sea-600">→</span>
+      </Link>
+      <Link href={`/${lang}/admin/check`} className="flex items-center justify-between rounded-card border border-line bg-surface p-5 shadow-card transition hover:border-sea-300">
+        <span className="font-display text-lg font-bold">🩺 {lang === "bg" ? "Проверка на колите и снимките" : "Vehicle & photo check"}</span>
         <span className="font-semibold text-sea-600">→</span>
       </Link>
       <Link href={`/${lang}/admin/log`} className="flex items-center justify-between rounded-card border border-line bg-surface p-5 shadow-card transition hover:border-sea-300">

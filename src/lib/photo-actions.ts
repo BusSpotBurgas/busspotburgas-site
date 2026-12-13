@@ -105,7 +105,7 @@ async function unpublish(id: string) {
 }
 
 /** След одобрение: автор (камбанка), титуляри на колата и последователи на автора/колата. */
-async function fanOutApproved(photoId: string) {
+async function fanOutApproved(photoId: string, note = "") {
   try {
     const admin = createAdminClient();
     const { data: p } = await admin.from("photos").select("user_id,author_name,vehicle_id,vehicles(fleet_number)").eq("id", photoId).single();
@@ -121,7 +121,7 @@ async function fanOutApproved(photoId: string) {
     ]);
     const holderIds = (holders ?? []).map((h) => h.user_id as string).filter((id) => id !== p.user_id);
     const followerIds = (followers ?? []).map((f) => f.user_id as string).filter((id) => id !== p.user_id && !holderIds.includes(id));
-    await notifyUsers([p.user_id], "photo_approved", data);
+    await notifyUsers([p.user_id], "photo_approved", note ? { ...data, text: note } : data);
     // Значки и рангове: базата ги записва сама – тук само пращаме push
     if (p.user_id) {
       const since = new Date(Date.now() - 2 * 60 * 1000).toISOString();
@@ -373,7 +373,7 @@ const REASON_TEXT: Record<RejectReason, { bg: string; en: string }> = {
   other: { bg: "друго", en: "other" },
 };
 
-async function notifyAuthor(photoId: string, kind: "approved" | "rejected" | "edited") {
+async function notifyAuthor(photoId: string, kind: "approved" | "rejected" | "edited", note = "") {
   try {
     const admin = createAdminClient();
     const { data: p } = await admin
@@ -405,6 +405,7 @@ async function notifyAuthor(photoId: string, kind: "approved" | "rejected" | "ed
       },
     }[kind];
     const lines = [t.l];
+    if (kind === "approved" && note) lines.push(`${en ? "Note from the admin" : "Бележка от админа"}: ${note}`);
     if (kind === "rejected") lines.push(en ? "You can fix it and send it again within 30 days." : "Можеш да я поправиш и да я изпратиш отново до 30 дни.");
     const href = kind === "rejected" ? `${SITE}/${lang}/me` : `${SITE}/${lang}/photo/${photoId}`;
     const html = layout({
@@ -511,7 +512,8 @@ export async function adminSetBonusesAction(id: string, keys: string[]): Promise
   return { ok: true };
 }
 
-export async function approvePhotoAction(id: string, flags: { night: boolean; rain: boolean }, bonuses: string[] = []): Promise<ActionResult> {
+export async function approvePhotoAction(id: string, flags: { night: boolean; rain: boolean }, bonuses: string[] = [], comment = ""): Promise<ActionResult> {
+  const note = clean(comment, 300);
   const admin = await requireAdmin();
   if (!UUID_RE.test(id)) return { error: "generic" };
   const db = await createSessionClient();
@@ -531,10 +533,22 @@ export async function approvePhotoAction(id: string, flags: { night: boolean; ra
       const { data: v } = await db.from("photos").select("vehicles(fleet_number)").eq("id", id).maybeSingle();
       await notifyUsers([p.user_id], "bonus", { fleet: (v?.vehicles as unknown as { fleet_number: string } | null)?.fleet_number ?? "", photo: id, count: bonus });
     }
-    await fanOutApproved(id);
-    await notifyAuthor(id, "approved");
+    await fanOutApproved(id, note);
+    await notifyAuthor(id, "approved", note);
+    await pushFulfilledRequests(id);
   });
   return { ok: true };
+}
+
+/** Push за изпълнени заявки (известията в камбанката ги пише базата). */
+async function pushFulfilledRequests(photoId: string) {
+  const db = createAdminClient();
+  const { data } = await db.from("photo_requests").select("user_id,fulfilled_by,vehicles(fleet_number)").eq("photo_id", photoId);
+  for (const r of data ?? []) {
+    const fleet = (r.vehicles as unknown as { fleet_number: string } | null)?.fleet_number ?? "";
+    if (r.user_id) await deliver([r.user_id as string], "request_done", { fleet, photo: photoId });
+    if (r.fulfilled_by) await deliver([r.fulfilled_by as string], "request_bonus", { fleet, photo: photoId, count: 15 });
+  }
 }
 
 export async function rejectPhotoAction(id: string, reason: string, note: string): Promise<ActionResult> {

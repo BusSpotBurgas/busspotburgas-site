@@ -5,7 +5,7 @@ import { useState, useTransition } from "react";
 import type { Dictionary } from "@/lib/i18n";
 import { approvePhotoAction, rejectPhotoAction, resolveClaimAction } from "@/lib/photo-actions";
 import { BONUSES, BONUS_KEYS, REJECT_REASONS, type BonusKey, type PhotoRow, type RejectReason } from "@/lib/photo-shared";
-import type { QueueWarning } from "@/lib/photos";
+import type { NoteGroup, QueueWarning } from "@/lib/photos";
 import { fmt } from "@/lib/fmt";
 import { AdminPhotoEditor } from "./AdminPhotoEditor";
 import { FormError } from "./ui";
@@ -25,14 +25,15 @@ export function QueueItem({
   t: T;
   lang: string;
   ads?: string[];
-  notes?: string[];
+  notes?: NoteGroup[];
 }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [night, setNight] = useState(false);
   const [rain, setRain] = useState(false);
   const [bonus, setBonus] = useState<BonusKey[]>([]);
-  const [mode, setMode] = useState<"none" | "reject" | "edit">("none");
+  const [mode, setMode] = useState<"none" | "reject" | "edit" | "comment">("none");
+  const [comment, setComment] = useState("");
   const [reason, setReason] = useState<RejectReason>("blurry");
   const [note, setNote] = useState("");
   const [err, setErr] = useState<string>();
@@ -131,6 +132,9 @@ export function QueueItem({
           <button disabled={pending} onClick={() => run(() => approvePhotoAction(p.id, { night, rain }, bonus), true)} className="rounded-xl bg-run px-5 py-2.5 font-semibold text-white disabled:opacity-60">
             ✓ {t.queue.approve}
           </button>
+          <button disabled={pending} onClick={() => setMode(mode === "comment" ? "none" : "comment")} className="rounded-xl border border-run/40 bg-run/10 px-4 py-2.5 font-semibold text-run">
+            ✓💬 {t.queue.approveNote}
+          </button>
           <button disabled={pending} onClick={() => setMode(mode === "reject" ? "none" : "reject")} className="rounded-xl bg-scrapped/10 px-5 py-2.5 font-semibold text-scrapped">
             ✕ {t.queue.reject}
           </button>
@@ -138,6 +142,22 @@ export function QueueItem({
             ✎ {t.queue.edit}
           </button>
         </div>
+
+        {mode === "comment" && (
+          <div className="space-y-2 rounded-xl bg-canvas p-3">
+            <p className="text-xs text-muted">{t.queue.approveNoteHint}</p>
+            <div className="grid gap-2 sm:grid-cols-[1fr_auto]">
+              <input value={comment} maxLength={300} onChange={(e) => setComment(e.target.value)} placeholder={t.queue.approveNotePh} className={field} />
+              <button
+                disabled={pending || !comment.trim()}
+                onClick={() => run(() => approvePhotoAction(p.id, { night, rain }, bonus, comment), true)}
+                className="rounded-lg bg-run px-4 py-2 font-semibold text-white disabled:opacity-50"
+              >
+                ✓ {t.queue.approve}
+              </button>
+            </div>
+          </div>
+        )}
 
         {mode === "reject" && (
           <div className="grid gap-2 rounded-xl bg-canvas p-3 sm:grid-cols-[auto_1fr_auto]">
@@ -150,10 +170,12 @@ export function QueueItem({
             <button disabled={pending} onClick={() => run(() => rejectPhotoAction(p.id, reason, note), true)} className="rounded-lg bg-scrapped px-4 py-2 font-semibold text-white">
               {t.queue.reject}
             </button>
-            {notes.length > 0 && (
-              <div className="flex flex-wrap items-center gap-1.5 sm:col-span-3">
-                <span className="text-xs text-muted">{t.queue.quickNotes}:</span>
-                {notes.map((n) => (
+            {notes.map((g) => (
+              <div key={g.old ? "-" : g.name} className="flex flex-wrap items-center gap-1.5 sm:col-span-3">
+                <span className="text-xs text-muted">
+                  {t.queue.quickNotes} · <b className="text-ink">{g.mine ? t.queue.mine : g.old ? t.queue.older : g.name}</b>:
+                </span>
+                {g.notes.map((n) => (
                   <button
                     key={n}
                     type="button"
@@ -164,7 +186,7 @@ export function QueueItem({
                   </button>
                 ))}
               </div>
-            )}
+            ))}
           </div>
         )}
 

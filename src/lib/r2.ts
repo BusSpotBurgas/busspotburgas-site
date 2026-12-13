@@ -99,3 +99,22 @@ export async function bucketSize(bucket: string): Promise<number> {
 export async function remove(bucket: string, keys: string[]): Promise<void> {
   await Promise.all(keys.map((k) => r2().fetch(url(bucket, k), { method: "DELETE" })));
 }
+
+/** Всички файлове в кофата: ключ → размер в байтове. */
+export async function listKeys(bucket: string): Promise<Map<string, number>> {
+  const out = new Map<string, number>();
+  let token: string | null = null;
+  for (let i = 0; i < 200; i++) {
+    const u = new URL(`https://${ACCOUNT}.r2.cloudflarestorage.com/${bucket}`);
+    u.searchParams.set("list-type", "2");
+    u.searchParams.set("max-keys", "1000");
+    if (token) u.searchParams.set("continuation-token", token);
+    const res = await r2().fetch(u.toString());
+    if (!res.ok) throw new Error(`r2_list_${res.status}`);
+    const xml = await res.text();
+    for (const m of xml.matchAll(/<Contents>[\s\S]*?<Key>([^<]+)<\/Key>[\s\S]*?<Size>(\d+)<\/Size>[\s\S]*?<\/Contents>/g)) out.set(m[1].replace(/&amp;/g, "&"), Number(m[2]));
+    token = /<IsTruncated>true<\/IsTruncated>/.test(xml) ? (xml.match(/<NextContinuationToken>([^<]+)<\/NextContinuationToken>/)?.[1] ?? null) : null;
+    if (!token) break;
+  }
+  return out;
+}

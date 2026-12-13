@@ -8,12 +8,12 @@ type Item = { icon: string; label: string; n: number; href: string };
  * „Нужда от внимание“ – всичко, което чака админа, на едно място (с бройки и връзки).
  * Викай САМО след проверка, че е админ с код (ползва секретния ключ).
  */
-export async function AdminAttention({ lang }: { lang: string }) {
+export async function AdminAttention({ lang, userId }: { lang: string; userId?: string }) {
   const db = createAdminClient();
   const count = async (q: PromiseLike<{ count: number | null }>) => (await q).count ?? 0;
   const head = { count: "exact" as const, head: true };
   const bg = lang !== "en";
-  const [photos, users, messages, claims, comments, videos, reports, ideas, descriptions, elections, map] = await Promise.all([
+  const [photos, users, messages, claims, comments, videos, reports, ideas, descriptions, elections, map, tasks] = await Promise.all([
     count(db.from("photos").select("id", head).eq("status", "pending")),
     count(db.from("profiles").select("id", head).eq("approved", false).neq("role", "admin")),
     count(db.from("admin_messages").select("id", head).eq("from_admin", false).is("read_by_admin_at", null)),
@@ -25,9 +25,11 @@ export async function AdminAttention({ lang }: { lang: string }) {
     count(db.from("vehicle_descriptions").select("vehicle_id", head).not("pending", "is", null)),
     count(db.from("owner_elections").select("id", head).eq("status", "admin")),
     getPhotoMap().then((m) => m.unplaced.length).catch(() => 0),
+    userId ? count(db.from("admin_tasks").select("id", head).eq("assignee_id", userId).neq("status", "done")) : Promise.resolve(0),
   ]);
   const q = `/${lang}/admin/queue`;
   const items: Item[] = [
+    { icon: "🗂", label: bg ? "Мои задачи" : "My tasks", n: tasks, href: `/${lang}/admin/tasks` },
     { icon: "📥", label: bg ? "Снимки за одобрение" : "Photos to review", n: photos, href: q },
     { icon: "👤", label: bg ? "Профили чакат одобрение" : "Profiles waiting", n: users, href: `/${lang}/admin/users` },
     { icon: "💬", label: bg ? "Непрочетени съобщения" : "Unread messages", n: messages, href: `/${lang}/admin/messages` },

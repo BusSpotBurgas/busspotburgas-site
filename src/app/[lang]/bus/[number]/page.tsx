@@ -18,7 +18,7 @@ import { getDictionary, hasLocale, type Dictionary, type Locale } from "@/lib/i1
 import { PHOTO_KINDS, publicPhotoUrl } from "@/lib/photo-shared";
 import { getVehiclePage, type Holder } from "@/lib/photos";
 import { adsTimeline, getVehicleSocial, getViewerVehicle, type RatingStats } from "@/lib/social";
-import { createSessionClient } from "@/lib/supabase/server";
+import { createSessionClient, createPublicClient } from "@/lib/supabase/server";
 import { VideoForm } from "@/components/GameClient";
 import { FavoriteButton } from "@/components/Extras";
 import { getVehicleVideos, youtubeId, type Video } from "@/lib/game";
@@ -150,9 +150,16 @@ async function Bus({ params }: { params: PageProps<"/[lang]/bus/[number]">["para
             <Link href={`/${lang}/upload?bus=${v.fleet_number}`} className="rounded-xl bg-sea-500 px-4 py-2.5 font-semibold text-white hover:bg-sea-600">
               📷 {photos.length ? t.bus.upload : t.bus.beFirst}
             </Link>
+            <Link href={`/${lang}/requests?fleet=${v.fleet_number}`} className="rounded-xl border border-line bg-surface px-4 py-2.5 font-semibold hover:border-sea-300">
+              📣 {lang === "en" ? "Request a photo" : "Поискай снимка"}
+            </Link>
           </div>
         </div>
       </section>
+
+      <Suspense>
+        <OpenRequests vehicleId={v.id} fleet={v.fleet_number} lang={lang} />
+      </Suspense>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
         <div className="min-w-0 space-y-6">
@@ -309,6 +316,27 @@ function HolderRow({ h, lang, t }: { h: Holder; lang: string; t: Dictionary }) {
         <span className="ml-auto shrink-0 text-xs text-muted">{h.role === "owner" ? t.bus.owner : t.bus.partner}</span>
       </Link>
     </li>
+  );
+}
+
+// Отворени заявки за снимка на тази кола
+async function OpenRequests({ vehicleId, fleet, lang }: { vehicleId: number; fleet: string; lang: string }) {
+  const db = createPublicClient();
+  const { data } = await db.from("photo_requests").select("id,text").eq("vehicle_id", vehicleId).eq("status", "open").order("created_at").limit(5);
+  if (!data?.length) return null;
+  const bg = lang !== "en";
+  return (
+    <section className="rounded-card border border-sea-300 bg-sea-50 p-4">
+      <p className="font-semibold">📣 {bg ? "Спотъри искат снимка на тази кола:" : "Spotters want a photo of this bus:"}</p>
+      <ul className="mt-1 list-disc pl-5 text-sm">
+        {data.map((r) => (
+          <li key={r.id as number} className="break-words">{r.text as string}</li>
+        ))}
+      </ul>
+      <Link href={`/${lang}/upload?bus=${fleet}`} className="mt-2 inline-block text-sm font-semibold text-sea-700 hover:underline">
+        📸 {bg ? "Качи снимка и вземи +15 т. →" : "Upload a photo and get +15 pts →"}
+      </Link>
+    </section>
   );
 }
 

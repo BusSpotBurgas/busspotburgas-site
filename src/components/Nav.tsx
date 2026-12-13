@@ -122,7 +122,7 @@ export function BottomNavView({ lang, labels, pathname }: { lang: string; labels
 }
 
 /** Бутон ☰ на телефона – всички раздели (на телефона горното меню не се вижда). */
-export function MobileMenu({ items, label }: { items: { href: string; label: string; icon: string }[]; label: string }) {
+export function MobileMenu({ items, label, extra }: { items: { href: string; label: string; icon: string }[]; label: string; extra?: ReactNode }) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
   // при смяна на страницата менюто се затваря само
@@ -132,7 +132,7 @@ export function MobileMenu({ items, label }: { items: { href: string; label: str
     setOpen(false);
   }
   return (
-    <div className="lg:hidden">
+    <div className="shrink-0 lg:hidden">
       <button
         type="button"
         aria-label={label}
@@ -151,16 +151,17 @@ export function MobileMenu({ items, label }: { items: { href: string; label: str
                 <li key={it.href}>
                   <Link
                     href={it.href}
-                    className={`flex items-center gap-2.5 rounded-xl border px-3 py-3 text-[15px] font-semibold ${
+                    className={`flex h-full flex-col items-center justify-center gap-1 rounded-xl border px-1.5 py-2.5 text-center text-[13px] font-semibold min-[400px]:text-sm ${
                       pathname.startsWith(it.href) ? "border-sea-500 bg-sea-50 text-sea-700" : "border-line bg-surface hover:border-sea-300"
                     }`}
                   >
                     <span className="text-xl" aria-hidden="true">{it.icon}</span>
-                    <span className="min-w-0 break-words leading-tight">{it.label}</span>
+                    <span className="max-w-full truncate leading-tight">{it.label}</span>
                   </Link>
                 </li>
               ))}
             </ul>
+            {extra && <div className="mt-3 flex items-center justify-center gap-3 border-t border-line pt-3 sm:hidden">{extra}</div>}
           </nav>
         </>
       )}

@@ -101,3 +101,10 @@ export async function photoStorage(supabaseBytes: number): Promise<{ used: numbe
     return null;
   }
 }
+
+/** Списък на файловете в двете кофи (само при R2) – за проверката на админа. */
+export async function listAllFiles(): Promise<{ pub: Map<string, number>; priv: Map<string, number> } | null> {
+  if (!onR2()) return null;
+  const [pub, priv] = await Promise.all([R2.listKeys(R2.R2_PUBLIC), R2.listKeys(R2.R2_PRIVATE)]);
+  return { pub, priv };
+}

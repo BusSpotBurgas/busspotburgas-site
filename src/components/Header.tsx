@@ -36,17 +36,29 @@ export function Header({ lang, t }: { lang: Locale; t: Dictionary }) {
           <Suspense fallback={<span className="grid size-8 place-items-center text-muted min-[400px]:size-9"><IconBell className="size-5" /></span>}>
             <Bell lang={lang} label={t.nav.notifications} />
           </Suspense>
-          <XmasToggle label={{ on: t.extras.xmasOn, off: t.extras.xmasOff }} />
-          <ThemeToggle label={t.extras.theme} />
-          <Suspense fallback={<LangSwitchView lang={lang} label={t.nav.language} pathname={`/${lang}`} />}>
-            <LangSwitch lang={lang} label={t.nav.language} />
-          </Suspense>
+          {/* На телефона тези бутони са в менюто ☰ – иначе редът не се побира */}
+          <div className="hidden sm:contents">
+            <XmasToggle label={{ on: t.extras.xmasOn, off: t.extras.xmasOff }} />
+            <ThemeToggle label={t.extras.theme} />
+            <Suspense fallback={<LangSwitchView lang={lang} label={t.nav.language} pathname={`/${lang}`} />}>
+              <LangSwitch lang={lang} label={t.nav.language} />
+            </Suspense>
+          </div>
           <Suspense fallback={<span className="hidden size-9 sm:block" />}>
             <UserSlot lang={lang} t={t} />
           </Suspense>
           <Suspense fallback={<span className="grid size-8 place-items-center text-xl text-muted min-[400px]:size-9 lg:hidden">☰</span>}>
             <MobileMenu
               label={t.nav.menu}
+              extra={
+                <>
+                  <XmasToggle label={{ on: t.extras.xmasOn, off: t.extras.xmasOff }} />
+                  <ThemeToggle label={t.extras.theme} />
+                  <Suspense fallback={<LangSwitchView lang={lang} label={t.nav.language} pathname={`/${lang}`} />}>
+                    <LangSwitch lang={lang} label={t.nav.language} />
+                  </Suspense>
+                </>
+              }
               items={[
                 { href: `/${lang}/fleet`, label: t.nav.fleet, icon: "🚌" },
                 { href: `/${lang}/history`, label: t.nav.history, icon: "📜" },
@@ -57,6 +69,7 @@ export function Header({ lang, t }: { lang: Locale; t: Dictionary }) {
                 { href: `/${lang}/games`, label: t.nav.mGames, icon: "🎮" },
                 { href: `/${lang}/map`, label: t.nav.mMap, icon: "📍" },
                 { href: `/${lang}/challenges`, label: t.nav.mChallenges, icon: "🎯" },
+                { href: `/${lang}/requests`, label: lang === "en" ? "Photo requests" : "Заявки за снимки", icon: "📣" },
                 { href: `/${lang}/models`, label: t.nav.mModels, icon: "⚖️" },
                 { href: `/${lang}/ideas`, label: t.nav.mIdeas, icon: "💡" },
                 { href: `/${lang}/help`, label: t.nav.mHelp, icon: "❓" },
