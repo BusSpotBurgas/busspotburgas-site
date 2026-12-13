@@ -33,7 +33,14 @@ function badgeText(d: NotifData, l: L) {
 }
 
 const T: Record<string, (d: NotifData, l: L) => string> = {
-  photo_approved: (d, l) => (l === "bg" ? `Снимката ти на ${d.fleet} е одобрена ✅` : `Your photo of ${d.fleet} is approved ✅`),
+  photo_approved: (d, l) =>
+    d.text
+      ? l === "bg"
+        ? `Снимката ти на ${d.fleet} е одобрена ✅ – но админът има бележка 💬: „${d.text}“`
+        : `Your photo of ${d.fleet} is approved ✅ – but the admin left a note 💬: "${d.text}"`
+      : l === "bg"
+        ? `Снимката ти на ${d.fleet} е одобрена ✅`
+        : `Your photo of ${d.fleet} is approved ✅`,
   photo_deleted: (d, l) => (l === "bg" ? `🗑 Админът изтри снимката ти на ${d.fleet}. Причина: ${d.text ?? "—"}` : `🗑 The admin removed your photo of ${d.fleet}. Reason: ${d.text ?? "—"}`),
   photo_rejected: (d, l) => (l === "bg" ? `Снимката ти на ${d.fleet} не е одобрена` : `Your photo of ${d.fleet} was not approved`),
   photo_edited: (d, l) => (l === "bg" ? `Админът поправи снимката ти на ${d.fleet}` : `The admin corrected your photo of ${d.fleet}`),

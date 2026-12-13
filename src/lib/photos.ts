@@ -288,21 +288,25 @@ async function queueWarnings(
 }
 
 /** Последните бележки при отказ – за бързо попълване (първо твоите, после на другите админи). */
-export async function getRejectNotes(uid: string, limit = 8) {
+/** Готови бележки за отказ: последните на всеки админ поотделно (първо моите), за да се виждат и на другия. */
+export type NoteGroup = { name: string; mine: boolean; old?: boolean; notes: string[] };
+export async function getRejectNotes(uid: string, perAdmin = 8): Promise<NoteGroup[]> {
   const db = await createSessionClient();
-  const { data } = await db
-    .from("photos")
-    .select("reject_note,reviewed_by")
-    .eq("status", "rejected")
-    .not("reject_note", "is", null)
-    .order("reviewed_at", { ascending: false })
-    .limit(200);
+  const [{ data }, { data: admins }] = await Promise.all([
+    db.from("photos").select("reject_note,reviewed_by").eq("status", "rejected").not("reject_note", "is", null).order("reviewed_at", { ascending: false }).limit(500),
+    db.from("profiles").select("id,display_name").eq("role", "admin"),
+  ]);
   const rows = (data ?? []) as { reject_note: string; reviewed_by: string | null }[];
-  const seen = new Set<string>();
-  const pick = (own: boolean) =>
-    rows
-      .filter((r) => (r.reviewed_by === uid) === own)
-      .map((r) => r.reject_note.trim())
-      .filter((n) => n && !seen.has(n.toLowerCase()) && seen.add(n.toLowerCase()));
-  return [...pick(true), ...pick(false)].slice(0, limit);
+  const groups: NoteGroup[] = [...(admins ?? []).map((a) => ({ id: a.id as string | null, name: (a.display_name as string | null) ?? "admin" })), { id: null, name: "" }]
+    .sort((a, b) => Number(b.id === uid) - Number(a.id === uid))
+    .map((a) => {
+      const seen = new Set<string>();
+      const notes = rows
+        .filter((r) => r.reviewed_by === a.id)
+        .map((r) => r.reject_note.trim())
+        .filter((n) => n && !seen.has(n.toLowerCase()) && seen.add(n.toLowerCase()))
+        .slice(0, perAdmin);
+      return { name: a.name, mine: a.id === uid, old: a.id === null, notes };
+    });
+  return groups.filter((g) => g.notes.length);
 }
