@@ -6,6 +6,7 @@ import { AdminAttention } from "@/components/AdminAttention";
 import { MfaEnroll, MfaFactors } from "@/components/Mfa";
 import { requireUser } from "@/lib/auth";
 import { getDictionary, hasLocale, type Locale } from "@/lib/i18n";
+import { isOwner } from "@/lib/owner";
 
 export const metadata: Metadata = { robots: { index: false, follow: false } };
 
@@ -97,7 +98,7 @@ async function Admin({ lang }: { lang: Locale }) {
       </Link>
       <section className="rounded-card border border-line bg-surface p-5 shadow-card">
         <h2 className="mb-3 font-display text-lg font-bold">{t.admin.factors}</h2>
-        <MfaFactors t={tt} />
+        <MfaFactors t={tt} canAdd={isOwner(user.id)} />
       </section>
     </div>
   );
