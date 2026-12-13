@@ -533,8 +533,20 @@ export async function approvePhotoAction(id: string, flags: { night: boolean; ra
     }
     await fanOutApproved(id);
     await notifyAuthor(id, "approved");
+    await pushFulfilledRequests(id);
   });
   return { ok: true };
+}
+
+/** Push за изпълнени заявки (известията в камбанката ги пише базата). */
+async function pushFulfilledRequests(photoId: string) {
+  const db = createAdminClient();
+  const { data } = await db.from("photo_requests").select("user_id,fulfilled_by,vehicles(fleet_number)").eq("photo_id", photoId);
+  for (const r of data ?? []) {
+    const fleet = (r.vehicles as unknown as { fleet_number: string } | null)?.fleet_number ?? "";
+    if (r.user_id) await deliver([r.user_id as string], "request_done", { fleet, photo: photoId });
+    if (r.fulfilled_by) await deliver([r.fulfilled_by as string], "request_bonus", { fleet, photo: photoId, count: 15 });
+  }
 }
 
 export async function rejectPhotoAction(id: string, reason: string, note: string): Promise<ActionResult> {

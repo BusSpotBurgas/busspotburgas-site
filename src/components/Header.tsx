@@ -57,6 +57,7 @@ export function Header({ lang, t }: { lang: Locale; t: Dictionary }) {
                 { href: `/${lang}/games`, label: t.nav.mGames, icon: "🎮" },
                 { href: `/${lang}/map`, label: t.nav.mMap, icon: "📍" },
                 { href: `/${lang}/challenges`, label: t.nav.mChallenges, icon: "🎯" },
+                { href: `/${lang}/requests`, label: lang === "en" ? "Photo requests" : "Заявки за снимки", icon: "📣" },
                 { href: `/${lang}/models`, label: t.nav.mModels, icon: "⚖️" },
                 { href: `/${lang}/ideas`, label: t.nav.mIdeas, icon: "💡" },
                 { href: `/${lang}/help`, label: t.nav.mHelp, icon: "❓" },
