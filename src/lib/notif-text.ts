@@ -80,6 +80,11 @@ const T: Record<string, (d: NotifData, l: L) => string> = {
       : `⛔ The admin paused your photo uploads ${until ? `until ${until}` : "until further notice"}. Message the admin if you have questions.`;
   },
   upload_unbanned: (_d, l) => (l === "bg" ? "✅ Отново можеш да качваш снимки." : "✅ You can upload photos again."),
+  task_new: (d, l) => (l === "bg" ? `🗂 ${d.author} ти даде задача: „${d.text ?? ""}“` : `🗂 ${d.author} gave you a task: "${d.text ?? ""}"`),
+  task_update: (d, l) => {
+    if (d.status === "done") return l === "bg" ? `✅ ${d.author} завърши задачата „${d.text ?? ""}“` : `✅ ${d.author} finished the task "${d.text ?? ""}"`;
+    return l === "bg" ? `🗂 ${d.author} обнови задачата „${d.text ?? ""}“ (${d.count ?? 0}%)` : `🗂 ${d.author} updated the task "${d.text ?? ""}" (${d.count ?? 0}%)`;
+  },
 };
 
 export function notifText(type: string, data: NotifData, lang: L): string {
@@ -91,6 +96,7 @@ export function notifHref(type: string, data: NotifData, lang: L): string {
   if (type === "upload_banned") return `/${lang}/messages`;
   if (type === "upload_unbanned") return `/${lang}/upload`;
   if (type === "idea_new") return `/${lang}/admin/ideas`;
+  if (type === "task_new" || type === "task_update") return `/${lang}/admin/tasks`;
   if (type === "message") return `/${lang}/messages`;
   if (type === "message_reply") return data.ref ? `/${lang}/admin/messages/${data.ref}` : `/${lang}/admin/messages`;
   if (type === "user_pending") return `/${lang}/admin/users`;
