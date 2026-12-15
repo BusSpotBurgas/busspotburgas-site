@@ -47,6 +47,8 @@ export const BONUS_KEYS = Object.keys(BONUSES) as BonusKey[];
 export const MAX_ALSO = 4;
 export const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 /** Ден (ГГГГ-ММ-ДД) по българско време. */
+/** Сега като ISO текст (помощна – за сървърните компоненти) */
+export const isoNow = () => new Date().toISOString();
 export const sofiaDay = (d: Date | string = new Date()) => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Sofia" }).format(new Date(d));
 
 export const LINE_RE = /^[0-9A-Za-zА-Яа-я\- ]{1,12}$/;
@@ -63,6 +65,7 @@ export type PhotoRow = {
   place: string;
   ad: string | null;
   no_ad?: boolean;
+  challenge_ids?: number[];
   description: string | null;
   width: number | null;
   height: number | null;
@@ -87,7 +90,7 @@ export type PhotoRow = {
 };
 
 export const PHOTO_COLS =
-  "id,vehicle_id,user_id,author_name,status,kind,line,place,ad,no_ad,description,width,height,created_at,reject_reason,reject_note,edited_by_admin,is_night,is_rain,shot_on,also_fleet,lat,lon,bonuses,vehicles(fleet_number,model_id),reviewer:profiles!reviewed_by(display_name)";
+  "id,vehicle_id,user_id,author_name,status,kind,line,place,ad,no_ad,challenge_ids,description,width,height,created_at,reject_reason,reject_note,edited_by_admin,is_night,is_rain,shot_on,also_fleet,lat,lon,bonuses,vehicles(fleet_number,model_id),reviewer:profiles!reviewed_by(display_name)";
 
 /** Къде са публичните снимки: Cloudflare R2 (ако е зададен адресът) или Supabase Storage. */
 export const PHOTOS_URL = (process.env.NEXT_PUBLIC_PHOTOS_URL ?? "").replace(/\/+$/, "");

@@ -6,7 +6,7 @@ import { BottomNav, BottomNavView } from "@/components/Nav";
 import { Suspense } from "react";
 import { Presence } from "@/components/Presence";
 import { RegisterSW } from "@/components/RegisterSW";
-import { UpdateNotice } from "@/components/UpdateNotice";
+import { SiteNotices } from "@/components/SiteNotices";
 import { Analytics } from "@/components/Analytics";
 import { Snow } from "@/components/Xmas";
 import { getDictionary, hasLocale, locales } from "@/lib/i18n";
@@ -77,7 +77,9 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
       </head>
       <body className="flex min-h-dvh flex-col">
         <Header lang={lang} t={t} />
-        <UpdateNotice lang={lang} />
+        <Suspense>
+          <SiteNotices lang={lang} />
+        </Suspense>
         <main className="flex-1">{children}</main>
         <Footer t={t} lang={lang} />
         <Suspense fallback={<BottomNavView lang={lang} labels={navLabels} pathname="" />}>

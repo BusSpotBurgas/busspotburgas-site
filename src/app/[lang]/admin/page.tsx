@@ -48,6 +48,10 @@ async function Admin({ lang }: { lang: Locale }) {
       <Suspense fallback={<div className="h-32 animate-pulse rounded-card bg-surface" />}>
         <AdminAttention lang={lang} userId={user.id} />
       </Suspense>
+      <Link href={`/${lang}/admin/notices`} className="flex items-center justify-between rounded-card border border-line bg-surface p-5 shadow-card transition hover:border-sea-300">
+        <span className="font-display text-lg font-bold">📣 {lang === "bg" ? "Съобщения за сайта (обновяване, новини)" : "Site notices"}</span>
+        <span className="font-semibold text-sea-600">→</span>
+      </Link>
       <Link href={`/${lang}/admin/tasks`} className="flex items-center justify-between rounded-card border border-line bg-surface p-5 shadow-card transition hover:border-sea-300">
         <span className="font-display text-lg font-bold">🗂 {lang === "bg" ? "Задачи на админите" : "Admin tasks"}</span>
         <span className="font-semibold text-sea-600">→</span>

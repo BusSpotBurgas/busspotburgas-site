@@ -177,6 +177,8 @@ export async function submitPhotoAction(input: {
   ad?: string;
   /** колата е без реклама (отметката) */
   noAd?: boolean;
+  /** предизвикателства, в които участва снимката (базата пуска само активните) */
+  challengeIds?: number[];
   description?: string;
   rights: boolean;
   width: number;
@@ -229,6 +231,7 @@ export async function submitPhotoAction(input: {
       place,
       ad,
       no_ad: !ad,
+      challenge_ids: (input.challengeIds ?? []).filter((n) => Number.isInteger(n) && n > 0).slice(0, 5),
       description: clean(input.description, 500) || null,
       rights_shared: Boolean(input.rights),
       width: Math.round(input.width),
@@ -243,7 +246,7 @@ export async function submitPhotoAction(input: {
     .single();
   if (error || !row) {
     console.error("photo insert:", error);
-    return { error: error?.message?.includes("email_not_confirmed") ? "emailNotConfirmed" : error?.message?.includes("upload_banned") ? "uploadBanned" : "generic" };
+    return { error: error?.message?.includes("email_not_confirmed") ? "emailNotConfirmed" : error?.message?.includes("upload_banned") ? "uploadBanned" : error?.message?.includes("uploads_paused") ? "uploads_paused" : "generic" };
   }
 
   const taken = input.takenAt && !isNaN(Date.parse(input.takenAt)) ? new Date(input.takenAt).toISOString() : null;

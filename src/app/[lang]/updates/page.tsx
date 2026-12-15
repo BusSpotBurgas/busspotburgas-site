@@ -14,6 +14,43 @@ type Release = { date: string; titleBg: string; titleEn: string; items: Item[] }
 // Най-новото обновяване е първо. За ново: добави отгоре.
 const RELEASES: Release[] = [
   {
+    date: "16.12.2026",
+    titleBg: "Ново качване на снимки и участие в предизвикателства",
+    titleEn: "New photo upload and joining challenges",
+    items: [
+      {
+        icon: "📸",
+        bg: "По-красиво качване",
+        en: "Nicer upload",
+        textBg: "Стъпките вече са с икони 📷 → 🚌 → 🛣 → 📝, а горе винаги виждаш малка снимка с номера, линията и рекламата, които си избрал. Накрая има конфети и копче „Сподели“.",
+        textEn: "The steps now have icons and you always see a small preview with the bus, line and advert. At the end: confetti and a Share button.",
+        href: "/upload",
+      },
+      {
+        icon: "🚌",
+        bg: "Умен избор на кола",
+        en: "Smart bus picker",
+        textBg: "Колите са със знаци: ⭐ твой титуляр, 📣 някой иска снимка (+15), 🆕 още няма снимка (+20). Най-интересните са най-отгоре.",
+        textEn: "Buses show badges: your holder, someone wants a photo (+15), no photo yet (+20). The best ones are on top.",
+      },
+      {
+        icon: "🎯",
+        bg: "Участвай в предизвикателство при качване",
+        en: "Join a challenge while uploading",
+        textBg: "В последната стъпка избираш в кое предизвикателство участва снимката, а сайтът веднага казва дали тя отговаря на условието. Важно: точките за предизвикателство вече се дават само ако отбележиш, че участваш!",
+        textEn: "In the last step you choose which challenge the photo joins and the site tells you if it matches. Challenge points are now given only if you join.",
+        href: "/challenges",
+      },
+      {
+        icon: "💰",
+        bg: "Виждаш точките предварително",
+        en: "See your points before sending",
+        textBg: "Преди да изпратиш, пише колко точки можеш да вземеш: +10 за снимката, +20 за първа снимка на колата, +15 за заявка и точките от предизвикателствата.",
+        textEn: "Before sending you see how many points you can earn.",
+      },
+    ],
+  },
+  {
     date: "15.12.2026",
     titleBg: "Онлайн статус, хроника на колите, стикери с QR код и подаръци за топ спотърите",
     titleEn: "Online status, bus chronicle, QR stickers and gifts for top spotters",
