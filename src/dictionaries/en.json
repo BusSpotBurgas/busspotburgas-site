@@ -1180,7 +1180,8 @@
     "rare_line": "Vehicle on an unusual line",
     "quality": "Excellent quality and framing",
     "event": "Event (first day, decorations, special trip)",
-    "last_days": "Last days before scrapping"
+    "last_days": "Last days before scrapping",
+    "special": "🌟 Special shot (goes to “The best”)"
   },
   "bonusUi": {
     "title": "Bonus points",

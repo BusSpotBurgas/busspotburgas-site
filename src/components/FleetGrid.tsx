@@ -90,6 +90,11 @@ export function FleetGrid({
                   {v.photos > 0 && <span className="ml-auto text-muted">📷 {v.photos}</span>}
                 </p>
                 {v.owner && <p className="mt-1 truncate text-xs text-muted">👤 {v.owner}</p>}
+                {v.photos > 0 && v.lastDays !== null && v.lastDays >= 30 && ["run", "new", "stop", "service"].includes(v.status) && (
+                  <p className="mt-1 truncate rounded-md bg-amber-50 px-1.5 py-0.5 text-[11px] font-semibold text-amber-800" title={labels.status[v.status]}>
+                    ⏳ {lang === "en" ? `${v.lastDays} days without a photo` : `${v.lastDays} ${v.lastDays === 1 ? "ден" : "дни"} без снимка`}
+                  </p>
+                )}
               </div>
               </Link>
             </li>

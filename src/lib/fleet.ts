@@ -31,6 +31,8 @@ export type Vehicle = {
   cover: string | null;
   /** собственикът (титуляр) */
   owner: string | null;
+  /** преди колко дни е последната одобрена снимка (null = няма) */
+  lastDays: number | null;
 };
 
 export type Fleet =
@@ -53,7 +55,7 @@ export async function getFleet(history = false): Promise<Fleet> {
     history
       ? db.from("vehicles").select("fleet_number,model_id,status").or("is_historic.eq.true,status.eq.scrapped")
       : db.from("vehicles").select("fleet_number,model_id,status").eq("is_historic", false).neq("status", "scrapped"),
-    db.from("vehicle_photo_stats").select("fleet_number,photo_count,cover_photo_id"),
+    db.from("vehicle_photo_stats").select("fleet_number,photo_count,cover_photo_id,last_photo_at"),
     db.from("vehicle_holders").select("vehicles(fleet_number),profiles(display_name)").eq("role", "owner"),
   ]);
   if (models.error || vehicles.error) {
@@ -67,12 +69,15 @@ export async function getFleet(history = false): Promise<Fleet> {
       (o) => [o.vehicles?.fleet_number ?? "", o.profiles?.display_name ?? null]
     )
   );
-  const list = (vehicles.data as Omit<Vehicle, "photos" | "cover" | "owner">[])
+  const now = Date.now();
+  const daysSince = (iso: unknown) => (typeof iso === "string" && iso ? Math.max(0, Math.floor((now - Date.parse(iso)) / 864e5)) : null);
+  const list = (vehicles.data as Omit<Vehicle, "photos" | "cover" | "owner" | "lastDays">[])
     .map((v) => ({
       ...v,
       photos: Number(statMap.get(v.fleet_number)?.photo_count ?? 0),
       cover: (statMap.get(v.fleet_number)?.cover_photo_id as string | null) ?? null,
       owner: ownerMap.get(v.fleet_number) ?? null,
+      lastDays: daysSince(statMap.get(v.fleet_number)?.last_photo_at),
     }))
     .sort(
     (a, b) => a.fleet_number.length - b.fleet_number.length || a.fleet_number.localeCompare(b.fleet_number)
