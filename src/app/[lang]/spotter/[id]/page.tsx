@@ -12,6 +12,9 @@ import { getCurrentUser } from "@/lib/auth";
 import { createSessionClient } from "@/lib/supabase/server";
 import { getDictionary, hasLocale, type Locale } from "@/lib/i18n";
 import { createPublicClient } from "@/lib/supabase/server";
+import { CrownBadge } from "@/components/Crown";
+import { SeenBadge } from "@/components/Presence";
+import { getMonthCrowns } from "@/lib/crowns";
 import { fmt } from "@/lib/fmt";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -32,13 +35,13 @@ async function Spotter({ params }: { params: PageProps<"/[lang]/spotter/[id]">["
   const [t, fleet, profile, holders, none] = await Promise.all([
     getDictionary(lang as Locale),
     getFleet(),
-    db.from("profiles").select("id,display_name,avatar_url,tiktok,role,onboarding_step,bio,cover_url").eq("id", id).maybeSingle(),
+    db.from("profiles").select("id,display_name,avatar_url,tiktok,role,onboarding_step,bio,cover_url,last_seen_at").eq("id", id).maybeSingle(),
     db.from("vehicle_holders").select("vehicles(fleet_number,model_id)").eq("user_id", id),
     db.from("model_no_holder").select("model_id").eq("user_id", id),
   ]);
   const p = profile.data;
   if (!p || !p.display_name) notFound();
-  const [game, albums] = await Promise.all([getSpotterGame(id), getAlbums(id)]);
+  const [game, albums, crowns] = await Promise.all([getSpotterGame(id), getAlbums(id), getMonthCrowns()]);
   const numbers = ((holders.data ?? []) as unknown as { vehicles: { fleet_number: string; model_id: string } | null }[])
     .map((h) => h.vehicles)
     .filter((v): v is { fleet_number: string; model_id: string } => Boolean(v));
@@ -62,6 +65,12 @@ async function Spotter({ params }: { params: PageProps<"/[lang]/spotter/[id]">["
         pointsLabel={t.me.points}
         stats={fmt(t.me.photoStats, { photos: game.photos, buses: game.collected.length }) + (game.streak > 0 ? ` · ${fmt(t.me.streak, { n: game.streak })}` : "")}
         bio={p.bio as string | null}
+        extra={
+          <>
+            <CrownBadge id={id} crowns={crowns} lang={lang} />
+            <SeenBadge iso={p.last_seen_at as string | null} lang={lang} />
+          </>
+        }
       />
       <Suspense>
         <FollowSpotter id={id} label={t.social} />

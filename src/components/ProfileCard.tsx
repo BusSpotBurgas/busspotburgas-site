@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { Model } from "@/lib/fleet";
 import { BusSilhouette } from "./BusSilhouette";
 import { Avatar } from "./ProfileForm";
@@ -13,6 +14,7 @@ export function ProfileHeader({
   pointsLabel,
   stats,
   bio,
+  extra,
 }: {
   name: string;
   avatar: string | null;
@@ -23,6 +25,8 @@ export function ProfileHeader({
   pointsLabel: string;
   stats?: string;
   bio?: string | null;
+  /** до името: онлайн, корона… */
+  extra?: ReactNode;
 }) {
   return (
     <div className="overflow-hidden rounded-card border border-line bg-surface shadow-card">
@@ -42,6 +46,7 @@ export function ProfileHeader({
               <span className="rounded-md bg-ink px-2 py-0.5 font-sans text-[11px] font-bold uppercase tracking-wider text-white">Admin</span>
             )}
           </h1>
+          {extra && <div className="mb-0.5 flex flex-wrap items-center gap-2">{extra}</div>}
           <p className="text-sm text-muted">
             {rank} · <span className="num font-semibold text-ink">{points}</span> {pointsLabel}
             {tiktok && (

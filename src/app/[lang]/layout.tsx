@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Footer, Header } from "@/components/Header";
 import { BottomNav, BottomNavView } from "@/components/Nav";
 import { Suspense } from "react";
+import { Presence } from "@/components/Presence";
 import { RegisterSW } from "@/components/RegisterSW";
 import { Analytics } from "@/components/Analytics";
 import { Snow } from "@/components/Xmas";
@@ -82,6 +83,7 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
         </Suspense>
         <Snow />
         <RegisterSW />
+        <Presence />
         <Analytics />
       </body>
     </html>

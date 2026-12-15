@@ -72,6 +72,7 @@ export function Header({ lang, t }: { lang: Locale; t: Dictionary }) {
                 { href: `/${lang}/requests`, label: lang === "en" ? "Photo requests" : "Заявки за снимки", icon: "📣" },
                 { href: `/${lang}/models`, label: t.nav.mModels, icon: "⚖️" },
                 { href: `/${lang}/ideas`, label: t.nav.mIdeas, icon: "💡" },
+                { href: `/${lang}/sticker`, label: lang === "en" ? "QR sticker" : "Стикер с QR", icon: "🏷" },
                 { href: `/${lang}/help`, label: t.nav.mHelp, icon: "❓" },
               ]}
             />

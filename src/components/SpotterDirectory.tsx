@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { SeenBadge } from "./Presence";
 import { Avatar } from "./ProfileForm";
 import type { SpotterCard } from "@/lib/spotters";
 
@@ -68,6 +69,8 @@ export function SpotterDirectory({ spotters, models, ranks, lang, t }: { spotter
                       {p.name}
                     </Link>
                     {p.isAdmin && <span className="rounded-full bg-sea-500 px-2 py-0.5 text-[10px] font-bold uppercase text-white">{t.admin}</span>}
+                    {p.crown && <span title={lang === "en" ? "Top spotter last month" : "Топ спотър миналия месец"}>{p.crown}</span>}
+                    <SeenBadge iso={p.lastSeen} lang={lang} compact />
                   </div>
                   <p className="text-xs text-muted">
                     {p.city && <>📍 {p.city} · </>}

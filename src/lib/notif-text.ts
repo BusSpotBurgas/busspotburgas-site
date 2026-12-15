@@ -89,6 +89,9 @@ const T: Record<string, (d: NotifData, l: L) => string> = {
   upload_unbanned: (_d, l) => (l === "bg" ? "✅ Отново можеш да качваш снимки." : "✅ You can upload photos again."),
   request_done: (d, l) => (l === "bg" ? `📣 Заявката ти за ${d.fleet} е изпълнена – виж новата снимка!` : `📣 Your request for ${d.fleet} was fulfilled – see the new photo!`),
   request_bonus: (d, l) => (l === "bg" ? `🏅 Изпълни заявка за снимка на ${d.fleet}: +${d.count ?? 15} т.` : `🏅 You fulfilled a photo request for ${d.fleet}: +${d.count ?? 15} pts`),
+  chronicle_new: (d, l) => (l === "bg" ? `📜 ${d.author} добави в хрониката на ${d.fleet}: „${d.text ?? ""}“ – чака одобрение` : `📜 ${d.author} added to the chronicle of ${d.fleet}: "${d.text ?? ""}" – needs approval`),
+  chronicle_ok: (d, l) => (l === "bg" ? `📜 Записът ти в хрониката на ${d.fleet} е одобрен ✅` : `📜 Your chronicle entry for ${d.fleet} was approved ✅`),
+  chronicle_no: (d, l) => (l === "bg" ? `📜 Записът ти в хрониката на ${d.fleet} не е одобрен: „${d.text ?? ""}“` : `📜 Your chronicle entry for ${d.fleet} was not approved: "${d.text ?? ""}"`),
   task_new: (d, l) => (l === "bg" ? `🗂 ${d.author} ти даде задача: „${d.text ?? ""}“` : `🗂 ${d.author} gave you a task: "${d.text ?? ""}"`),
   task_update: (d, l) => {
     if (d.status === "done") return l === "bg" ? `✅ ${d.author} завърши задачата „${d.text ?? ""}“` : `✅ ${d.author} finished the task "${d.text ?? ""}"`;
@@ -106,6 +109,7 @@ export function notifHref(type: string, data: NotifData, lang: L): string {
   if (type === "upload_unbanned") return `/${lang}/upload`;
   if (type === "idea_new") return `/${lang}/admin/ideas`;
   if (type === "task_new" || type === "task_update") return `/${lang}/admin/tasks`;
+  if (type === "chronicle_new") return `/${lang}/admin/chronicle`;
   if (type === "message") return `/${lang}/messages`;
   if (type === "message_reply") return data.ref ? `/${lang}/admin/messages/${data.ref}` : `/${lang}/admin/messages`;
   if (type === "user_pending") return `/${lang}/admin/users`;
