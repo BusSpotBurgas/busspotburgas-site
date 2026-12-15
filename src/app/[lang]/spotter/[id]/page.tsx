@@ -51,10 +51,6 @@ async function Spotter({ params }: { params: PageProps<"/[lang]/spotter/[id]">["
       <div className="flex justify-end">
         <Link href={`/${lang}/compare?b=${id}`} className="rounded-full bg-sand px-4 py-1.5 text-sm font-semibold hover:bg-sand/70">⚖️ {t.compare.link}</Link>
       </div>
-      {p.cover_url && (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={p.cover_url as string} alt="" className="aspect-[3/1] w-full rounded-card border border-line object-cover shadow-card" />
-      )}
       <ProfileHeader
         name={p.display_name}
         avatar={p.avatar_url}
@@ -66,6 +62,7 @@ async function Spotter({ params }: { params: PageProps<"/[lang]/spotter/[id]">["
         stats={fmt(t.me.photoStats, { photos: game.photos, buses: game.collected.length }) + (game.streak > 0 ? ` · ${fmt(t.me.streak, { n: game.streak })}` : "")}
         bio={p.bio as string | null}
         frame={crowns.top[id]?.place ?? null}
+        cover={p.cover_url as string | null}
         extra={
           <>
             <CrownBadge id={id} crowns={crowns} lang={lang} />

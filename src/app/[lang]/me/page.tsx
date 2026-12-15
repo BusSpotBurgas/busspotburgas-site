@@ -34,7 +34,7 @@ async function Me({ lang }: { lang: Locale }) {
   const user = await requireUser(lang, `/${lang}/me`);
   if (user.profile.onboarding_step !== "done") redirect(`/${lang}/onboarding`);
   const db = await createSessionClient();
-  const [t, data, activity, game, fleet, celebrate, favs] = await Promise.all([
+  const [t, data, activity, game, fleet, celebrate, favs, mine] = await Promise.all([
     getDictionary(lang),
     getHolderData(user.id),
     getHoldersActivity(user.id),
@@ -42,6 +42,7 @@ async function Me({ lang }: { lang: Locale }) {
     getFleet(),
     db.from("notifications").select("id", { count: "exact", head: true }).eq("user_id", user.id).in("type", ["badge", "rank"]).is("read_at", null),
     db.from("favorites").select("created_at,vehicles(fleet_number)").eq("user_id", user.id).order("created_at", { ascending: false }),
+    db.from("profiles").select("cover_url").eq("id", user.id).maybeSingle(),
   ]);
   const favNumbers = ((favs.data ?? []) as unknown as { vehicles: { fleet_number: string } | null }[]).map((f) => f.vehicles?.fleet_number).filter(Boolean) as string[];
   const favList = favNumbers.map((n) => fleet.vehicles.find((v) => v.fleet_number === n)).filter((v) => v !== undefined);
@@ -64,6 +65,7 @@ async function Me({ lang }: { lang: Locale }) {
         pointsLabel={t.me.points}
         stats={fmt(t.me.photoStats, { photos: game.photos, buses: game.collected.length }) + (game.streak > 0 ? ` · ${fmt(t.me.streak, { n: game.streak })}` : "")}
         bio={p.bio}
+        cover={(mine.data?.cover_url as string | null) ?? null}
       />
 
       <div className="flex flex-wrap gap-2">

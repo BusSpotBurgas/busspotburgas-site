@@ -16,6 +16,7 @@ export function ProfileHeader({
   bio,
   extra,
   frame,
+  cover,
 }: {
   name: string;
   avatar: string | null;
@@ -29,13 +30,20 @@ export function ProfileHeader({
   /** до името: онлайн, корона… */
   extra?: ReactNode;
   frame?: 1 | 2 | 3 | null;
+  /** корица: снимка в синьото поле; без нея – синьо с автобус */
+  cover?: string | null;
 }) {
   return (
     <div className="overflow-hidden rounded-card border border-line bg-surface shadow-card">
-      <div className="relative h-28 bg-gradient-to-r from-sea-500 to-sea-700 sm:h-36">
-        <div className="absolute bottom-2 right-6 w-56 opacity-40">
-          <BusSilhouette kind="18m" color="#ADD8F0" className="w-full" />
-        </div>
+      <div className="relative h-28 overflow-hidden bg-gradient-to-r from-sea-500 to-sea-700 sm:h-44">
+        {cover ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={cover} alt="" className="absolute inset-0 size-full object-cover" />
+        ) : (
+          <div className="absolute bottom-2 right-6 w-56 opacity-40">
+            <BusSilhouette kind="18m" color="#ADD8F0" className="w-full" />
+          </div>
+        )}
       </div>
       <div className="flex flex-wrap items-end gap-4 px-5 pb-5">
         <div className="relative z-10 -mt-12">
