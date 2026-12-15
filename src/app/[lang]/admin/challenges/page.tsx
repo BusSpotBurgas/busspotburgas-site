@@ -7,6 +7,7 @@ import { requireUser } from "@/lib/auth";
 import { challengeText } from "@/lib/challenge-text";
 import { getChallenges, sofiaToday } from "@/lib/challenges";
 import { getFleet } from "@/lib/fleet";
+import { createSessionClient } from "@/lib/supabase/server";
 import { getDictionary, hasLocale, type Locale } from "@/lib/i18n";
 
 export const metadata: Metadata = { robots: { index: false, follow: false } };
@@ -28,6 +29,33 @@ async function Admin({ lang }: { lang: Locale }) {
     return <p className="mx-auto max-w-3xl px-4 py-16 text-center text-muted">{t.admin.notAdmin}</p>;
   }
   const [list, fleet] = await Promise.all([getChallenges(), getFleet()]);
+  // Участници: кой е отбелязал снимка за предизвикателството и кой вече е взел точките
+  const ids = list.map((x) => x.id);
+  const sdb = await createSessionClient();
+  const [{ data: entries }, { data: paid }] = ids.length
+    ? await Promise.all([
+        sdb.from("photos").select("user_id,status,challenge_ids,profiles:user_id(display_name)").overlaps("challenge_ids", ids).limit(5000),
+        sdb.from("points_ledger").select("user_id,ref").eq("reason", "challenge").in("ref", ids.map(String)),
+      ])
+    : [{ data: [] }, { data: [] }];
+  const people = new Map<number, Map<string, { name: string; approved: number; pending: number; rejected: number; done: boolean }>>();
+  for (const e of (entries ?? []) as unknown as { user_id: string | null; status: string; challenge_ids: number[]; profiles: { display_name: string | null } | null }[]) {
+    if (!e.user_id) continue;
+    for (const cid of e.challenge_ids) {
+      if (!ids.includes(cid)) continue;
+      const m = people.get(cid) ?? new Map();
+      const p = m.get(e.user_id) ?? { name: e.profiles?.display_name ?? "—", approved: 0, pending: 0, rejected: 0, done: false };
+      if (e.status === "approved") p.approved++;
+      else if (e.status === "pending") p.pending++;
+      else p.rejected++;
+      m.set(e.user_id, p);
+      people.set(cid, m);
+    }
+  }
+  for (const r of (paid ?? []) as { user_id: string; ref: string }[]) {
+    const p = people.get(Number(r.ref))?.get(r.user_id);
+    if (p) p.done = true;
+  }
   const models = new Map(fleet.models.map((m) => [m.id, m.name]));
   const today = sofiaToday();
   const c = t.challenges;
@@ -43,6 +71,7 @@ async function Admin({ lang }: { lang: Locale }) {
     starts_on: x.starts_on,
     ends_on: x.ends_on,
     state: today < x.starts_on ? c.upcoming : today > x.ends_on ? c.ended : c.active,
+    participants: [...(people.get(x.id)?.values() ?? [])].sort((a, b) => Number(b.done) - Number(a.done) || b.approved - a.approved),
   }));
   return (
     <div className="mx-auto max-w-3xl space-y-5 px-4 py-8">

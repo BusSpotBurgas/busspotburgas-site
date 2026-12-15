@@ -10,6 +10,8 @@ import { getAds, getQueue, getRejectNotes } from "@/lib/photos";
 import { photoStorage } from "@/lib/photo-store";
 import { CommentReview, DescriptionReview, ElectionDecide, ReportResolve } from "@/components/AdminSocial";
 import { getAdminSocialQueue } from "@/lib/social";
+import type { QueueChallenge } from "@/components/QueueItem";
+import { createSessionClient } from "@/lib/supabase/server";
 import { VideoReview } from "@/components/GameClient";
 
 export const metadata: Metadata = { robots: { index: false, follow: false } };
@@ -41,6 +43,12 @@ async function Queue({ lang }: { lang: Locale }) {
   }
   const [{ photos, claims, usage }, social, ads, notes] = await Promise.all([getQueue(), getAdminSocialQueue(), getAds(), getRejectNotes(user.id)]);
   const labels = { approve: t.adminQ.approve, reject: t.adminQ.reject };
+  // Предизвикателствата, в които участват снимките в опашката
+  const chIds = [...new Set(photos.flatMap((p) => p.challenge_ids ?? []))];
+  const { data: chRows } = chIds.length
+    ? await (await createSessionClient()).from("challenges").select("id,title,kind,param,points").in("id", chIds)
+    : { data: [] };
+  const chMap = Object.fromEntries(((chRows ?? []) as QueueChallenge[]).map((c) => [c.id, c]));
   const avatars = usage.filter((u) => u.bucket === "avatars").reduce((s, u) => s + Number(u.bytes), 0);
   const store = await photoStorage(usage.reduce((s, u) => s + Number(u.bytes), 0));
   const used = store?.used ?? 0;
@@ -71,7 +79,7 @@ async function Queue({ lang }: { lang: Locale }) {
       ) : (
         <ul className="space-y-5">
           {photos.map((p) => (
-            <QueueItem key={p.id} p={p} lang={lang} ads={ads} notes={notes} t={{ queue: t.queue, reasons: t.reasons, kinds: t.kinds, upload: t.upload, bonuses: t.bonuses, bonusUi: t.bonusUi }} />
+            <QueueItem key={p.id} p={p} lang={lang} ads={ads} notes={notes} challenges={chMap} t={{ queue: t.queue, reasons: t.reasons, kinds: t.kinds, upload: t.upload, bonuses: t.bonuses, bonusUi: t.bonusUi }} />
           ))}
         </ul>
       )}

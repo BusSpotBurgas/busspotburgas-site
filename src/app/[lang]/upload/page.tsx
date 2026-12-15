@@ -9,7 +9,7 @@ import { getFleet } from "@/lib/fleet";
 import { PLACE_NAMES, getStops } from "@/lib/photo-map";
 import { getDictionary, hasLocale, type Locale } from "@/lib/i18n";
 import { fmt } from "@/lib/fmt";
-import { banActive } from "@/lib/photo-shared";
+import { banActive, isoNow, sofiaDay } from "@/lib/photo-shared";
 import { getWatermark } from "@/lib/collect";
 import { createSessionClient } from "@/lib/supabase/server";
 
@@ -65,7 +65,37 @@ async function Upload({ lang, searchParams }: { lang: Locale; searchParams: Page
     );
   }
   const models = new Map(fleet.models.map((m) => [m.id, m.name.replace("Solaris Urbino III", "Urbino")]));
-  const vehicles = fleet.vehicles.map((v) => ({ fleet_number: v.fleet_number, model: models.get(v.model_id) ?? "" }));
+  // Умен избор: моите титуляри, коли със заявка за снимка, коли без снимка; активни предизвикателства; спряно качване
+  const sdb = await createSessionClient();
+  const nowIso = isoNow();
+  const today = sofiaDay();
+  const [mineQ, reqQ, chQ, pauseQ] = await Promise.all([
+    sdb.from("vehicle_holders").select("vehicles(fleet_number)").eq("user_id", user.id),
+    sdb.from("photo_requests").select("user_id,vehicles(fleet_number)").eq("status", "open"),
+    sdb.from("challenges").select("id,title,kind,param,target,points,starts_on,ends_on").lte("starts_on", today).gte("ends_on", today).order("ends_on"),
+    sdb.from("site_notices").select("ends_at").eq("block_uploads", true).lte("starts_at", nowIso).gt("ends_at", nowIso).limit(1),
+  ]);
+  const mine = new Set(((mineQ.data ?? []) as unknown as { vehicles: { fleet_number: string } | null }[]).map((h) => h.vehicles?.fleet_number));
+  const requested = new Set(
+    ((reqQ.data ?? []) as unknown as { user_id: string | null; vehicles: { fleet_number: string } | null }[]).filter((r) => r.user_id !== user.id).map((r) => r.vehicles?.fleet_number)
+  );
+  const vehicles = fleet.vehicles.map((v) => ({
+    fleet_number: v.fleet_number,
+    model: models.get(v.model_id) ?? "",
+    model_id: v.model_id,
+    photos: v.photos,
+    mine: mine.has(v.fleet_number),
+    request: requested.has(v.fleet_number),
+  }));
+  const challenges = ((chQ.data ?? []) as { id: number; title: string; kind: string; param: string | null; target: number; points: number }[]).map((c) => ({
+    id: c.id,
+    title: c.title,
+    kind: c.kind,
+    param: c.param,
+    target: c.target,
+    points: c.points,
+  }));
+  const pausedUntil = (pauseQ.data?.[0]?.ends_at as string | undefined) ?? null;
   const pre = typeof sp.bus === "string" && vehicles.some((v) => v.fleet_number === sp.bus) ? sp.bus : undefined;
   return (
     <Uploader
@@ -78,6 +108,8 @@ async function Upload({ lang, searchParams }: { lang: Locale; searchParams: Page
       initialFleet={pre}
       stops={[...new Set([...PLACE_NAMES, ...stops.map((s) => s.name)])].sort((a, b) => a.localeCompare(b, "bg"))}
       ads={ads}
+      challenges={challenges}
+      pausedUntil={pausedUntil}
       watermarkOpts={await getWatermark(user.id).catch(() => undefined)}
     />
   );

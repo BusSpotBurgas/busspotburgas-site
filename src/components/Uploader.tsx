@@ -23,11 +23,22 @@ import { claimPhotoAction, findSimilarAction, submitPhotoAction, discardUploadAc
 import { FILE_LIMITS, LINE_RE, MAX_ALSO, PHOTO_KINDS, sofiaDay, type PhotoKind } from "@/lib/photo-shared";
 import { createClient } from "@/lib/supabase/client";
 import { AdInput } from "./AdInput";
+import { Confetti } from "./GameClient";
 import { MapPicker, type Point } from "./MapPicker";
 import { FormError, fmt } from "./ui";
 
 type T = { upload: Dictionary["upload"]; kinds: Dictionary["kinds"] };
-type VehicleOption = { fleet_number: string; model: string };
+type VehicleOption = { fleet_number: string; model: string; model_id?: string; photos?: number; mine?: boolean; request?: boolean };
+export type UploadChallenge = { id: number; title: string; kind: string; param: string | null; target: number; points: number };
+const normLine = (s: string) => s.replace(/\s+/g, "").toUpperCase();
+/** Отговаря ли снимката на предизвикателството? null = не може да се каже предварително (нощна) */
+function matchesChallenge(c: UploadChallenge, v: VehicleOption | undefined, line: string, kind: string): boolean | null {
+  if (c.kind === "vehicles") return true;
+  if (c.kind === "model") return Boolean(v && v.model_id === c.param);
+  if (c.kind === "line") return normLine(line) !== "" && normLine(line) === normLine(c.param ?? "");
+  if (c.kind === "kind") return kind === c.param;
+  return null;
+}
 type Similar = { photo_id: string; author_name: string; fleet_number: string };
 
 // Най-много снимки, избрани наведнъж
@@ -55,6 +66,8 @@ export function Uploader({
   stops = [],
   watermarkOpts,
   ads = [],
+  challenges = [],
+  pausedUntil = null,
 }: {
   t: T;
   lang: string;
@@ -67,6 +80,10 @@ export function Uploader({
   /** къде и колко голям е водният знак (от настройките на спотъра) */
   watermarkOpts?: { pos: "br" | "bl" | "tr" | "tl"; size: "s" | "m" | "l" };
   ads?: string[];
+  /** активните предизвикателства днес */
+  challenges?: UploadChallenge[];
+  /** админът е спрял качването до… (съобщение за обновяване) */
+  pausedUntil?: string | null;
 }) {
   const u = t.upload;
   const [step, setStep] = useState<1 | 2 | 3 | 4 | 5>(1);
@@ -91,6 +108,9 @@ export function Uploader({
   const [kind, setKind] = useState<PhotoKind | "">("");
   const [ad, setAd] = useState("");
   const [noAd, setNoAd] = useState(false);
+  // предизвикателства, в които участва тази снимка
+  const [joined, setJoined] = useState<number[]>([]);
+  const [earned, setEarned] = useState(0);
   const [shotOn, setShotOn] = useState("");
   const [point, setPoint] = useState<Point>(null);
   const [also, setAlso] = useState<string[]>([]);
@@ -226,7 +246,11 @@ export function Uploader({
 
   const matches = useMemo(() => {
     const q = search.trim();
-    if (!q) return vehicles.slice(0, 24);
+    if (!q) {
+      // препоръчани: моите титуляри, коли със заявка, коли без снимка – после останалите
+      const score = (v: VehicleOption) => (v.mine ? 0 : v.request ? 1 : v.photos === 0 ? 2 : 3);
+      return [...vehicles].sort((a, b) => score(a) - score(b)).slice(0, 24);
+    }
     return vehicles.filter((v) => v.fleet_number.includes(q)).slice(0, 24);
   }, [search, vehicles]);
 
@@ -283,6 +307,7 @@ export function Uploader({
         place: place.trim(),
         ad: noAd ? "" : ad,
         noAd,
+        challengeIds: joined,
         description,
         rights,
         width: clean.width,
@@ -295,6 +320,7 @@ export function Uploader({
         lon: point?.lon ?? null,
       });
       if (!r.ok) throw new Error(r.error ?? "generic");
+      setEarned(pointsMax);
       setResult(r.status === "approved" ? "approved" : "pending");
       setSent((n) => n + 1);
       setStep(5);
@@ -335,9 +361,19 @@ export function Uploader({
     setPos(0);
     setSkipped([]);
     setSent(0);
+    setJoined([]);
   }
 
   const steps = [u.step1, u.step2, u.step3, u.step4];
+  // Колко точки може да вземе с тази снимка (след одобрение)
+  const chosen = vehicles.find((v) => v.fleet_number === fleet);
+  const pointsParts = [
+    { n: 10, l: u.ptPhoto },
+    ...(chosen?.photos === 0 ? [{ n: 20, l: u.ptFirst }] : []),
+    ...(chosen?.request ? [{ n: 15, l: u.ptRequest }] : []),
+    ...challenges.filter((c) => joined.includes(c.id) && c.target === 1 && matchesChallenge(c, chosen, line, kind) !== false).map((c) => ({ n: c.points, l: "🎯" })),
+  ];
+  const pointsMax = pointsParts.reduce((a, b) => a + b.n, 0);
   const busy = phase === "busy";
 
   return (
@@ -345,18 +381,54 @@ export function Uploader({
       <h1 className="font-display text-3xl font-extrabold">{u.title}</h1>
       <p className="mt-2 text-muted">{u.lead}</p>
 
+      {pausedUntil && (
+        <p className="mt-4 rounded-card border border-amber-300 bg-amber-50 p-4 text-sm font-semibold text-amber-900">
+          🛠 {fmt(u.paused, { time: new Date(pausedUntil).toLocaleTimeString(lang === "en" ? "en-GB" : "bg-BG", { timeZone: "Europe/Sofia", hour: "2-digit", minute: "2-digit" }) })}
+        </p>
+      )}
+
       {step < 5 && (
-        <ol className="mt-6 grid grid-cols-4 gap-2">
-          {steps.map((s, i) => (
-            <li key={s} className="text-center">
-              <div className={`h-1.5 rounded-full ${i + 1 <= step ? "bg-sea-500" : "bg-line"}`} />
-              <span className={`mt-1.5 block text-xs font-medium ${i + 1 === step ? "text-sea-600" : "text-muted"}`}>{s}</span>
-            </li>
-          ))}
+        <ol className="relative mt-6 grid grid-cols-4">
+          <span className="absolute inset-x-[12.5%] top-5 h-1 rounded-full bg-line" aria-hidden="true" />
+          <span className="absolute left-[12.5%] top-5 h-1 rounded-full bg-sea-500 transition-all duration-500" style={{ width: `${((step - 1) / 3) * 75}%` }} aria-hidden="true" />
+          {steps.map((s, i) => {
+            const n = i + 1;
+            const done = n < step;
+            const now = n === step;
+            return (
+              <li key={s} className="relative flex flex-col items-center gap-1.5 text-center">
+                <span
+                  className={`grid size-11 place-items-center rounded-full border-2 text-lg transition ${
+                    done ? "border-sea-500 bg-sea-500 text-white" : now ? "border-sea-500 bg-surface shadow-[0_0_0_4px_rgba(11,111,164,0.15)]" : "border-line bg-surface opacity-60"
+                  }`}
+                >
+                  {done ? "✓" : ["📷", "🚌", "🛣", "📝"][i]}
+                </span>
+                <span className={`text-[11px] font-semibold sm:text-xs ${now ? "text-sea-600" : "text-muted"}`}>{s}</span>
+              </li>
+            );
+          })}
         </ol>
       )}
 
-      <div className="mt-6 rounded-card border border-line bg-surface p-5 shadow-card sm:p-6">
+      {step >= 2 && step < 5 && preview && (
+        <div className="mt-5 flex items-center gap-3 rounded-card border border-line bg-surface p-2.5 shadow-card">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={preview} alt="" className="aspect-video w-28 shrink-0 rounded-lg object-cover" />
+          <div className="min-w-0 flex-1 space-y-1">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {fleet ? <span className="num rounded-md bg-ink px-2 py-0.5 text-sm font-extrabold text-white">{fleet}</span> : <span className="text-sm text-muted">🚌 …</span>}
+              {line.trim() && <span className="rounded-md bg-sea-500 px-2 py-0.5 text-sm font-bold text-white">{line.trim()}</span>}
+              {kind && <span className="rounded-md bg-canvas px-2 py-0.5 text-xs font-semibold">{t.kinds[kind]}</span>}
+            </div>
+            <p className="truncate text-xs text-muted">
+              {[place.trim() && `📍 ${place.trim()}`, noAd ? `🚫 ${u.noAd}` : ad.trim() && `📢 ${ad.trim()}`].filter(Boolean).join(" · ") || vehicles.find((v) => v.fleet_number === fleet)?.model || " "}
+            </p>
+          </div>
+        </div>
+      )}
+
+      <div className="mt-5 rounded-card border border-line bg-surface p-5 shadow-card sm:p-7">
         {busy && (
           <div className="flex flex-col items-center gap-3 py-12 text-muted">
             <span className="size-8 animate-spin rounded-full border-4 border-sea-100 border-t-sea-500" />
@@ -492,7 +564,8 @@ export function Uploader({
                 }}
               />
             </label>
-            <ul className="grid max-h-72 grid-cols-3 gap-2 overflow-y-auto sm:grid-cols-4">
+            {!search && <p className="-mb-1 text-xs text-muted">{u.legend}</p>}
+            <ul className="grid max-h-80 grid-cols-3 gap-2 overflow-y-auto sm:grid-cols-4">
               {matches.map((v) => (
                 <li key={v.fleet_number}>
                   <button
@@ -506,8 +579,20 @@ export function Uploader({
                       fleet === v.fleet_number ? "border-sea-500 bg-sea-500 text-white" : "border-line bg-surface hover:border-sea-300"
                     }`}
                   >
-                    <span className="num block text-base font-bold">{v.fleet_number}</span>
+                    <span className="flex items-center justify-between gap-1">
+                      <span className="num text-base font-bold">{v.fleet_number}</span>
+                      <span className="text-xs" aria-hidden="true">
+                        {v.mine && "⭐"}
+                        {v.request && "📣"}
+                        {v.photos === 0 && "🆕"}
+                      </span>
+                    </span>
                     <span className={`block truncate text-[11px] ${fleet === v.fleet_number ? "text-white/80" : "text-muted"}`}>{v.model}</span>
+                    {(v.photos === 0 || v.request) && (
+                      <span className={`block text-[10px] font-bold ${fleet === v.fleet_number ? "text-white" : "text-run"}`}>
+                        +{(v.photos === 0 ? 20 : 0) + (v.request ? 15 : 0)} {u.pts}
+                      </span>
+                    )}
                   </button>
                 </li>
               ))}
@@ -638,13 +723,47 @@ export function Uploader({
               <input type="checkbox" checked={rights} onChange={(e) => setRights(e.target.checked)} className="mt-0.5 size-4.5 shrink-0 accent-sea-500" />
               <span>{u.rights}</span>
             </label>
+            {challenges.length > 0 && (
+              <div className="space-y-2 rounded-xl border border-sea-200 bg-sea-50/60 p-3">
+                <p className="text-sm font-bold">🎯 {u.chTitle}</p>
+                <p className="-mt-1 text-xs text-muted">{u.chHint}</p>
+                {challenges.map((c) => {
+                  const v = vehicles.find((x) => x.fleet_number === fleet);
+                  const m = matchesChallenge(c, v, line, kind);
+                  const on = joined.includes(c.id);
+                  return (
+                    <label key={c.id} className={`flex cursor-pointer items-start gap-2.5 rounded-xl border bg-surface p-3 text-sm ${on ? "border-sea-500 shadow-[0_0_0_3px_rgba(11,111,164,0.12)]" : "border-line"}`}>
+                      <input type="checkbox" checked={on} onChange={(e) => setJoined(e.target.checked ? [...joined, c.id] : joined.filter((x) => x !== c.id))} className="mt-0.5 size-4.5 shrink-0 accent-sea-500" />
+                      <span className="min-w-0 flex-1">
+                        <span className="font-semibold">{c.title}</span> <span className="font-bold text-run">+{c.points} {u.pts}</span>
+                        {c.target > 1 && <span className="text-xs text-muted"> · {fmt(u.chTarget, { n: c.target })}</span>}
+                        <span className={`block text-xs font-semibold ${m === true ? "text-run" : m === false ? "text-scrapped" : "text-muted"}`}>
+                          {m === true ? `✅ ${u.chYes}` : m === false ? `⚠️ ${u.chNo}` : `ℹ️ ${u.chMaybe}`}
+                        </span>
+                      </span>
+                    </label>
+                  );
+                })}
+              </div>
+            )}
+
+            <div className="flex items-center justify-between gap-3 rounded-xl bg-gradient-to-r from-run/10 to-sea-50 px-4 py-3">
+              <span className="text-xs text-muted">
+                {pointsParts.map((x) => `+${x.n} ${x.l}`).join(" · ")}
+              </span>
+              <span className="shrink-0 text-right">
+                <span className="block text-[11px] font-semibold uppercase tracking-wide text-muted">{u.willEarn}</span>
+                <span className="font-display text-xl font-extrabold text-run">+{pointsMax}</span>
+              </span>
+            </div>
+
             <FormError message={err} />
             <div className="flex gap-3">
               <button type="button" onClick={() => setStep(3)} className="rounded-xl border border-line px-5 py-3 font-semibold hover:bg-canvas">
                 {u.back}
               </button>
-              <button type="button" onClick={submit} className="flex-1 rounded-xl bg-sea-500 px-5 py-3 font-semibold text-white hover:bg-sea-600">
-                {isAdmin ? u.submitAdmin : u.submit}
+              <button type="button" onClick={submit} disabled={Boolean(pausedUntil) && !isAdmin} className="flex-1 rounded-xl bg-sea-500 px-5 py-3 font-semibold text-white hover:bg-sea-600 disabled:opacity-50">
+                {isAdmin ? u.submitAdmin : u.submit} ✓
               </button>
             </div>
           </div>
@@ -652,7 +771,15 @@ export function Uploader({
 
         {step === 5 && (
           <div className="py-6 text-center">
-            <p className="font-display text-2xl font-extrabold">{u.doneTitle}</p>
+            <Confetti fire />
+            <p className="text-5xl" aria-hidden="true">🎉</p>
+            <p className="mt-2 font-display text-2xl font-extrabold">{u.doneTitle}</p>
+            {earned > 0 && (
+              <p className="mx-auto mt-3 w-fit rounded-full bg-run/10 px-4 py-1.5 font-display text-lg font-extrabold text-run">
+                {fmt(result === "approved" ? u.earnedNow : u.earnedSoon, { n: earned })}
+              </p>
+            )}
+            {joined.length > 0 && <p className="mt-2 text-sm font-semibold text-sea-700">🎯 {fmt(u.chJoined, { n: joined.length })}</p>}
             <p className="mt-2 text-muted">{result === "approved" ? u.doneApproved : u.donePending}</p>
             {batch && !hasNext && <p className="mt-2 font-semibold text-sea-700">{fmt(u.batchDone, { n: queue.length })}</p>}
             <div className="mt-6 flex flex-wrap justify-center gap-3">
@@ -668,6 +795,18 @@ export function Uploader({
               <Link href={`/${lang}/me/photos`} className="rounded-xl border border-line px-5 py-3 font-semibold hover:bg-canvas">
                 {u.myPhotos}
               </Link>
+              <button
+                type="button"
+                onClick={() => {
+                  const text = fmt(u.shareText, { fleet });
+                  const url = `${location.origin}/${lang}/bus/${fleet}`;
+                  if (navigator.share) navigator.share({ title: "busspotburgas", text, url }).catch(() => {});
+                  else navigator.clipboard?.writeText(`${text} ${url}`).then(() => alert(u.copied)).catch(() => {});
+                }}
+                className="rounded-xl border border-line px-5 py-3 font-semibold hover:bg-canvas"
+              >
+                📤 {u.share}
+              </button>
             </div>
           </div>
         )}

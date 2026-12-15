@@ -9,6 +9,7 @@ type T = Record<string, string>;
 type Row = {
   id: number;
   title: string;
+  participants?: { name: string; approved: number; pending: number; rejected: number; done: boolean }[];
   description: string;
   kind: string;
   param: string;
@@ -28,6 +29,24 @@ function thisWeek() {
   const sun = new Date(mon.getTime() + 6 * 864e5);
   const f = (d: Date) => d.toISOString().slice(0, 10);
   return [f(mon), f(sun)];
+}
+
+/** Готови шаблони за бързо създаване */
+function presets() {
+  const day = (plus: number) => {
+    const d = new Date(new Date().toLocaleDateString("en-CA", { timeZone: "Europe/Sofia" }) + "T12:00:00Z");
+    return new Date(d.getTime() + plus * 864e5).toISOString().slice(0, 10);
+  };
+  const [mon, sun] = thisWeek();
+  const sat = new Date(new Date(sun + "T12:00:00Z").getTime() - 864e5).toISOString().slice(0, 10);
+  return [
+    { label: "🗓 Мисия утре: линия…", f: { title: "Мисия на деня: линия ", description: "Снимай кола на тази линия утре.", kind: "line", param: "", target: 1, points: 15, starts_on: day(1), ends_on: day(1) } },
+    { label: "🗓 Мисия днес: линия…", f: { title: "Мисия на деня: линия ", description: "Снимай кола на тази линия днес.", kind: "line", param: "", target: 1, points: 15, starts_on: day(0), ends_on: day(0) } },
+    { label: "🌙 Нощна снимка (седмица)", f: { title: "Нощна снимка", description: "Снимай автобус нощем тази седмица.", kind: "night", param: "", target: 1, points: 30, starts_on: mon, ends_on: sun } },
+    { label: "🚌 Модел на седмицата", f: { title: "Модел на седмицата", description: "Снимай 3 различни коли от този модел.", kind: "model", param: "", target: 3, points: 50, starts_on: mon, ends_on: sun } },
+    { label: "🪑 Отвътре (седмица)", f: { title: "Снимай отвътре", description: "Снимай салона на 2 различни коли.", kind: "kind", param: "interior", target: 2, points: 30, starts_on: mon, ends_on: sun } },
+    { label: "📸 5 коли за уикенда", f: { title: "Уикенд маратон", description: "Снимай 5 различни коли събота и неделя.", kind: "vehicles", param: "", target: 5, points: 40, starts_on: sat, ends_on: sun } },
+  ];
 }
 
 export function AdminChallenges({ rows, models, t }: { rows: Row[]; models: { id: string; name: string }[]; t: T }) {
@@ -69,6 +88,24 @@ export function AdminChallenges({ rows, models, t }: { rows: Row[]; models: { id
     <div className="space-y-6">
       <section className={`space-y-3 rounded-card border bg-surface p-4 shadow-card ${editId !== null ? "border-sea-500" : "border-line"}`}>
         <h2 className="font-display text-lg font-bold">{editId !== null ? `✏️ ${t.editing.replace("{t}", rows.find((r) => r.id === editId)?.title ?? "")}` : `＋ ${t.new}`}</h2>
+        {editId === null && (
+          <div className="flex flex-wrap gap-2">
+            <span className="w-full text-xs font-semibold text-muted">⚡ Бързо създаване – един клик попълва всичко, после само провери:</span>
+            {presets().map((p) => (
+              <button
+                key={p.label}
+                type="button"
+                onClick={() => {
+                  setF({ ...empty, ...p.f, param: p.f.kind === "model" ? models[0]?.id ?? "" : p.f.param });
+                  setMsg(undefined);
+                }}
+                className="rounded-full border border-line bg-canvas px-3 py-1.5 text-sm font-semibold hover:border-sea-300"
+              >
+                {p.label}
+              </button>
+            ))}
+          </div>
+        )}
         <input className={input} placeholder={t.titlePh} maxLength={80} value={f.title} onChange={(e) => set("title", e.target.value)} />
         <textarea className={input} placeholder={t.descPh} maxLength={300} rows={2} value={f.description} onChange={(e) => set("description", e.target.value)} />
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -187,6 +224,23 @@ export function AdminChallenges({ rows, models, t }: { rows: Row[]; models: { id
                 <p className="text-xs text-muted">
                   {r.starts_on} → {r.ends_on} · {r.state}
                 </p>
+                <details className="mt-1">
+                  <summary className="cursor-pointer text-xs font-semibold text-sea-600">👥 Участници ({r.participants?.length ?? 0})</summary>
+                  {!r.participants?.length ? (
+                    <p className="mt-1 text-xs text-muted">Още никой не е отбелязал снимка.</p>
+                  ) : (
+                    <ul className="mt-1 space-y-0.5 text-xs">
+                      {r.participants.map((p) => (
+                        <li key={p.name}>
+                          {p.done ? "🏅" : "▫️"} <b>{p.name}</b> · ✅ {p.approved}
+                          {p.pending > 0 && ` · ⏳ ${p.pending}`}
+                          {p.rejected > 0 && ` · ✕ ${p.rejected}`}
+                          {p.done && " · взе точките"}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </details>
               </div>
               <div className="flex gap-1">
                 <button type="button" disabled={pending} onClick={() => edit(r)} className="rounded-lg px-3 py-1.5 text-sm font-semibold text-sea-600 hover:bg-sea-500/10">

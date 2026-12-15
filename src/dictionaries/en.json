@@ -345,7 +345,8 @@
       "date": "The date must be between 2000 and today.",
       "also": "No such fleet number (or it is the main bus).",
       "noneUsable": "None of the selected photos can be used. Check the format (JPG, PNG, WebP), size (up to 25 MB) and that they are at least 800 px.",
-      "ad": "Write the bus advert or tick “No advert”."
+      "ad": "Write the bus advert or tick “No advert”.",
+      "uploads_paused": "The site is updating – uploads are paused. Try again in a few minutes."
     },
     "adHint": "Pick an ad that was already entered, or type a new one.",
     "also": "More buses in the photo",
@@ -358,7 +359,26 @@
     "pin": "Mark the spot on the map (optional)",
     "pinHint": "Tap the map where you took the photo – it will then show at the exact spot on the photo map.",
     "pinClear": "Remove the point",
-    "noAd": "No advert"
+    "noAd": "No advert",
+    "paused": "The site is updating – photo uploads are paused until {time}.",
+    "pts": "pts",
+    "legend": "⭐ your holder · 📣 someone wants a photo · 🆕 no photo yet",
+    "chTitle": "Join a challenge",
+    "chHint": "Challenge points are given only if you mark that you join.",
+    "chTarget": "needs {n} different buses",
+    "chYes": "This photo matches",
+    "chNo": "This photo does not match",
+    "chMaybe": "An admin checks it on approval",
+    "willEarn": "You can earn",
+    "earnedNow": "+{n} points 🎉",
+    "earnedSoon": "Up to +{n} points after approval",
+    "chJoined": "You joined {n} challenge(s)",
+    "shareText": "I uploaded a photo of {fleet} on busspotburgas 📸",
+    "share": "Share",
+    "copied": "Link copied ✔",
+    "ptPhoto": "photo",
+    "ptFirst": "first of the bus",
+    "ptRequest": "request"
   },
   "bus": {
     "noPhotos": "No photos of this vehicle yet.",

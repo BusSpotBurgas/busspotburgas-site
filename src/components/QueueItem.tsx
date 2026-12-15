@@ -10,6 +10,8 @@ import { fmt } from "@/lib/fmt";
 import { AdminPhotoEditor } from "./AdminPhotoEditor";
 import { FormError } from "./ui";
 
+export type QueueChallenge = { id: number; title: string; kind: string; param: string | null; points: number };
+
 type T = Pick<Dictionary, "queue" | "reasons" | "kinds" | "upload" | "bonuses" | "bonusUi">;
 
 const field = "rounded-lg border border-line bg-surface px-3 py-2 text-sm outline-none focus:border-sea-400";
@@ -20,12 +22,14 @@ export function QueueItem({
   lang,
   ads = [],
   notes = [],
+  challenges = {},
 }: {
   p: PhotoRow & { preview?: string; taken_at: string | null; warnings?: QueueWarning[] };
   t: T;
   lang: string;
   ads?: string[];
   notes?: NoteGroup[];
+  challenges?: Record<number, QueueChallenge>;
 }) {
   const router = useRouter();
   const [pending, start] = useTransition();
@@ -75,6 +79,23 @@ export function QueueItem({
           <b className="text-ink">{p.author_name}</b> · {t.queue.uploaded} {date(p.created_at)}
           {p.taken_at && <> · {t.queue.taken} {date(p.taken_at)}</>}
         </p>
+        {(p.challenge_ids ?? []).map((id) => {
+          const c = challenges[id];
+          if (!c) return null;
+          const norm = (x: string) => x.replace(/\s+/g, "").toUpperCase();
+          const ok =
+            c.kind === "vehicles" ? true
+            : c.kind === "model" ? p.vehicles?.model_id === c.param
+            : c.kind === "line" ? norm(p.line) === norm(c.param ?? "")
+            : c.kind === "kind" ? p.kind === c.param
+            : null;
+          return (
+            <p key={id} className={`rounded-lg border p-2 font-semibold ${ok === true ? "border-run/40 bg-run/5 text-run" : ok === false ? "border-scrapped/30 bg-scrapped/5 text-scrapped" : "border-amber-300 bg-amber-50 text-amber-800"}`}>
+              🎯 {lang === "en" ? "Joins" : "Участва в"}: {c.title} (+{c.points}) ·{" "}
+              {ok === true ? (lang === "en" ? "✅ matches" : "✅ отговаря") : ok === false ? (lang === "en" ? "❌ does not match" : `❌ не отговаря${c.kind === "line" ? ` (линия ${p.line})` : ""}`) : lang === "en" ? "🌙 tick “night” if it is" : "🌙 отбележи „нощна“, ако е"}
+            </p>
+          );
+        })}
         {(p.warnings?.length ?? 0) > 0 && (
           <ul className="space-y-1 rounded-lg border border-scrapped/30 bg-scrapped/5 p-2.5 text-scrapped">
             {p.warnings!.map((w, i) => (
