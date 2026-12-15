@@ -7,7 +7,7 @@ import { IconBell, IconSearch } from "./icons";
 import { InstallApp, ThemeToggle } from "./Extras";
 import { XmasToggle } from "./Xmas";
 import { Logo } from "./Logo";
-import { LangSwitch, LangSwitchView, MobileMenu, TopNav, TopNavView } from "./Nav";
+import { DesktopMenu, LangSwitch, LangSwitchView, MobileMenu, TopNav, TopNavView, type MenuGroup } from "./Nav";
 import { Avatar } from "./ProfileForm";
 
 export function Header({ lang, t }: { lang: Locale; t: Dictionary }) {
@@ -37,7 +37,7 @@ export function Header({ lang, t }: { lang: Locale; t: Dictionary }) {
             <Bell lang={lang} label={t.nav.notifications} />
           </Suspense>
           {/* На телефона тези бутони са в менюто ☰ – иначе редът не се побира */}
-          <div className="hidden sm:contents">
+          <div className="hidden sm:contents lg:hidden">
             <XmasToggle label={{ on: t.extras.xmasOn, off: t.extras.xmasOff }} />
             <ThemeToggle label={t.extras.theme} />
             <Suspense fallback={<LangSwitchView lang={lang} label={t.nav.language} pathname={`/${lang}`} />}>
@@ -46,6 +46,21 @@ export function Header({ lang, t }: { lang: Locale; t: Dictionary }) {
           </div>
           <Suspense fallback={<span className="hidden size-9 sm:block" />}>
             <UserSlot lang={lang} t={t} />
+          </Suspense>
+          <Suspense fallback={<span className="hidden h-8 w-24 lg:block" />}>
+            <DesktopMenu
+              label={lang === "en" ? "All" : "Всички"}
+              groups={menuGroups(lang, t)}
+              extra={
+                <>
+                  <XmasToggle label={{ on: t.extras.xmasOn, off: t.extras.xmasOff }} />
+                  <ThemeToggle label={t.extras.theme} />
+                  <Suspense fallback={<LangSwitchView lang={lang} label={t.nav.language} pathname={`/${lang}`} />}>
+                    <LangSwitch lang={lang} label={t.nav.language} />
+                  </Suspense>
+                </>
+              }
+            />
           </Suspense>
           <Suspense fallback={<span className="grid size-8 place-items-center text-xl text-muted min-[400px]:size-9 lg:hidden">☰</span>}>
             <MobileMenu
@@ -82,6 +97,52 @@ export function Header({ lang, t }: { lang: Locale; t: Dictionary }) {
       </div>
     </header>
   );
+}
+
+/** Всички раздели по групи – за голямото меню на компютър */
+function menuGroups(lang: Locale, t: Dictionary): MenuGroup[] {
+  const bg = lang !== "en";
+  const l = (p: string) => `/${lang}${p}`;
+  return [
+    {
+      title: bg ? "Разгледай" : "Explore",
+      items: [
+        { href: l("/fleet"), label: t.nav.fleet, icon: "🚌", hint: bg ? "Всички коли по номер" : "Every bus by number" },
+        { href: l("/history"), label: t.nav.history, icon: "📜", hint: bg ? "Бракувани и стари коли" : "Retired buses" },
+        { href: l("/lines"), label: t.nav.lines, icon: "🗺️", hint: bg ? "Маршрути и разписания" : "Routes and timetables" },
+        { href: l("/map"), label: t.nav.mMap, icon: "📍", hint: bg ? "Къде са снимани" : "Where photos were taken" },
+        { href: l("/models"), label: t.nav.mModels, icon: "⚖️", hint: bg ? "Сравни моделите" : "Compare models" },
+        { href: l("/signs"), label: t.nav.signs, icon: "🪧", hint: bg ? "Симулатор на табелите" : "Sign simulator" },
+      ],
+    },
+    {
+      title: bg ? "Играй" : "Play",
+      items: [
+        { href: l("/rankings"), label: t.nav.rankings, icon: "🏆", hint: bg ? "Топ спотъри и коли" : "Top spotters and buses" },
+        { href: l("/challenges"), label: t.nav.mChallenges, icon: "🎯", hint: bg ? "Мисии и бонус точки" : "Missions and bonus points" },
+        { href: l("/games"), label: t.nav.mGames, icon: "🎮", hint: bg ? "Познай колата и още" : "Guess the bus and more" },
+        { href: l("/requests"), label: bg ? "Заявки за снимки" : "Photo requests", icon: "📣", hint: bg ? "+15 т. за поискана снимка" : "+15 pts per requested photo" },
+      ],
+    },
+    {
+      title: bg ? "Общност" : "Community",
+      items: [
+        { href: l("/spotters"), label: t.nav.spotters, icon: "👥", hint: bg ? "Кой кои коли има" : "Who holds which bus" },
+        { href: l("/compare"), label: t.compare.title, icon: "🆚", hint: bg ? "Ти срещу друг спотър" : "You vs another spotter" },
+        { href: l("/ideas"), label: t.nav.mIdeas, icon: "💡", hint: bg ? "Предложи нещо за сайта" : "Suggest something" },
+        { href: l("/sticker"), label: bg ? "Стикер с QR" : "QR sticker", icon: "🏷", hint: bg ? "Направи и разпечатай" : "Make and print" },
+      ],
+    },
+    {
+      title: bg ? "Още" : "More",
+      items: [
+        { href: l("/updates"), label: bg ? "Какво ново" : "What's new", icon: "✨", hint: bg ? "Последните обновявания" : "Latest updates" },
+        { href: l("/help"), label: t.nav.mHelp, icon: "❓", hint: bg ? "Как работи сайтът" : "How the site works" },
+        { href: l("/rules"), label: t.footer.rules, icon: "📋", hint: bg ? "Правила за снимките" : "Photo rules" },
+        { href: l("/search"), label: t.search.title, icon: "🔍", hint: bg ? "Номер, линия, реклама" : "Number, line, advert" },
+      ],
+    },
+  ];
 }
 
 /** Камбанката с брояча на непрочетените известия. */
