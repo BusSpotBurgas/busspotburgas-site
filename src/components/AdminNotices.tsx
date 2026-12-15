@@ -1,8 +1,9 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { createNoticeAction, deleteNoticeAction, stopNoticeAction } from "@/lib/notice-actions";
+import { NoticeBar, NoticeModal } from "./SiteNotices";
 
 type Kind = "maintenance" | "info" | "popup";
 const input = "w-full min-w-0 rounded-lg border border-line bg-canvas px-3 py-2 text-sm";
@@ -93,6 +94,8 @@ export function NoticeForm() {
         <input type="checkbox" checked={block} onChange={(e) => setBlock(e.target.checked)} className="size-4.5 accent-sea-500" />
         🚫 Спри качването на снимки, докато стои съобщението (админите пак могат)
       </label>
+      <Preview kind={kind} title={title} body={body} link={link} linkLabel={linkLabel} start={start} dur={dur} block={block} />
+
       <div className="flex flex-wrap items-center gap-3">
         <button
           type="button"
@@ -130,5 +133,59 @@ export function NoticeButtons({ id, active }: { id: number; active: boolean }) {
         Изтрий
       </button>
     </span>
+  );
+}
+
+/** Преглед: как ще изглежда съобщението на телефон – с лентата горе и прозореца */
+function Preview({ kind, title, body, link, linkLabel, start, dur, block }: { kind: Kind; title: string; body: string; link: string; linkLabel: string; start: number; dur: number; block: boolean }) {
+  // часът се взима в браузъра (след показване) и се обновява на всеки 30 сек
+  const [now, setNow] = useState<number | null>(null);
+  useEffect(() => {
+    const tick = () => setNow(Date.now());
+    const first = setTimeout(tick, 0);
+    const id = setInterval(tick, 30000);
+    return () => {
+      clearTimeout(first);
+      clearInterval(id);
+    };
+  }, []);
+  const base = now ?? 0;
+  const starts = new Date(base + start * 60000);
+  const ends = new Date(starts.getTime() + dur * 60000);
+  const n = { kind, title: title.trim() || "Заглавие…", body: body.trim() || null, link_url: link.trim() || null, link_label: linkLabel.trim() || null, ends_at: ends.toISOString(), block_uploads: block };
+  const t = (d: Date) => (now === null ? "…" : d.toLocaleString("bg-BG", { timeZone: "Europe/Sofia", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }));
+  return (
+    <div className="space-y-2">
+      <p className="text-sm font-semibold">👁 Така ще изглежда в сайта</p>
+      <div className="mx-auto w-full max-w-[340px] overflow-hidden rounded-[1.6rem] border-[6px] border-ink bg-canvas shadow-lift">
+        <div className="relative h-[460px] overflow-hidden">
+          <div className="flex h-12 items-center justify-between border-b border-line bg-surface px-3">
+            <span className="font-display text-[13px] font-extrabold">
+              busspot<span className="text-sea-500">burgas</span>
+            </span>
+            <span className="text-sm text-muted">🔍 🔔 ☰</span>
+          </div>
+          {kind !== "popup" && <NoticeBar n={n} lang="bg" inline />}
+          <div className="space-y-2 p-3">
+            <div className="h-4 w-2/3 rounded bg-line" />
+            <div className="h-3 w-full rounded bg-line/70" />
+            <div className="h-3 w-5/6 rounded bg-line/70" />
+            <div className="mt-3 h-28 rounded-xl bg-line/60" />
+            <div className="h-3 w-1/2 rounded bg-line/70" />
+          </div>
+          {kind !== "info" && <NoticeModal n={n} lang="bg" inline />}
+        </div>
+      </div>
+      <ul className="space-y-0.5 text-xs text-muted">
+        <li>⏰ Излиза: <b className="text-ink">{start === 0 ? "веднага" : t(starts)}</b> · изчезва сам: <b className="text-ink">{t(ends)}</b></li>
+        <li>
+          {kind === "maintenance" && "🛠 Жълта лента горе на всяка страница + прозорец веднъж при всяко влизане."}
+          {kind === "info" && "📢 Само синя лента горе, без прозорец."}
+          {kind === "popup" && "✨ Само прозорец, веднъж на човек (на устройство)."}
+        </li>
+        <li>{block ? "🚫 Докато стои – никой освен админите не може да качва снимки." : "✅ Качването работи нормално."}</li>
+        <li>📱 Хората, които вече са в сайта, го виждат до 1 минута.</li>
+      </ul>
+    </div>
   );
 }
