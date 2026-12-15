@@ -33,3 +33,5 @@ export async function getMonthCrowns(): Promise<Crowns> {
 }
 
 export const CROWN_ICON = { 1: "👑", 2: "🥈", 3: "🥉" } as const;
+/** Бонус точки на 1-во число за топ 3 на миналия месец (дава ги нощната задача daily.mts – там е същото) */
+export const CROWN_POINTS = { 1: 100, 2: 60, 3: 30 } as const;

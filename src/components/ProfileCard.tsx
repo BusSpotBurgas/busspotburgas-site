@@ -15,6 +15,7 @@ export function ProfileHeader({
   stats,
   bio,
   extra,
+  frame,
 }: {
   name: string;
   avatar: string | null;
@@ -27,6 +28,7 @@ export function ProfileHeader({
   bio?: string | null;
   /** до името: онлайн, корона… */
   extra?: ReactNode;
+  frame?: 1 | 2 | 3 | null;
 }) {
   return (
     <div className="overflow-hidden rounded-card border border-line bg-surface shadow-card">
@@ -37,7 +39,7 @@ export function ProfileHeader({
       </div>
       <div className="flex flex-wrap items-end gap-4 px-5 pb-5">
         <div className="relative z-10 -mt-12">
-          <Avatar url={avatar} name={name} size="size-24" />
+          <Avatar url={avatar} name={name} size="size-24" frame={frame} />
         </div>
         <div className="min-w-0 flex-1">
           <h1 className="flex items-center gap-2 font-display text-2xl font-extrabold">

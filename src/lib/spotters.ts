@@ -20,6 +20,7 @@ export type SpotterCard = {
   lastSeen: string | null;
   /** 👑🥈🥉 – топ 3 на миналия месец */
   crown: string | null;
+  crownPlace: 1 | 2 | 3 | null;
 };
 
 /** Всички спотъри с име: точки, ранг, брой снимки и титуляри (без имейли и лични данни). */
@@ -58,6 +59,7 @@ export async function getSpotterDirectory(): Promise<SpotterCard[]> {
         city: (p.city as string | null) ?? null,
         lastSeen: (p.last_seen_at as string | null) ?? null,
         crown: crowns.top[id] ? CROWN_ICON[crowns.top[id].place] : null,
+        crownPlace: crowns.top[id]?.place ?? null,
         isAdmin: p.role === "admin",
         points: Number(pt?.total ?? 0),
         rank: ((pt?.rank as Rank) ?? "rookie") as Rank,

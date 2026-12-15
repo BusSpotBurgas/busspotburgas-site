@@ -301,8 +301,8 @@
     "place": "Place",
     "placePlaceholder": "e.g. \"Vazrazhdane\" stop",
     "kind": "Type",
-    "ad": "Advertising (optional)",
-    "adPlaceholder": "e.g. \"Billa\" or \"no ad\"",
+    "ad": "Advert",
+    "adPlaceholder": "e.g. “Billa”",
     "description": "Description (optional)",
     "rights": "I share the rights to this photo with the site (it may be shown on the site's social media).",
     "next": "Next",
@@ -344,7 +344,8 @@
       "generic": "Something went wrong. Try again.",
       "date": "The date must be between 2000 and today.",
       "also": "No such fleet number (or it is the main bus).",
-      "noneUsable": "None of the selected photos can be used. Check the format (JPG, PNG, WebP), size (up to 25 MB) and that they are at least 800 px."
+      "noneUsable": "None of the selected photos can be used. Check the format (JPG, PNG, WebP), size (up to 25 MB) and that they are at least 800 px.",
+      "ad": "Write the bus advert or tick “No advert”."
     },
     "adHint": "Pick an ad that was already entered, or type a new one.",
     "also": "More buses in the photo",
@@ -356,7 +357,8 @@
     "shotOnFromPhoto": "Taken from the photo – you can change it.",
     "pin": "Mark the spot on the map (optional)",
     "pinHint": "Tap the map where you took the photo – it will then show at the exact spot on the photo map.",
-    "pinClear": "Remove the point"
+    "pinClear": "Remove the point",
+    "noAd": "No advert"
   },
   "bus": {
     "noPhotos": "No photos of this vehicle yet.",
@@ -1059,7 +1061,7 @@
       "hint": "The photo starts blurred and gets sharper. Guess the fleet number – the faster, the more points.",
       "points": "Points",
       "time": "s"
-    },
+    },
     "detail": {
       "hint": "You only see a zoomed-in detail of the bus. Which one is it? \"Show more\" zooms out but gives fewer points.",
       "more": "Show more",

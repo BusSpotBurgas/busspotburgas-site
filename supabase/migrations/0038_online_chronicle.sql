@@ -1,4 +1,4 @@
--- busspotburgas · Онлайн статус + хроника на колата
+-- busspotburgas · Онлайн статус + хроника на колата + „без реклама“ при снимките
 
 -- ── 1. Онлайн: кога спотърът е бил последно в сайта ──
 alter table public.profiles add column if not exists last_seen_at timestamptz;
@@ -19,6 +19,8 @@ create table if not exists public.vehicle_events (
   event_date   date not null,
   kind         text not null check (kind in ('accident', 'repair', 'repaint', 'ad', 'route', 'other')),
   text         text not null check (char_length(text) between 3 and 300),
+  -- връзка за потвърждение (новина, пост…) – по желание
+  source_url   text check (source_url is null or (source_url ~* '^https?://' and char_length(source_url) <= 500)),
   user_id      uuid references public.profiles(id) on delete set null,
   status       text not null default 'pending' check (status in ('pending', 'approved', 'rejected')),
   reviewed_by  uuid references public.profiles(id) on delete set null,
@@ -42,7 +44,7 @@ create policy "vehicle_events_delete" on public.vehicle_events for delete to aut
   using ((select public.is_admin()) or (user_id = (select auth.uid()) and status = 'pending'));
 grant select on public.vehicle_events to anon, authenticated;
 grant insert, delete on public.vehicle_events to authenticated;
-grant update (status, reviewed_by, event_date, kind, text) on public.vehicle_events to authenticated;
+grant update (status, reviewed_by, event_date, kind, text, source_url) on public.vehicle_events to authenticated;
 grant all on public.vehicle_events to service_role;
 
 -- Пазач: пишат само титулярите на колата и админите; от титуляр → чака одобрение
@@ -81,3 +83,11 @@ revoke execute on function public.vehicle_events_guard() from public, anon, auth
 drop trigger if exists vehicle_events_guard on public.vehicle_events;
 create trigger vehicle_events_guard before insert or update on public.vehicle_events
   for each row execute function public.vehicle_events_guard();
+
+-- ── 3. Реклама: задължително или изрично „без реклама“ ──
+alter table public.photos add column if not exists no_ad boolean not null default false;
+-- Ръчно написаното „без реклама“ (и подобни) става отметката, а не реклама
+update public.photos set no_ad = true, ad = null
+  where lower(btrim(ad, ' .-–—"„“')) in ('без реклама', 'няма реклама', 'без', 'няма', 'no ad', 'none', '');
+-- Досегашните снимки без написана реклама стават „без реклама“
+update public.photos set no_ad = true where ad is null and not no_ad;

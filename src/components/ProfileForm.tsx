@@ -32,13 +32,15 @@ async function toSquareWebp(file: File): Promise<Blob> {
   return new Blob([new Uint8Array(stripJpegMetadata(new Uint8Array(await (await as("image/jpeg")).arrayBuffer())))], { type: "image/jpeg" });
 }
 
-export function Avatar({ url, name, size = "size-20" }: { url?: string | null; name?: string | null; size?: string }) {
+/** frame: 1/2/3 = златна, сребърна, бронзова рамка (топ спотъри на миналия месец) */
+export function Avatar({ url, name, size = "size-20", frame }: { url?: string | null; name?: string | null; size?: string; frame?: 1 | 2 | 3 | null }) {
   const initial = (name ?? "?").trim().charAt(0).toUpperCase() || "?";
+  const ring = frame === 1 ? "ring-4 ring-amber-400 shadow-[0_0_14px_rgba(251,191,36,0.7)]" : frame === 2 ? "ring-4 ring-slate-300" : frame === 3 ? "ring-4 ring-orange-300" : "ring-2 ring-white";
   return url ? (
     // eslint-disable-next-line @next/next/no-img-element
-    <img src={url} alt="" className={`${size} shrink-0 rounded-full object-cover ring-2 ring-white`} />
+    <img src={url} alt="" className={`${size} shrink-0 rounded-full object-cover ${ring}`} />
   ) : (
-    <span className={`${size} grid shrink-0 place-items-center rounded-full bg-sea-100 font-display text-2xl font-bold text-sea-600 ring-2 ring-white`}>
+    <span className={`${size} grid shrink-0 place-items-center rounded-full bg-sea-100 font-display text-2xl font-bold text-sea-600 ${ring}`}>
       {initial}
     </span>
   );

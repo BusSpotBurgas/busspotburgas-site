@@ -10,6 +10,7 @@ import { Suspense } from "react";
 import { getFleet } from "@/lib/fleet";
 import { getLatestPhotos, getPhotoTotal } from "@/lib/photos";
 import { TopVehicleOfWeek } from "@/components/TopVehicles";
+import { TopSpottersPodium } from "@/components/Crown";
 import { MissionCard } from "@/components/Mission";
 import { getDictionary, hasLocale } from "@/lib/i18n";
 
@@ -84,6 +85,10 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
 
       <Suspense>
         <TopVehicleOfWeek lang={lang} t={t.top} />
+      </Suspense>
+
+      <Suspense>
+        <TopSpottersPodium lang={lang} />
       </Suspense>
 
       <Suspense>

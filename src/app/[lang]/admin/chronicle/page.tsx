@@ -30,11 +30,11 @@ async function List({ lang }: { lang: Locale }) {
   const db = await createSessionClient();
   const { data } = await db
     .from("vehicle_events")
-    .select("id,event_date,kind,text,status,created_at,vehicles(fleet_number),profiles:user_id(display_name)")
+    .select("id,event_date,kind,text,source_url,status,created_at,vehicles(fleet_number),profiles:user_id(display_name)")
     .eq("status", "pending")
     .order("created_at")
     .limit(200);
-  const rows = (data ?? []) as unknown as { id: number; event_date: string; kind: EventKind; text: string; status: string; vehicles: { fleet_number: string } | null; profiles: { display_name: string | null } | null }[];
+  const rows = (data ?? []) as unknown as { id: number; event_date: string; kind: EventKind; text: string; source_url: string | null; status: string; vehicles: { fleet_number: string } | null; profiles: { display_name: string | null } | null }[];
   return (
     <div className="mx-auto max-w-3xl space-y-5 px-4 py-8">
       <Link href={`/${lang}/admin`} className="text-sm font-semibold text-sea-600 hover:underline">
@@ -54,6 +54,11 @@ async function List({ lang }: { lang: Locale }) {
                 · {e.event_date.split("-").reverse().join(".")} · {EVENT_ICON[e.kind]} {EVENT_LABEL[L][e.kind]} · {e.profiles?.display_name ?? "—"}
               </p>
               <p className="break-words">{e.text}</p>
+              {e.source_url && (
+                <a href={e.source_url} target="_blank" rel="noopener noreferrer nofollow ugc" className="inline-block max-w-full truncate text-xs font-semibold text-sea-600 hover:underline">
+                  🔗 {lang === "en" ? "Source" : "Източник"}: {e.source_url.replace(/^https?:\/\/(www\.)?/, "").slice(0, 60)}
+                </a>
+              )}
               <EventAdmin id={e.id} status={e.status} lang={lang} />
             </li>
           ))}

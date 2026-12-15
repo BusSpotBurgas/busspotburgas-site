@@ -62,7 +62,7 @@ export function SpotterDirectory({ spotters, models, ranks, lang, t }: { spotter
           {list.map((p) => (
             <li key={p.id} className="min-w-0 rounded-card border border-line bg-surface p-4 shadow-card">
               <div className="flex items-center gap-3">
-                <Avatar url={p.avatar} name={p.name} size="size-12 text-lg" />
+                <Avatar url={p.avatar} name={p.name} size="size-12 text-lg" frame={p.crownPlace} />
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <Link href={`/${lang}/spotter/${p.id}`} className="truncate font-display text-lg font-bold hover:underline">

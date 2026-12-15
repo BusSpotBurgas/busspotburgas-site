@@ -334,7 +334,7 @@ async function ChronicleCard({ vehicleId, fleet, lang, holderIds }: { vehicleId:
   const db = await createSessionClient();
   const { data } = await db
     .from("vehicle_events")
-    .select("id,event_date,kind,text,status,profiles:user_id(display_name)")
+    .select("id,event_date,kind,text,source_url,status,profiles:user_id(display_name)")
     .eq("vehicle_id", vehicleId)
     .neq("status", "rejected")
     .order("event_date", { ascending: false })
@@ -342,7 +342,7 @@ async function ChronicleCard({ vehicleId, fleet, lang, holderIds }: { vehicleId:
   const L = lang === "en" ? "en" : "bg";
   const isAdmin = user?.profile.role === "admin" && user.aal === "aal2";
   const canWrite = Boolean(user && (isAdmin || holderIds.includes(user.id)));
-  const rows = (data ?? []) as unknown as { id: number; event_date: string; kind: EventKind; text: string; status: string; profiles: { display_name: string | null } | null }[];
+  const rows = (data ?? []) as unknown as { id: number; event_date: string; kind: EventKind; text: string; source_url: string | null; status: string; profiles: { display_name: string | null } | null }[];
   if (!rows.length && !canWrite) return null;
   return (
     <section className="rounded-card border border-line bg-surface p-5 shadow-card">
@@ -360,6 +360,11 @@ async function ChronicleCard({ vehicleId, fleet, lang, holderIds }: { vehicleId:
                 {e.status === "pending" && <b className="ml-1 text-amber-700">· {L === "bg" ? "чака одобрение" : "pending"}</b>}
               </p>
               <p className="break-words">{e.text}</p>
+              {e.source_url && (
+                <a href={e.source_url} target="_blank" rel="noopener noreferrer nofollow ugc" className="inline-block max-w-full truncate text-xs font-semibold text-sea-600 hover:underline">
+                  🔗 {lang === "en" ? "Source" : "Източник"}: {e.source_url.replace(/^https?:\/\/(www\.)?/, "").slice(0, 60)}
+                </a>
+              )}
               {isAdmin && <EventAdmin id={e.id} status={e.status} lang={lang} />}
             </li>
           ))}
