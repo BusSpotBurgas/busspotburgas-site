@@ -90,6 +90,7 @@ export function Uploader({
   const [place, setPlace] = useState("");
   const [kind, setKind] = useState<PhotoKind | "">("");
   const [ad, setAd] = useState("");
+  const [noAd, setNoAd] = useState(false);
   const [shotOn, setShotOn] = useState("");
   const [point, setPoint] = useState<Point>(null);
   const [also, setAlso] = useState<string[]>([]);
@@ -196,6 +197,8 @@ export function Uploader({
       setSearch(initialFleet ?? "");
       setLine("");
       setAd("");
+    setNoAd(false);
+      setNoAd(false);
       setDescription("");
       setAlso([]);
       setAlsoInput("");
@@ -235,6 +238,7 @@ export function Uploader({
     if (!LINE_RE.test(line.trim())) return setErr(u.errors.line);
     if (place.trim().length < 2) return setErr(u.errors.place);
     if (!kind) return setErr(u.errors.kind);
+    if (!ad.trim() && !noAd) return setErr(u.errors.ad);
 
     setPhase("busy");
     setBusyText(u.uploading);
@@ -277,7 +281,8 @@ export function Uploader({
         kind,
         line: line.trim(),
         place: place.trim(),
-        ad,
+        ad: noAd ? "" : ad,
+        noAd,
         description,
         rights,
         width: clean.width,
@@ -606,8 +611,24 @@ export function Uploader({
               </div>
             </fieldset>
             <label className="block">
-              <span className="mb-1.5 block text-sm font-medium">{u.ad}</span>
-              <AdInput className={input} value={ad} onChange={setAd} ads={ads} placeholder={u.adPlaceholder} hint={u.adHint} />
+              <span className="mb-1.5 block text-sm font-medium">{u.ad} <span className="text-scrapped">*</span></span>
+              {noAd ? (
+                <p className={`${input} text-muted`}>🚫 {u.noAd}</p>
+              ) : (
+                <AdInput className={input} value={ad} onChange={setAd} ads={ads.filter((a) => !/^без реклама$/i.test(a.trim()))} placeholder={u.adPlaceholder} hint={u.adHint} />
+              )}
+            </label>
+            <label className={`-mt-2 flex w-fit cursor-pointer items-center gap-2 rounded-xl border px-3 py-2 text-sm font-semibold ${noAd ? "border-sea-500 bg-sea-50 text-sea-700" : "border-line"}`}>
+              <input
+                type="checkbox"
+                checked={noAd}
+                onChange={(e) => {
+                  setNoAd(e.target.checked);
+                  if (e.target.checked) setAd("");
+                }}
+                className="size-4.5 accent-sea-500"
+              />
+              🚫 {u.noAd}
             </label>
             <label className="block">
               <span className="mb-1.5 block text-sm font-medium">{u.description}</span>

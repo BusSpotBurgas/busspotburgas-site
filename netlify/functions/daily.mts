@@ -62,6 +62,25 @@ ${SITE}/bg/me#holders-activity` });
     const month = `${prev.getFullYear()}-${String(prev.getMonth() + 1).padStart(2, "0")}-01`;
     const { error } = await db.rpc("decide_month", { p_month: month });
     if (error) console.error("decide_month:", error.message);
+
+    // Подаръци за топ 3 спотъри на месеца (най-много одобрени снимки, качени през месеца): точки + известие.
+    // Короната и рамката на снимката сайтът показва сам. award() е веднъж на месец (уникален ref).
+    const next = new Date(prev.getFullYear(), prev.getMonth() + 1, 1);
+    const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-01T00:00:00+02:00`;
+    const { data: shots } = await db.from("photos").select("user_id").eq("status", "approved").gte("created_at", iso(prev)).lt("created_at", iso(next)).limit(20000);
+    const n = new Map<string, number>();
+    for (const p of shots ?? []) if (p.user_id) n.set(p.user_id, (n.get(p.user_id) ?? 0) + 1);
+    const GIFT = [100, 60, 30];
+    const MONTHS = ["януари", "февруари", "март", "април", "май", "юни", "юли", "август", "септември", "октомври", "ноември", "декември"];
+    const ref = month.slice(0, 7);
+    const top = [...n.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3);
+    for (const [i, [uid]] of top.entries()) {
+      const { data: had } = await db.from("points_ledger").select("id").eq("user_id", uid).eq("reason", "top_month").eq("ref", ref).limit(1);
+      if (had?.length) continue;
+      const { error: e2 } = await db.rpc("award", { p_user: uid, p_reason: "top_month", p_ref: ref, p_amount: GIFT[i] });
+      if (e2) console.error("top_month:", e2.message);
+      else notes.push({ user_id: uid, type: "top_month", data: { rank: String(i + 1), count: GIFT[i], text: MONTHS[prev.getMonth()] } });
+    }
   }
 
   // 9) Мисия на деня за УТРЕ: „Снимай кола на линия X“ – еднодневно предизвикателство (само линии с цифри,

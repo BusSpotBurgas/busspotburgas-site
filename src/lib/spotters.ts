@@ -2,6 +2,7 @@ import "server-only";
 
 import { cacheLife, cacheTag } from "next/cache";
 import type { Rank } from "./game";
+import { CROWN_ICON, getMonthCrowns } from "./crowns";
 import { hasSupabase } from "./supabase/env";
 import { createPublicClient } from "./supabase/server";
 
@@ -16,6 +17,10 @@ export type SpotterCard = {
   rank: Rank;
   photos: number;
   holders: { fleet: string; model: string; role: "owner" | "partner" }[];
+  lastSeen: string | null;
+  /** 👑🥈🥉 – топ 3 на миналия месец */
+  crown: string | null;
+  crownPlace: 1 | 2 | 3 | null;
 };
 
 /** Всички спотъри с име: точки, ранг, брой снимки и титуляри (без имейли и лични данни). */
@@ -25,11 +30,12 @@ export async function getSpotterDirectory(): Promise<SpotterCard[]> {
   cacheTag("fleet", "photos", "spotters");
   if (!hasSupabase) return [];
   const db = createPublicClient();
-  const [profiles, holders, points, photos] = await Promise.all([
-    db.from("profiles").select("id,display_name,avatar_url,tiktok,role,city").not("display_name", "is", null).limit(5000),
+  const [profiles, holders, points, photos, crowns] = await Promise.all([
+    db.from("profiles").select("id,display_name,avatar_url,tiktok,role,city,last_seen_at").not("display_name", "is", null).limit(5000),
     db.from("vehicle_holders").select("user_id,role,vehicles(fleet_number,model_id)").limit(10000),
     db.from("user_points").select("user_id,total,rank").limit(5000),
     db.from("photos").select("user_id").eq("status", "approved").limit(50000),
+    getMonthCrowns(),
   ]);
   const pts = new Map((points.data ?? []).map((p) => [p.user_id as string, p]));
   const photoCount = new Map<string, number>();
@@ -51,6 +57,9 @@ export async function getSpotterDirectory(): Promise<SpotterCard[]> {
         avatar: (p.avatar_url as string | null) ?? null,
         tiktok: (p.tiktok as string | null) ?? null,
         city: (p.city as string | null) ?? null,
+        lastSeen: (p.last_seen_at as string | null) ?? null,
+        crown: crowns.top[id] ? CROWN_ICON[crowns.top[id].place] : null,
+        crownPlace: crowns.top[id]?.place ?? null,
         isAdmin: p.role === "admin",
         points: Number(pt?.total ?? 0),
         rank: ((pt?.rank as Rank) ?? "rookie") as Rank,

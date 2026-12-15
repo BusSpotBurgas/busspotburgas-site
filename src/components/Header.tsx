@@ -60,6 +60,7 @@ export function Header({ lang, t }: { lang: Locale; t: Dictionary }) {
                 </>
               }
               items={[
+                { href: `/${lang}/updates`, label: lang === "en" ? "What's new" : "Какво ново", icon: "✨" },
                 { href: `/${lang}/fleet`, label: t.nav.fleet, icon: "🚌" },
                 { href: `/${lang}/history`, label: t.nav.history, icon: "📜" },
                 { href: `/${lang}/lines`, label: t.nav.lines, icon: "🗺️" },
@@ -72,6 +73,7 @@ export function Header({ lang, t }: { lang: Locale; t: Dictionary }) {
                 { href: `/${lang}/requests`, label: lang === "en" ? "Photo requests" : "Заявки за снимки", icon: "📣" },
                 { href: `/${lang}/models`, label: t.nav.mModels, icon: "⚖️" },
                 { href: `/${lang}/ideas`, label: t.nav.mIdeas, icon: "💡" },
+                { href: `/${lang}/sticker`, label: lang === "en" ? "QR sticker" : "Стикер с QR", icon: "🏷" },
                 { href: `/${lang}/help`, label: t.nav.mHelp, icon: "❓" },
               ]}
             />
@@ -125,6 +127,7 @@ export function Footer({ t, lang }: { t: Dictionary; lang: Locale }) {
       <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-8 text-sm text-muted sm:flex-row sm:items-center sm:justify-between">
         <p>{t.footer.tagline}</p>
         <nav className="flex flex-wrap gap-x-5 gap-y-2">
+          <Link href={`/${lang}/updates`} className="hover:text-ink">✨ {lang === "en" ? "What's new" : "Какво ново"}</Link>
           <Link href={`/${lang}/help`} className="hover:text-ink">❓ {t.footer.help}</Link>
           <Link href={`/${lang}/ideas`} className="hover:text-ink">💡 {t.footer.ideas}</Link>
           <Link href={`/${lang}/games`} className="hover:text-ink">🎮 {t.games.title}</Link>

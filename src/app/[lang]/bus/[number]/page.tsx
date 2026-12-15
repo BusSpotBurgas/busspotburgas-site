@@ -21,6 +21,8 @@ import { adsTimeline, getVehicleSocial, getViewerVehicle, type RatingStats } fro
 import { createSessionClient, createPublicClient } from "@/lib/supabase/server";
 import { VideoForm } from "@/components/GameClient";
 import { FavoriteButton } from "@/components/Extras";
+import { EventAdmin, EventForm } from "@/components/Chronicle";
+import { EVENT_ICON, EVENT_LABEL, type EventKind } from "@/lib/chronicle-shared";
 import { getVehicleVideos, youtubeId, type Video } from "@/lib/game";
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/bus/[number]">): Promise<Metadata> {
@@ -153,6 +155,9 @@ async function Bus({ params }: { params: PageProps<"/[lang]/bus/[number]">["para
             <Link href={`/${lang}/requests?fleet=${v.fleet_number}`} className="rounded-xl border border-line bg-surface px-4 py-2.5 font-semibold hover:border-sea-300">
               📣 {lang === "en" ? "Request a photo" : "Поискай снимка"}
             </Link>
+            <Link href={`/${lang}/sticker?bus=${v.fleet_number}`} className="rounded-xl border border-line bg-surface px-4 py-2.5 font-semibold hover:border-sea-300">
+              🏷 {lang === "en" ? "QR sticker" : "Стикер"}
+            </Link>
           </div>
         </div>
       </section>
@@ -245,6 +250,10 @@ async function Bus({ params }: { params: PageProps<"/[lang]/bus/[number]">["para
               </ol>
             )}
           </Card>
+
+          <Suspense fallback={<div className="h-32 animate-pulse rounded-card bg-surface" />}>
+            <ChronicleCard vehicleId={v.id} fleet={v.fleet_number} lang={lang} holderIds={holders.map((h) => h.user_id)} />
+          </Suspense>
         </div>
 
         <section className="min-w-0">
@@ -316,6 +325,53 @@ function HolderRow({ h, lang, t }: { h: Holder; lang: string; t: Dictionary }) {
         <span className="ml-auto shrink-0 text-xs text-muted">{h.role === "owner" ? t.bus.owner : t.bus.partner}</span>
       </Link>
     </li>
+  );
+}
+
+// Хроника на колата: катастрофи, ремонти, боядисване… (титулярите пишат, админ одобрява)
+async function ChronicleCard({ vehicleId, fleet, lang, holderIds }: { vehicleId: number; fleet: string; lang: string; holderIds: string[] }) {
+  const user = await getCurrentUser();
+  const db = await createSessionClient();
+  const { data } = await db
+    .from("vehicle_events")
+    .select("id,event_date,kind,text,source_url,status,profiles:user_id(display_name)")
+    .eq("vehicle_id", vehicleId)
+    .neq("status", "rejected")
+    .order("event_date", { ascending: false })
+    .limit(100);
+  const L = lang === "en" ? "en" : "bg";
+  const isAdmin = user?.profile.role === "admin" && user.aal === "aal2";
+  const canWrite = Boolean(user && (isAdmin || holderIds.includes(user.id)));
+  const rows = (data ?? []) as unknown as { id: number; event_date: string; kind: EventKind; text: string; source_url: string | null; status: string; profiles: { display_name: string | null } | null }[];
+  if (!rows.length && !canWrite) return null;
+  return (
+    <section className="rounded-card border border-line bg-surface p-5 shadow-card">
+      <h2 className="mb-3 font-display text-lg font-bold">📜 {L === "bg" ? "Хроника на колата" : "Bus chronicle"}</h2>
+      {rows.length === 0 ? (
+        <p className="text-sm text-muted">{L === "bg" ? "Още няма записи. Като титуляр можеш да добавиш ремонти, катастрофи, боядисване…" : "No entries yet."}</p>
+      ) : (
+        <ol className="space-y-3 border-l-2 border-sea-100 pl-4">
+          {rows.map((e) => (
+            <li key={e.id} className={`relative text-sm ${e.status === "pending" ? "opacity-70" : ""}`}>
+              <span className="absolute -left-[1.4rem] top-1.5 size-2.5 rounded-full bg-sea-500" />
+              <p className="text-xs text-muted">
+                {e.event_date.split("-").reverse().join(".")} · {EVENT_ICON[e.kind]} {EVENT_LABEL[L][e.kind]}
+                {e.profiles?.display_name ? ` · ${e.profiles.display_name}` : ""}
+                {e.status === "pending" && <b className="ml-1 text-amber-700">· {L === "bg" ? "чака одобрение" : "pending"}</b>}
+              </p>
+              <p className="break-words">{e.text}</p>
+              {e.source_url && (
+                <a href={e.source_url} target="_blank" rel="noopener noreferrer nofollow ugc" className="inline-block max-w-full truncate text-xs font-semibold text-sea-600 hover:underline">
+                  🔗 {lang === "en" ? "Source" : "Източник"}: {e.source_url.replace(/^https?:\/\/(www\.)?/, "").slice(0, 60)}
+                </a>
+              )}
+              {isAdmin && <EventAdmin id={e.id} status={e.status} lang={lang} />}
+            </li>
+          ))}
+        </ol>
+      )}
+      {canWrite && <EventForm fleet={fleet} lang={lang} isAdmin={isAdmin} />}
+    </section>
   );
 }
 

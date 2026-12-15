@@ -62,6 +62,7 @@ export type PhotoRow = {
   line: string;
   place: string;
   ad: string | null;
+  no_ad?: boolean;
   description: string | null;
   width: number | null;
   height: number | null;
@@ -86,7 +87,7 @@ export type PhotoRow = {
 };
 
 export const PHOTO_COLS =
-  "id,vehicle_id,user_id,author_name,status,kind,line,place,ad,description,width,height,created_at,reject_reason,reject_note,edited_by_admin,is_night,is_rain,shot_on,also_fleet,lat,lon,bonuses,vehicles(fleet_number,model_id),reviewer:profiles!reviewed_by(display_name)";
+  "id,vehicle_id,user_id,author_name,status,kind,line,place,ad,no_ad,description,width,height,created_at,reject_reason,reject_note,edited_by_admin,is_night,is_rain,shot_on,also_fleet,lat,lon,bonuses,vehicles(fleet_number,model_id),reviewer:profiles!reviewed_by(display_name)";
 
 /** Къде са публичните снимки: Cloudflare R2 (ако е зададен адресът) или Supabase Storage. */
 export const PHOTOS_URL = (process.env.NEXT_PUBLIC_PHOTOS_URL ?? "").replace(/\/+$/, "");

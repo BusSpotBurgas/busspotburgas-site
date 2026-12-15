@@ -103,7 +103,7 @@ async function Photo({ params }: { params: PageProps<"/[lang]/photo/[id]">["para
           <dl className="grid grid-cols-2 gap-3 rounded-card border border-line bg-surface p-4 text-sm shadow-card sm:grid-cols-4">
             <div><dt className="text-muted">{t.photo.line}</dt><dd className="font-semibold">{p.line}</dd></div>
             <div><dt className="text-muted">{t.photo.place}</dt><dd className="font-semibold">{p.place}</dd></div>
-            <div><dt className="text-muted">{t.photo.ad}</dt><dd className="font-semibold">{p.ad ?? "—"}</dd></div>
+            <div><dt className="text-muted">{t.photo.ad}</dt><dd className="font-semibold">{p.ad ?? (p.no_ad ? `🚫 ${t.upload.noAd}` : "—")}</dd></div>
             <div>
               <dt className="text-muted">{p.shot_on ? t.photo.shotOn : t.photo.date}</dt>
               <dd className="font-semibold">

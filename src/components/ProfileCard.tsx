@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { Model } from "@/lib/fleet";
 import { BusSilhouette } from "./BusSilhouette";
 import { Avatar } from "./ProfileForm";
@@ -13,6 +14,9 @@ export function ProfileHeader({
   pointsLabel,
   stats,
   bio,
+  extra,
+  frame,
+  cover,
 }: {
   name: string;
   avatar: string | null;
@@ -23,17 +27,27 @@ export function ProfileHeader({
   pointsLabel: string;
   stats?: string;
   bio?: string | null;
+  /** до името: онлайн, корона… */
+  extra?: ReactNode;
+  frame?: 1 | 2 | 3 | null;
+  /** корица: снимка в синьото поле; без нея – синьо с автобус */
+  cover?: string | null;
 }) {
   return (
     <div className="overflow-hidden rounded-card border border-line bg-surface shadow-card">
-      <div className="relative h-28 bg-gradient-to-r from-sea-500 to-sea-700 sm:h-36">
-        <div className="absolute bottom-2 right-6 w-56 opacity-40">
-          <BusSilhouette kind="18m" color="#ADD8F0" className="w-full" />
-        </div>
+      <div className="relative h-28 overflow-hidden bg-gradient-to-r from-sea-500 to-sea-700 sm:h-44">
+        {cover ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={cover} alt="" className="absolute inset-0 size-full object-cover" />
+        ) : (
+          <div className="absolute bottom-2 right-6 w-56 opacity-40">
+            <BusSilhouette kind="18m" color="#ADD8F0" className="w-full" />
+          </div>
+        )}
       </div>
       <div className="flex flex-wrap items-end gap-4 px-5 pb-5">
         <div className="relative z-10 -mt-12">
-          <Avatar url={avatar} name={name} size="size-24" />
+          <Avatar url={avatar} name={name} size="size-24" frame={frame} />
         </div>
         <div className="min-w-0 flex-1">
           <h1 className="flex items-center gap-2 font-display text-2xl font-extrabold">
@@ -42,6 +56,7 @@ export function ProfileHeader({
               <span className="rounded-md bg-ink px-2 py-0.5 font-sans text-[11px] font-bold uppercase tracking-wider text-white">Admin</span>
             )}
           </h1>
+          {extra && <div className="mb-0.5 flex flex-wrap items-center gap-2">{extra}</div>}
           <p className="text-sm text-muted">
             {rank} · <span className="num font-semibold text-ink">{points}</span> {pointsLabel}
             {tiktok && (
