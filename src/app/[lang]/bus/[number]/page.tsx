@@ -325,7 +325,7 @@ function HolderRow({ h, lang, t }: { h: Holder; lang: string; t: Dictionary }) {
   return (
     <li className="flex items-center gap-3">
       <Link href={`/${lang}/spotter/${h.user_id}`} className="flex min-w-0 flex-1 items-center gap-3 rounded-xl p-1.5 hover:bg-canvas">
-        <Avatar url={h.avatar_url} name={h.display_name} size="size-10 text-base" />
+        <Avatar url={h.avatar_url} name={h.display_name} size="size-10 text-base" uid={h.user_id} />
         <span className="truncate font-semibold">{h.display_name}</span>
         <span className="ml-auto shrink-0 text-xs text-muted">{h.role === "owner" ? t.bus.owner : t.bus.partner}</span>
       </Link>

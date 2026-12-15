@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import type { Model } from "@/lib/fleet";
 import { BusSilhouette } from "./BusSilhouette";
+import { CoverFx, SpotterName, TitleLine } from "./Cosmetics";
 import { Avatar } from "./ProfileForm";
 
 /** Корица + снимка + име. Използва се в „Моят профил“ и в публичния профил. */
@@ -17,6 +18,8 @@ export function ProfileHeader({
   extra,
   frame,
   cover,
+  uid,
+  lang = "bg",
 }: {
   name: string;
   avatar: string | null;
@@ -32,6 +35,9 @@ export function ProfileHeader({
   frame?: 1 | 2 | 3 | null;
   /** корица: снимка в синьото поле; без нея – синьо с автобус */
   cover?: string | null;
+  /** спотърът – за нещата от магазина (рамка, име, корица, титла) */
+  uid?: string | null;
+  lang?: string;
 }) {
   return (
     <div className="overflow-hidden rounded-card border border-line bg-surface shadow-card">
@@ -44,18 +50,22 @@ export function ProfileHeader({
             <BusSilhouette kind="18m" color="#ADD8F0" className="w-full" />
           </div>
         )}
+        <CoverFx uid={uid} />
       </div>
       <div className="flex flex-wrap items-end gap-4 px-5 pb-5">
         <div className="relative z-10 -mt-12">
-          <Avatar url={avatar} name={name} size="size-24" frame={frame} />
+          <Avatar url={avatar} name={name} size="size-24" frame={frame} uid={uid} />
         </div>
         <div className="min-w-0 flex-1">
           <h1 className="flex items-center gap-2 font-display text-2xl font-extrabold">
-            <span className="truncate">{name}</span>
+            <span className="truncate">
+              <SpotterName uid={uid} name={name} lang={lang} />
+            </span>
             {isAdmin && (
               <span className="rounded-md bg-ink px-2 py-0.5 font-sans text-[11px] font-bold uppercase tracking-wider text-white">Admin</span>
             )}
           </h1>
+          <TitleLine uid={uid} lang={lang} />
           {extra && <div className="mb-0.5 flex flex-wrap items-center gap-2">{extra}</div>}
           <p className="text-sm text-muted">
             {rank} · <span className="num font-semibold text-ink">{points}</span> {pointsLabel}

@@ -156,3 +156,49 @@ html.xmas header::after {
   html.xmas header::before,
   html.xmas header::after { animation: none; }
 }
+
+/* ─────────────────────────────────────────────
+   🛍 Магазин: рамки (fr-*), име (nm-*), корица (cv-*)
+   ───────────────────────────────────────────── */
+.fr { position: relative; isolation: isolate; border-radius: 9999px; }
+.fr::before { content: ""; position: absolute; inset: -4px; border-radius: inherit; z-index: -1; }
+.fr-sea::before     { background: linear-gradient(135deg, #3B98D0, #0B6FA4); }
+.fr-neon::before    { background: #22d3ee; box-shadow: 0 0 10px #22d3ee, 0 0 22px #a855f7; }
+.fr-ice::before     { background: linear-gradient(135deg, #e0f2fe, #7dd3fc, #f0f9ff, #38bdf8); box-shadow: 0 0 12px rgba(125, 211, 252, .8); }
+.fr-gold::before    { background: linear-gradient(135deg, #fde68a, #d97706, #fef3c7, #b45309); box-shadow: 0 0 14px rgba(251, 191, 36, .7); }
+.fr-led::before     { inset: -5px; background: radial-gradient(circle, #ff9f1a 1.6px, transparent 2px) 0 0 / 6px 6px, #1a1206; box-shadow: 0 0 10px rgba(255, 159, 26, .7); }
+.fr-fire::before    { inset: -5px; background: conic-gradient(from 0deg, #ef4444, #f97316, #facc15, #f97316, #ef4444); animation: fr-spin 2.2s linear infinite; filter: blur(.4px); box-shadow: 0 0 16px rgba(249, 115, 22, .8); }
+.fr-rainbow::before { inset: -5px; background: conic-gradient(#ef4444, #f59e0b, #eab308, #22c55e, #06b6d4, #6366f1, #d946ef, #ef4444); animation: fr-spin 3s linear infinite; box-shadow: 0 0 14px rgba(167, 139, 250, .6); }
+.fr-xmas::before    { inset: -5px; background: repeating-conic-gradient(#dc2626 0 22.5deg, #f8fafc 22.5deg 45deg, #16a34a 45deg 67.5deg, #f8fafc 67.5deg 90deg); animation: fr-spin 6s linear infinite; }
+@keyframes fr-spin { to { transform: rotate(360deg); } }
+
+.nm-sea     { color: #0B6FA4; }
+.nm-red     { color: #dc2626; }
+.nm-green   { color: #16a34a; }
+.nm-sunset, .nm-ocean, .nm-gold, .nm-rainbow, .nm-xmas { -webkit-background-clip: text; background-clip: text; color: transparent; }
+.nm-sunset  { background-image: linear-gradient(90deg, #f97316, #ec4899, #8b5cf6); }
+.nm-ocean   { background-image: linear-gradient(90deg, #0ea5e9, #14b8a6, #0B6FA4); }
+.nm-gold    { background-image: linear-gradient(110deg, #b45309 0%, #fbbf24 30%, #fff7d6 45%, #fbbf24 60%, #b45309 100%); background-size: 250% 100%; animation: nm-shine 3s linear infinite; }
+.nm-rainbow { background-image: linear-gradient(90deg, #ef4444, #f59e0b, #22c55e, #06b6d4, #6366f1, #d946ef, #ef4444); background-size: 200% 100%; animation: nm-shine 4s linear infinite; }
+.nm-xmas    { background-image: repeating-linear-gradient(90deg, #dc2626 0 10px, #16a34a 10px 20px); }
+.nm-neon    { color: #ecfeff; text-shadow: 0 0 4px #22d3ee, 0 0 10px #22d3ee, 0 0 18px #a855f7; }
+html:not(.dark) .nm-neon { color: #0e7490; text-shadow: 0 0 6px rgba(34, 211, 238, .8), 0 0 14px rgba(168, 85, 247, .5); }
+@keyframes nm-shine { to { background-position: -250% 0; } }
+
+/* Корица: слой върху синьото поле / снимката */
+.cv { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.cv-neon  { box-shadow: inset 0 0 0 3px #22d3ee, inset 0 0 24px rgba(168, 85, 247, .7); }
+.cv-stars { background-image: radial-gradient(1.5px 1.5px at 12% 30%, #fff, transparent), radial-gradient(1px 1px at 30% 70%, #fff, transparent), radial-gradient(2px 2px at 52% 22%, #fff, transparent), radial-gradient(1px 1px at 68% 60%, #fff, transparent), radial-gradient(1.5px 1.5px at 85% 35%, #fff, transparent), radial-gradient(1px 1px at 92% 78%, #fff, transparent), radial-gradient(1.5px 1.5px at 40% 45%, #fff, transparent), linear-gradient(180deg, rgba(11, 18, 40, .55), rgba(11, 18, 40, .1)); animation: cv-twinkle 3s ease-in-out infinite alternate; }
+.cv-snow  { background-image: radial-gradient(3px 3px at 10% 10%, #fff 50%, transparent 51%), radial-gradient(2px 2px at 30% 40%, #fff 50%, transparent 51%), radial-gradient(3px 3px at 55% 20%, #fff 50%, transparent 51%), radial-gradient(2px 2px at 75% 55%, #fff 50%, transparent 51%), radial-gradient(3px 3px at 90% 15%, #fff 50%, transparent 51%), radial-gradient(2px 2px at 45% 75%, #fff 50%, transparent 51%); background-size: 260px 180px; animation: cv-snow 9s linear infinite; }
+.cv-city  { background-image: radial-gradient(14px 14px at 10% 80%, rgba(251, 191, 36, .55), transparent), radial-gradient(10px 10px at 24% 70%, rgba(244, 114, 182, .5), transparent), radial-gradient(18px 18px at 40% 85%, rgba(96, 165, 250, .5), transparent), radial-gradient(12px 12px at 62% 75%, rgba(251, 191, 36, .5), transparent), radial-gradient(16px 16px at 78% 82%, rgba(52, 211, 153, .45), transparent), radial-gradient(11px 11px at 92% 72%, rgba(244, 114, 182, .5), transparent), linear-gradient(0deg, rgba(15, 23, 42, .55), transparent 70%); animation: cv-twinkle 2.5s ease-in-out infinite alternate; }
+.cv-aurora { background: linear-gradient(120deg, rgba(34, 197, 94, .45), rgba(6, 182, 212, .35), rgba(168, 85, 247, .45), rgba(34, 197, 94, .45)); background-size: 300% 300%; mix-blend-mode: screen; animation: cv-aurora 8s ease-in-out infinite; }
+.cv-xmas  { background-image: radial-gradient(5px 5px at 5% 12%, #ef4444, transparent), radial-gradient(5px 5px at 15% 8%, #22c55e, transparent), radial-gradient(5px 5px at 25% 12%, #facc15, transparent), radial-gradient(5px 5px at 35% 8%, #3b82f6, transparent), radial-gradient(5px 5px at 45% 12%, #ef4444, transparent), radial-gradient(5px 5px at 55% 8%, #22c55e, transparent), radial-gradient(5px 5px at 65% 12%, #facc15, transparent), radial-gradient(5px 5px at 75% 8%, #3b82f6, transparent), radial-gradient(5px 5px at 85% 12%, #ef4444, transparent), radial-gradient(5px 5px at 95% 8%, #22c55e, transparent); animation: cv-twinkle 1.2s steps(2) infinite; }
+.cv-bus::after { content: "🚌"; position: absolute; bottom: 6%; font-size: 2.2rem; animation: cv-drive 7s linear infinite; filter: drop-shadow(0 2px 4px rgba(0, 0, 0, .35)); }
+@keyframes cv-twinkle { from { opacity: .55; } to { opacity: 1; } }
+@keyframes cv-snow { from { background-position: 0 0; } to { background-position: 40px 180px; } }
+@keyframes cv-aurora { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+@keyframes cv-drive { from { left: 100%; transform: scaleX(-1); } to { left: -15%; transform: scaleX(-1); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .fr-fire::before, .fr-rainbow::before, .fr-xmas::before, .nm-gold, .nm-rainbow, .cv-stars, .cv-snow, .cv-city, .cv-aurora, .cv-xmas, .cv-bus::after { animation: none; }
+}

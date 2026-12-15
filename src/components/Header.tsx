@@ -84,6 +84,7 @@ export function Header({ lang, t }: { lang: Locale; t: Dictionary }) {
                 { href: `/${lang}/spotters`, label: t.nav.spotters, icon: "👥" },
                 { href: `/${lang}/games`, label: t.nav.mGames, icon: "🎮" },
                 { href: `/${lang}/me/cards`, label: lang === "en" ? "My cards" : "Моите карти", icon: "🃏" },
+                { href: `/${lang}/shop`, label: lang === "en" ? "Shop" : "Магазин", icon: "🛍" },
                 { href: `/${lang}/best`, label: lang === "en" ? "The best" : "Най-добрите", icon: "🌟" },
                 { href: `/${lang}/map`, label: t.nav.mMap, icon: "📍" },
                 { href: `/${lang}/challenges`, label: t.nav.mChallenges, icon: "🎯" },
@@ -125,6 +126,7 @@ function menuGroups(lang: Locale, t: Dictionary): MenuGroup[] {
         { href: l("/challenges"), label: t.nav.mChallenges, icon: "🎯", hint: bg ? "Мисии и бонус точки" : "Missions and bonus points" },
         { href: l("/games"), label: t.nav.mGames, icon: "🎮", hint: bg ? "Познай колата и още" : "Guess the bus and more" },
         { href: l("/me/cards"), label: bg ? "Моите карти" : "My cards", icon: "🃏", hint: bg ? "Събери тестето с коли" : "Collect the bus deck" },
+        { href: l("/shop"), label: bg ? "Магазин" : "Shop", icon: "🛍", hint: bg ? "Рамки, ефекти, титли за монети" : "Frames, effects, titles for coins" },
         { href: l("/requests"), label: bg ? "Заявки за снимки" : "Photo requests", icon: "📣", hint: bg ? "+15 т. за поискана снимка" : "+15 pts per requested photo" },
       ],
     },
@@ -181,7 +183,7 @@ async function UserSlot({ lang, t }: { lang: Locale; t: Dictionary }) {
   }
   return (
     <Link href={`/${lang}/me`} aria-label={t.nav.profile} className="hidden sm:block">
-      <Avatar url={user.profile.avatar_url} name={user.profile.display_name ?? user.email} size="size-9 text-sm" />
+      <Avatar url={user.profile.avatar_url} name={user.profile.display_name ?? user.email} size="size-9 text-sm" uid={user.id} />
     </Link>
   );
 }

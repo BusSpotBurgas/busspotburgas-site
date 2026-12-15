@@ -68,6 +68,8 @@ async function Me({ lang }: { lang: Locale }) {
         stats={fmt(t.me.photoStats, { photos: game.photos, buses: game.collected.length }) + (game.streak > 0 ? ` · ${fmt(t.me.streak, { n: game.streak })}` : "")}
         bio={p.bio}
         cover={(mine.data?.cover_url as string | null) ?? null}
+        uid={user.id}
+        lang={lang}
       />
 
       {days > 0 && (
@@ -92,6 +94,9 @@ async function Me({ lang }: { lang: Locale }) {
       <div className="flex flex-wrap gap-2">
         <Link href={`/${lang}/settings`} className="rounded-xl border border-line bg-surface px-4 py-2.5 text-sm font-semibold hover:border-sea-300">
           ⚙ {t.me.settings}
+        </Link>
+        <Link href={`/${lang}/shop`} className="rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 px-4 py-2.5 text-sm font-semibold text-white shadow-card hover:brightness-105">
+          🛍 {lang === "en" ? "Shop" : "Магазин"}
         </Link>
         <Link href={`/${lang}/me/cards`} className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-2.5 text-sm font-semibold hover:border-amber-400">
           🃏 {lang === "en" ? "My cards" : "Моите карти"}
