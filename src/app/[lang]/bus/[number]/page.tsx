@@ -143,6 +143,11 @@ async function Bus({ params }: { params: PageProps<"/[lang]/bus/[number]">["para
                 )}
               </p>
             )}
+            {active && rar.photos > 0 && rar.days !== null && rar.days >= 30 && (
+              <Link href={`/${lang}/upload?bus=${v.fleet_number}`} className="mt-2 flex w-fit items-center gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-900 hover:bg-amber-100">
+                ⏳ {lang === "en" ? `Not photographed for ${rar.days} days – go get it!` : `Не е снимана от ${rar.days} дни – снимай я!`} 📸
+              </Link>
+            )}
           </div>
           <div className="flex flex-wrap gap-2">
             <Suspense>
@@ -320,7 +325,7 @@ function HolderRow({ h, lang, t }: { h: Holder; lang: string; t: Dictionary }) {
   return (
     <li className="flex items-center gap-3">
       <Link href={`/${lang}/spotter/${h.user_id}`} className="flex min-w-0 flex-1 items-center gap-3 rounded-xl p-1.5 hover:bg-canvas">
-        <Avatar url={h.avatar_url} name={h.display_name} size="size-10 text-base" />
+        <Avatar url={h.avatar_url} name={h.display_name} size="size-10 text-base" uid={h.user_id} />
         <span className="truncate font-semibold">{h.display_name}</span>
         <span className="ml-auto shrink-0 text-xs text-muted">{h.role === "owner" ? t.bus.owner : t.bus.partner}</span>
       </Link>

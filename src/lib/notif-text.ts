@@ -89,6 +89,7 @@ const T: Record<string, (d: NotifData, l: L) => string> = {
   upload_unbanned: (_d, l) => (l === "bg" ? "✅ Отново можеш да качваш снимки." : "✅ You can upload photos again."),
   request_done: (d, l) => (l === "bg" ? `📣 Заявката ти за ${d.fleet} е изпълнена – виж новата снимка!` : `📣 Your request for ${d.fleet} was fulfilled – see the new photo!`),
   request_bonus: (d, l) => (l === "bg" ? `🏅 Изпълни заявка за снимка на ${d.fleet}: +${d.count ?? 15} т.` : `🏅 You fulfilled a photo request for ${d.fleet}: +${d.count ?? 15} pts`),
+  daily_week: (d, l) => (l === "bg" ? `🔥 ${d.count} дни подред в сайта! Бонус +10 точки 🎁` : `🔥 ${d.count} days in a row! Bonus +10 points 🎁`),
   top_month: (d, l) =>
     l === "bg"
       ? `🏆 Ти си ${d.rank}-ви спотър на ${d.text}! Подарък: ${d.rank === "1" ? "👑 корона" : d.rank === "2" ? "🥈 сребро" : "🥉 бронз"}, рамка на снимката и +${d.count} точки 🎁`
@@ -114,7 +115,7 @@ export function notifHref(type: string, data: NotifData, lang: L): string {
   if (type === "idea_new") return `/${lang}/admin/ideas`;
   if (type === "task_new" || type === "task_update") return `/${lang}/admin/tasks`;
   if (type === "chronicle_new") return `/${lang}/admin/chronicle`;
-  if (type === "top_month") return `/${lang}/me`;
+  if (type === "top_month" || type === "daily_week") return `/${lang}/me`;
   if (type === "message") return `/${lang}/messages`;
   if (type === "message_reply") return data.ref ? `/${lang}/admin/messages/${data.ref}` : `/${lang}/admin/messages`;
   if (type === "user_pending") return `/${lang}/admin/users`;

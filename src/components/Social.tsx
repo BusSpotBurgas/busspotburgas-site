@@ -21,6 +21,7 @@ import {
   voteOwnerAction,
 } from "@/lib/social-actions";
 import { Avatar } from "./ProfileForm";
+import { SpotterName } from "./Cosmetics";
 import { FormError, FormOk } from "./ui";
 
 type S = Dictionary["social"];
@@ -153,11 +154,11 @@ function CommentItem({ c, lang, t, uid, onReply, photoId }: { c: Comment; lang: 
   const [pending, start] = useTransition();
   return (
     <div className="flex gap-3">
-      <Avatar url={c.profiles?.avatar_url} name={c.profiles?.display_name} size="size-8 text-sm" />
+      <Avatar url={c.profiles?.avatar_url} name={c.profiles?.display_name} size="size-8 text-sm" uid={c.user_id} />
       <div className="min-w-0 flex-1">
         <p className="text-sm">
           {c.user_id ? (
-            <Link href={`/${lang}/spotter/${c.user_id}`} className="font-semibold hover:underline">{c.profiles?.display_name}</Link>
+            <Link href={`/${lang}/spotter/${c.user_id}`} className="font-semibold hover:underline"><SpotterName uid={c.user_id} name={c.profiles?.display_name} lang={lang} /></Link>
           ) : (
             <span className="font-semibold text-muted">—</span>
           )}

@@ -34,7 +34,7 @@ async function Me({ lang }: { lang: Locale }) {
   const user = await requireUser(lang, `/${lang}/me`);
   if (user.profile.onboarding_step !== "done") redirect(`/${lang}/onboarding`);
   const db = await createSessionClient();
-  const [t, data, activity, game, fleet, celebrate, favs, mine] = await Promise.all([
+  const [t, data, activity, game, fleet, celebrate, favs, mine, loginStreak] = await Promise.all([
     getDictionary(lang),
     getHolderData(user.id),
     getHoldersActivity(user.id),
@@ -43,7 +43,9 @@ async function Me({ lang }: { lang: Locale }) {
     db.from("notifications").select("id", { count: "exact", head: true }).eq("user_id", user.id).in("type", ["badge", "rank"]).is("read_at", null),
     db.from("favorites").select("created_at,vehicles(fleet_number)").eq("user_id", user.id).order("created_at", { ascending: false }),
     db.from("profiles").select("cover_url").eq("id", user.id).maybeSingle(),
+    db.rpc("login_streak", { p_user: user.id }),
   ]);
+  const days = Number(loginStreak.data ?? 0);
   const favNumbers = ((favs.data ?? []) as unknown as { vehicles: { fleet_number: string } | null }[]).map((f) => f.vehicles?.fleet_number).filter(Boolean) as string[];
   const favList = favNumbers.map((n) => fleet.vehicles.find((v) => v.fleet_number === n)).filter((v) => v !== undefined);
   const hasActivity = activity.forMe.length + activity.mine.length + activity.elections.length > 0;
@@ -66,11 +68,38 @@ async function Me({ lang }: { lang: Locale }) {
         stats={fmt(t.me.photoStats, { photos: game.photos, buses: game.collected.length }) + (game.streak > 0 ? ` · ${fmt(t.me.streak, { n: game.streak })}` : "")}
         bio={p.bio}
         cover={(mine.data?.cover_url as string | null) ?? null}
+        uid={user.id}
+        lang={lang}
       />
+
+      {days > 0 && (
+        <div className="flex flex-wrap items-center gap-3 rounded-card border border-orange-200 bg-gradient-to-r from-orange-50 to-amber-50 p-4">
+          <span className="text-3xl" aria-hidden="true">🔥</span>
+          <div className="min-w-0 flex-1">
+            <p className="font-display text-lg font-extrabold">
+              {lang === "en" ? `${days} day${days === 1 ? "" : "s"} in a row` : `${days} ${days === 1 ? "ден" : "дни"} подред в сайта`}
+            </p>
+            <p className="text-xs text-muted">
+              {lang === "en" ? "+1 point every day you visit · +10 bonus every 7 days in a row" : "+1 точка за всеки ден, в който влезеш · +10 бонус на всеки 7 поредни дни"}
+            </p>
+          </div>
+          <div className="flex gap-1" aria-hidden="true">
+            {Array.from({ length: 7 }, (_, i) => (
+              <span key={i} className={`size-3 rounded-full ${i < days % 7 || (days % 7 === 0 && days > 0) ? "bg-orange-500" : "bg-orange-200"}`} />
+            ))}
+          </div>
+        </div>
+      )}
 
       <div className="flex flex-wrap gap-2">
         <Link href={`/${lang}/settings`} className="rounded-xl border border-line bg-surface px-4 py-2.5 text-sm font-semibold hover:border-sea-300">
           ⚙ {t.me.settings}
+        </Link>
+        <Link href={`/${lang}/shop`} className="rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 px-4 py-2.5 text-sm font-semibold text-white shadow-card hover:brightness-105">
+          🛍 {lang === "en" ? "Shop" : "Магазин"}
+        </Link>
+        <Link href={`/${lang}/me/cards`} className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-2.5 text-sm font-semibold hover:border-amber-400">
+          🃏 {lang === "en" ? "My cards" : "Моите карти"}
         </Link>
         <Link href={`/${lang}/messages`} className="rounded-xl border border-line bg-surface px-4 py-2.5 text-sm font-semibold hover:border-sea-300">
           💬 {t.threads.myTitle}

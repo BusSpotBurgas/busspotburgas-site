@@ -10,6 +10,8 @@ import { SiteNotices } from "@/components/SiteNotices";
 import { Analytics } from "@/components/Analytics";
 import { Snow } from "@/components/Xmas";
 import { getDictionary, hasLocale, locales } from "@/lib/i18n";
+import { CosmeticsProvider } from "@/components/Cosmetics";
+import { getCosmetics } from "@/lib/cosmetics";
 import "../globals.css";
 
 const unbounded = Unbounded({
@@ -55,6 +57,7 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
   const { lang } = await params;
   if (!hasLocale(lang)) notFound();
   const t = await getDictionary(lang);
+  const cosmetics = await getCosmetics();
   const navLabels = {
     home: t.nav.home,
     fleet: t.nav.fleet,
@@ -76,6 +79,7 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
         />
       </head>
       <body className="flex min-h-dvh flex-col">
+        <CosmeticsProvider map={cosmetics}>
         <Header lang={lang} t={t} />
         <Suspense>
           <SiteNotices lang={lang} />
@@ -85,6 +89,7 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
         <Suspense fallback={<BottomNavView lang={lang} labels={navLabels} pathname="" />}>
           <BottomNav lang={lang} labels={navLabels} />
         </Suspense>
+        </CosmeticsProvider>
         <Snow />
         <RegisterSW />
         <Presence />

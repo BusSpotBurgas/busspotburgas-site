@@ -11,6 +11,11 @@ export function PhotoCard({ p, lang, showNumber = true, former }: { p: PhotoRow;
       <div className="relative aspect-video bg-canvas">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={publicPhotoUrl(p.id, "thumb")} alt="" loading="lazy" className="size-full object-cover" />
+        {p.bonuses?.includes("special") && (
+          <span className="absolute right-2 top-2 rounded-full bg-amber-400 px-2 py-0.5 text-xs font-bold text-white shadow-sm" title="Специален кадър">
+            🌟
+          </span>
+        )}
         {showNumber && p.vehicles && (
           <span className="num absolute left-2 top-2 rounded-lg bg-surface/90 px-2 py-0.5 text-sm font-bold shadow-sm">
             {p.vehicles.fleet_number}

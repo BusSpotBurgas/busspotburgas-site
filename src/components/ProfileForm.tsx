@@ -7,6 +7,8 @@ import { saveProfileAction } from "@/lib/profile-actions";
 import { stripJpegMetadata } from "@/lib/jpeg-strip";
 import { createClient } from "@/lib/supabase/client";
 import { BIO_MAX, BIO_MIN, CITY_GROUPS, normalizeCity } from "@/lib/cities";
+import { useEquip } from "./Cosmetics";
+import { frameClass } from "@/lib/shop";
 import { Field, FormError, FormOk, Submit } from "./ui";
 
 const box =
@@ -33,10 +35,13 @@ async function toSquareWebp(file: File): Promise<Blob> {
 }
 
 /** frame: 1/2/3 = златна, сребърна, бронзова рамка (топ спотъри на миналия месец) */
-export function Avatar({ url, name, size = "size-20", frame }: { url?: string | null; name?: string | null; size?: string; frame?: 1 | 2 | 3 | null }) {
+export function Avatar({ url, name, size = "size-20", frame, uid, shopFrame }: { url?: string | null; name?: string | null; size?: string; frame?: 1 | 2 | 3 | null; uid?: string | null; shopFrame?: string | null }) {
+  // купена рамка от магазина (по спотъра или изрично – за прегледа)
+  const equipped = useEquip(uid).frame;
+  const bought = shopFrame !== undefined ? shopFrame : equipped;
   const initial = (name ?? "?").trim().charAt(0).toUpperCase() || "?";
   const ring = frame === 1 ? "ring-4 ring-amber-400 shadow-[0_0_14px_rgba(251,191,36,0.7)]" : frame === 2 ? "ring-4 ring-slate-300" : frame === 3 ? "ring-4 ring-orange-300" : "ring-2 ring-white";
-  return url ? (
+  const pic = url ? (
     // eslint-disable-next-line @next/next/no-img-element
     <img src={url} alt="" className={`${size} shrink-0 rounded-full object-cover ${ring}`} />
   ) : (
@@ -44,6 +49,8 @@ export function Avatar({ url, name, size = "size-20", frame }: { url?: string | 
       {initial}
     </span>
   );
+  if (!bought || frame) return pic;
+  return <span className={`${frameClass(bought)} inline-flex shrink-0`}>{pic}</span>;
 }
 
 export function ProfileForm({

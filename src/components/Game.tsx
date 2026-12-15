@@ -3,6 +3,7 @@ import type { Model } from "@/lib/fleet";
 import { fmt } from "@/lib/fmt";
 import { nextRank, type Badge, type BoardRow, type Rank } from "@/lib/game";
 import type { Dictionary } from "@/lib/i18n";
+import { SpotterName } from "./Cosmetics";
 import { Avatar } from "./ProfileForm";
 
 type G = Dictionary["game"];
@@ -122,8 +123,8 @@ export function Board({ rows, unit, lang, t }: { rows: BoardRow[]; unit: string;
           const pos = idx === 0 ? 1 : idx === 1 ? 0 : 2;
           return (
             <Link key={r.user_id} href={`/${lang}/spotter/${r.user_id}`} className="flex w-28 flex-col items-center text-center sm:w-36">
-              <Avatar url={r.avatar_url} name={r.display_name} size={idx === 0 ? "size-20 text-3xl" : "size-16 text-2xl"} />
-              <span className="mt-1 line-clamp-1 text-sm font-semibold">{r.display_name}</span>
+              <Avatar url={r.avatar_url} name={r.display_name} size={idx === 0 ? "size-20 text-3xl" : "size-16 text-2xl"} uid={r.user_id} />
+              <span className="mt-1 line-clamp-1 text-sm font-semibold"><SpotterName uid={r.user_id} name={r.display_name} lang={lang} /></span>
               {r.role === "admin" && <span className="rounded bg-ink px-1.5 text-[10px] font-bold uppercase text-white">{t.adminBadge}</span>}
               <span className="num text-lg font-extrabold text-sea-600">{r.score} <span className="font-sans text-xs font-normal text-muted">{unit}</span></span>
               <span className={`mt-1 grid w-full place-items-start justify-center rounded-t-xl bg-gradient-to-b from-sea-100 to-sea-50 pt-2 text-2xl ${heights[pos]}`}>{medals[pos]}</span>
@@ -137,9 +138,9 @@ export function Board({ rows, unit, lang, t }: { rows: BoardRow[]; unit: string;
             <li key={r.user_id}>
               <Link href={`/${lang}/spotter/${r.user_id}`} className="flex items-center gap-3 px-4 py-2.5 hover:bg-canvas">
                 <span className="num w-6 text-right text-sm text-muted">{i + 4}</span>
-                <Avatar url={r.avatar_url} name={r.display_name} size="size-8 text-sm" />
+                <Avatar url={r.avatar_url} name={r.display_name} size="size-8 text-sm" uid={r.user_id} />
                 <span className="flex-1 truncate font-semibold">
-                  {r.display_name}
+                  <SpotterName uid={r.user_id} name={r.display_name} lang={lang} />
                   {r.role === "admin" && <span className="ml-2 rounded bg-ink px-1.5 text-[10px] font-bold uppercase text-white">{t.adminBadge}</span>}
                 </span>
                 <span className="num font-bold">{r.score} <span className="font-sans text-xs font-normal text-muted">{unit}</span></span>

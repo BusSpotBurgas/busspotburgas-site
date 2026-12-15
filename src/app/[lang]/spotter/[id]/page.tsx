@@ -63,6 +63,8 @@ async function Spotter({ params }: { params: PageProps<"/[lang]/spotter/[id]">["
         bio={p.bio as string | null}
         frame={crowns.top[id]?.place ?? null}
         cover={p.cover_url as string | null}
+        uid={id}
+        lang={lang}
         extra={
           <>
             <CrownBadge id={id} crowns={crowns} lang={lang} />

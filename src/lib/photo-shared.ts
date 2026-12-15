@@ -39,6 +39,7 @@ export const BONUSES = {
   quality: { pts: 10, icon: "⭐" },
   event: { pts: 10, icon: "🎉" },
   last_days: { pts: 15, icon: "👋" },
+  special: { pts: 25, icon: "🌟" },
 } as const;
 export type BonusKey = keyof typeof BONUSES;
 export const BONUS_KEYS = Object.keys(BONUSES) as BonusKey[];

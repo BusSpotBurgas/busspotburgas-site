@@ -1,0 +1,69 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import { ShopClient, type ShopItem } from "@/components/Shop";
+import { requireUser } from "@/lib/auth";
+import { hasLocale, type Locale } from "@/lib/i18n";
+import { isoNow } from "@/lib/photo-shared";
+import type { Equip, Rarity, Slot } from "@/lib/shop";
+import { createSessionClient } from "@/lib/supabase/server";
+
+export async function generateMetadata({ params }: PageProps<"/[lang]/shop">): Promise<Metadata> {
+  const { lang } = await params;
+  return { title: lang === "en" ? "Shop" : "Магазин", robots: { index: false } };
+}
+
+export default async function ShopPage({ params }: PageProps<"/[lang]/shop">) {
+  const { lang } = await params;
+  if (!hasLocale(lang)) notFound();
+  return (
+    <Suspense fallback={<div className="mx-auto h-[40rem] max-w-6xl animate-pulse px-4 py-8" />}>
+      <Shop lang={lang} />
+    </Suspense>
+  );
+}
+
+async function Shop({ lang }: { lang: Locale }) {
+  const user = await requireUser(lang, `/${lang}/shop`);
+  const db = await createSessionClient();
+  const [coinsQ, itemsQ, ownedQ, earnedQ, profQ] = await Promise.all([
+    db.rpc("my_coins"),
+    db.from("shop_items").select("id,kind,name_bg,name_en,price,rarity,season,sale_from,sale_until,sort,active").eq("active", true).order("sort"),
+    db.from("shop_owned").select("item_id").eq("user_id", user.id),
+    db.rpc("earned_titles", { p_user: user.id }),
+    db.from("profiles").select("cover_url,equip_frame,equip_name,equip_cover,equip_title,equip_badge").eq("id", user.id).maybeSingle(),
+  ]);
+  const now = isoNow();
+  const items: ShopItem[] = ((itemsQ.data ?? []) as {
+    id: string; kind: Slot; name_bg: string; name_en: string; price: number; rarity: Rarity; season: string | null; sale_from: string | null; sale_until: string | null;
+  }[]).map((r) => ({
+    id: r.id,
+    kind: r.kind,
+    name: lang === "en" ? r.name_en : r.name_bg,
+    price: r.price,
+    rarity: r.rarity,
+    season: r.season,
+    until: r.sale_until,
+    available: (!r.sale_from || Date.parse(r.sale_from) <= Date.parse(now)) && (!r.sale_until || Date.parse(r.sale_until) >= Date.parse(now)),
+  }));
+  const p = profQ.data as { cover_url: string | null; equip_frame: string | null; equip_name: string | null; equip_cover: string | null; equip_title: string | null; equip_badge: string | null } | null;
+  const equip: Equip = {
+    frame: p?.equip_frame ?? null,
+    name: p?.equip_name ?? null,
+    cover: p?.equip_cover ?? null,
+    title: p?.equip_title ?? null,
+    badge: p?.equip_badge ?? null,
+  };
+  return (
+    <ShopClient
+      lang={lang}
+      coins={Number(coinsQ.data ?? 0)}
+      items={items}
+      owned={((ownedQ.data ?? []) as { item_id: string }[]).map((o) => o.item_id)}
+      earned={((earnedQ.data ?? []) as { id: string; progress: number; goal: number }[])}
+      equip={equip}
+      me={{ id: user.id, name: user.profile.display_name ?? "spotter", avatar: user.profile.avatar_url ?? null, cover: p?.cover_url ?? null }}
+      ready={!itemsQ.error}
+    />
+  );
+}

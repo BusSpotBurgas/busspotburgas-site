@@ -35,10 +35,24 @@ const HELP: Record<"bg" | "en", Section[]> = {
       steps: [
         "+10 за всяка одобрена снимка, +20 ако е първата снимка на тази кола, +15 за спряна или нова кола (без пътници).",
         "+5 за видео, +2 за оценка на кола, +1 за одобрен коментар, +50 за снимка на месеца.",
-        "Предизвикателствата от админа дават допълнителни точки – виж „Предизвикателства“.",
+        "Предизвикателствата и мисията на деня дават точки само ако при качване отметнеш „🎯 Участвай“.",
+        "+1 за всеки ден, в който влезеш в сайта, и +10 на всеки 7 поредни дни. +15 за изпълнена заявка за снимка, +25 за 🌟 Специален кадър.",
         "Рангове: Новак → Спотър (150) → Ветеран (600) → Експерт (2000) → Легенда (5000).",
       ],
       link: { href: "/rankings", label: "Класации" },
+    },
+    {
+      icon: "🛍",
+      title: "Магазин и монети",
+      steps: [
+        "Всяка спечелена точка е и монета 🪙. Монети = спечелени точки − похарчени. Като харчиш, рангът и класациите НЕ падат.",
+        "В магазина купуваш рамка за профилната снимка, цвят на името, ефект на корицата, титла под името и значка до него.",
+        "Мини с мишката (или докосни) предмет – пробваш го веднага. Оранжевото копче с цената → „Купи и сложи“. Купеното е твое завинаги.",
+        "Можеш да имаш по едно сложено от всеки вид и да го сменяш безплатно, когато искаш. Вижда се навсякъде в сайта.",
+        "Има и заслужени титли, които не се купуват – отключват се сами (напр. 10 нощни снимки → „🌙 Нощен ловец“).",
+        "В магазина има копче „❓ Как работи магазинът?“ с цялото обяснение и таблица откъде идват точките.",
+      ],
+      link: { href: "/shop", label: "Към магазина" },
     },
     {
       icon: "🚌",
@@ -140,10 +154,24 @@ const HELP: Record<"bg" | "en", Section[]> = {
       steps: [
         "+10 per approved photo, +20 if it is the first photo of that vehicle, +15 for a stopped or brand-new vehicle (no passengers).",
         "+5 per video, +2 per vehicle rating, +1 per approved comment, +50 for photo of the month.",
-        "Admin challenges give extra points – see “Challenges”.",
+        "Challenges and the daily mission give points only if you tick “🎯 Join” when uploading.",
+        "+1 for every day you visit, +10 every 7 days in a row, +15 per fulfilled photo request, +25 per 🌟 special shot.",
         "Ranks: Rookie → Spotter (150) → Veteran (600) → Expert (2000) → Legend (5000).",
       ],
       link: { href: "/rankings", label: "Rankings" },
+    },
+    {
+      icon: "🛍",
+      title: "Shop and coins",
+      steps: [
+        "Every point you earn is also a coin 🪙. Coins = earned points − spent. Spending does NOT lower your rank.",
+        "Buy an avatar frame, name colour, cover effect, a title under your name and a badge next to it.",
+        "Hover or tap an item to try it on. The orange price button → “Buy and equip”. It is yours forever.",
+        "One item per slot, swap any time for free. Equipped items show everywhere on the site.",
+        "Some titles cannot be bought – they unlock by what you do.",
+        "The shop has a “❓ How does the shop work?” button with the full guide.",
+      ],
+      link: { href: "/shop", label: "Open the shop" },
     },
     {
       icon: "🚌",

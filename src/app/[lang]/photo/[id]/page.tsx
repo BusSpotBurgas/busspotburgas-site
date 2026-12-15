@@ -16,6 +16,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { getDictionary, hasLocale, type Dictionary, type Locale } from "@/lib/i18n";
 import type { AdminPhotoEdit } from "@/lib/photo-actions";
 import { BONUSES, publicPhotoUrl, type BonusKey } from "@/lib/photo-shared";
+import { SpotterName } from "@/components/Cosmetics";
 import { getAds, getPhoto } from "@/lib/photos";
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/photo/[id]">): Promise<Metadata> {
@@ -79,7 +80,7 @@ async function Photo({ params }: { params: PageProps<"/[lang]/photo/[id]">["para
                 {t.kinds[p.kind]} ·{" "}
                 {p.user_id ? (
                   <Link href={`/${lang}/spotter/${p.user_id}`} className="font-semibold text-ink hover:underline">
-                    {p.author_name}
+                    <SpotterName uid={p.user_id} name={p.author_name} lang={lang} />
                   </Link>
                 ) : (
                   t.photo.formerSpotter
