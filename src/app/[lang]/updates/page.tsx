@@ -14,7 +14,70 @@ type Release = { date: string; titleBg: string; titleEn: string; items: Item[] }
 // Най-новото обновяване е първо. За ново: добави отгоре.
 const RELEASES: Release[] = [
   {
-    date: "16.12.2026",
+    date: "15.12.2026",
+    titleBg: "🛍 Магазин, титли, карти и още точки",
+    titleEn: "🛍 Shop, titles, cards and more points",
+    items: [
+      {
+        icon: "🛍",
+        bg: "Магазин с монети",
+        en: "Shop with coins",
+        textBg: "Харчи точките си за рамка около профилната снимка, цвят и ефект на името, ефект на корицата (сняг, звезди, минаващ автобус…), титла под името и значка до него. Пробваш всичко преди да купиш. Купеното се вижда навсякъде в сайта. Рангът и класациите НЕ падат, когато харчиш!",
+        textEn: "Spend your points on an avatar frame, name colour, cover effect, a title and a badge. Try before you buy. Spending does NOT lower your rank.",
+        img: "/updates/shop.jpg",
+        href: "/shop",
+      },
+      {
+        icon: "❓",
+        bg: "Как работи магазинът и откъде идват точките",
+        en: "How the shop works and how to earn points",
+        textBg: "В магазина има копче „❓ Как работи магазинът?“ с цялото обяснение и таблица с всички начини да спечелиш точки.",
+        textEn: "The shop has a “❓ How does the shop work?” button with the full guide and every way to earn points.",
+        img: "/updates/shop-guide.jpg",
+      },
+      {
+        icon: "🏅",
+        bg: "Заслужени титли",
+        en: "Earned titles",
+        textBg: "Титли, които не се купуват – отключваш ги с това, което правиш: „🌙 Нощен ловец“, „🚎 Тролейбусен фен“, „🗺 Обиколил всички линии“, „💯 Сто снимки“ и още. В магазина виждаш докъде си стигнал.",
+        textEn: "Titles you can't buy – you unlock them: Night hunter, Trolleybus fan, Rode every line, Hundred shots and more.",
+      },
+      {
+        icon: "🃏",
+        bg: "Колекционерски карти",
+        en: "Collectible cards",
+        textBg: "Всяка кола е карта – снимаш я и картата е твоя. 💎 Легендарни, 🔮 редки и 🃏 обикновени според това колко рядко се снима колата. Виж „Моите карти“ в профила.",
+        textEn: "Every bus is a card – photograph it and it's yours. Legendary, rare and common.",
+        img: "/updates/cards.jpg",
+        href: "/me/cards",
+      },
+      {
+        icon: "🌟",
+        bg: "Специален кадър и „Най-добрите“",
+        en: "Special shot and “The best”",
+        textBg: "Админите отбелязват най-хубавите снимки с 🌟 – авторът взима +25 точки, а снимката отива на страницата „Най-добрите кадри“.",
+        textEn: "Admins mark the best photos with a star: +25 points and a place on “The best”.",
+        href: "/best",
+      },
+      {
+        icon: "🔥",
+        bg: "Дневен бонус",
+        en: "Daily bonus",
+        textBg: "+1 точка за всеки ден, в който влезеш в сайта, и +10 бонус на всеки 7 поредни дни. Броячът е в „Моят профил“.",
+        textEn: "+1 point every day you visit and +10 every 7 days in a row.",
+      },
+      {
+        icon: "⏳",
+        bg: "„Не е снимана от N дни“",
+        en: "“Not photographed for N days”",
+        textBg: "На колите, които не са снимани поне месец, пише колко дни са без снимка – отиди и я снимай!",
+        textEn: "Buses not photographed for a month show how many days – go and get them!",
+        href: "/fleet",
+      },
+    ],
+  },
+  {
+    date: "15.12.2026",
     titleBg: "Ново качване на снимки и участие в предизвикателства",
     titleEn: "New photo upload and joining challenges",
     items: [
