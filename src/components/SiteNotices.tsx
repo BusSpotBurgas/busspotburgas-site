@@ -60,59 +60,89 @@ export function SiteNotices({ lang }: { lang: string }) {
     };
   }, []);
 
-  const href = (u: string | null) => (u ? (u.startsWith("/") ? `/${lang}${u}` : u) : null);
   const close = () => {
     if (modal) (modal.kind === "popup" ? localStorage : sessionStorage).setItem(seenKey(modal), "1");
     setModal(null);
   };
-  const until = (iso: string) => new Date(iso).toLocaleTimeString(lang === "en" ? "en-GB" : "bg-BG", { timeZone: "Europe/Sofia", hour: "2-digit", minute: "2-digit" });
   const bars = list.filter((n) => n.kind !== "popup");
   const showModal = modal && !(modal.link_url && pathname.endsWith(modal.link_url));
 
   return (
     <>
       {bars.map((n) => (
-        <div
-          key={n.id}
-          className={`sticky top-16 z-30 border-b px-4 py-2 text-center text-sm font-semibold print:hidden ${
-            n.kind === "maintenance" ? "border-amber-300 bg-amber-100 text-amber-900" : "border-sea-200 bg-sea-50 text-sea-800"
-          }`}
-        >
-          {n.title}
-          {n.body ? ` · ${n.body}` : ""}
-          {n.block_uploads && ` · ${lang === "en" ? "Uploads paused until" : "Качването е спряно до"} ${until(n.ends_at)}`}
-          {href(n.link_url) && (
-            <Link href={href(n.link_url)!} className="ml-2 underline">
-              {n.link_label || (lang === "en" ? "More" : "Виж")}
-            </Link>
-          )}
-        </div>
+        <NoticeBar key={n.id} n={n} lang={lang} />
       ))}
-      {showModal && modal && (
-        <div className="fixed inset-0 z-[60] grid place-items-center bg-black/40 p-4 print:hidden" role="dialog" aria-modal="true" onClick={close}>
-          <div className="w-full max-w-sm overflow-hidden rounded-card bg-surface text-center shadow-lift" onClick={(e) => e.stopPropagation()}>
-            <div className={`px-6 py-5 text-white ${modal.kind === "maintenance" ? "bg-gradient-to-r from-amber-500 to-orange-600" : "bg-gradient-to-r from-sea-500 to-sea-700"}`}>
-              <h2 className="font-display text-xl font-extrabold">{modal.title}</h2>
-            </div>
-            <div className="p-6">
-              {modal.body && <p className="whitespace-pre-line text-sm">{modal.body}</p>}
-              {modal.block_uploads && (
-                <p className="mt-2 text-sm font-semibold text-amber-800">
-                  🚫 {lang === "en" ? "Photo uploads are paused until" : "Качването на снимки е спряно до"} {until(modal.ends_at)}
-                </p>
-              )}
-              {href(modal.link_url) && (
-                <Link href={href(modal.link_url)!} onClick={close} className="mt-4 block w-full rounded-xl bg-sea-500 px-4 py-2.5 font-semibold text-white hover:bg-sea-600">
-                  {modal.link_label || (lang === "en" ? "Open →" : "Виж →")}
-                </Link>
-              )}
-              <button type="button" onClick={close} className={`mt-2 w-full rounded-xl px-4 py-2 text-sm font-semibold ${href(modal.link_url) ? "text-muted hover:bg-canvas" : "bg-sea-500 text-white hover:bg-sea-600"}`}>
-                {href(modal.link_url) ? (lang === "en" ? "Later" : "По-късно") : lang === "en" ? "Got it" : "Разбрах"}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      {showModal && modal && <NoticeModal n={modal} lang={lang} onClose={close} />}
     </>
+  );
+}
+
+const href = (u: string | null, lang: string) => (u ? (u.startsWith("/") ? `/${lang}${u}` : u) : null);
+const timeOf = (iso: string, lang: string) => new Date(iso).toLocaleTimeString(lang === "en" ? "en-GB" : "bg-BG", { timeZone: "Europe/Sofia", hour: "2-digit", minute: "2-digit" });
+
+/** Лентата горе (обновяване / съобщение). inline = за прегледа в админ панела. */
+export function NoticeBar({ n, lang, inline = false }: { n: Pick<Notice, "kind" | "title" | "body" | "link_url" | "link_label" | "ends_at" | "block_uploads">; lang: string; inline?: boolean }) {
+  const h = href(n.link_url, lang);
+  return (
+    <div
+      className={`${inline ? "" : "sticky top-16 z-30 "}border-b px-4 py-2 text-center text-sm font-semibold print:hidden ${
+        n.kind === "maintenance" ? "border-amber-300 bg-amber-100 text-amber-900" : "border-sea-200 bg-sea-50 text-sea-800"
+      }`}
+    >
+      {n.title}
+      {n.body ? ` · ${n.body}` : ""}
+      {n.block_uploads && ` · ${lang === "en" ? "Uploads paused until" : "Качването е спряно до"} ${timeOf(n.ends_at, lang)}`}
+      {h &&
+        (inline ? (
+          <span className="ml-2 underline">{n.link_label || (lang === "en" ? "More" : "Виж")}</span>
+        ) : (
+          <Link href={h} className="ml-2 underline">
+            {n.link_label || (lang === "en" ? "More" : "Виж")}
+          </Link>
+        ))}
+    </div>
+  );
+}
+
+/** Прозорецът в средата. inline = за прегледа (не покрива целия екран). */
+export function NoticeModal({
+  n,
+  lang,
+  onClose,
+  inline = false,
+}: {
+  n: Pick<Notice, "kind" | "title" | "body" | "link_url" | "link_label" | "ends_at" | "block_uploads">;
+  lang: string;
+  onClose?: () => void;
+  inline?: boolean;
+}) {
+  const h = href(n.link_url, lang);
+  return (
+    <div className={`${inline ? "absolute" : "fixed"} inset-0 z-[60] grid place-items-center bg-black/40 p-4 print:hidden`} role={inline ? undefined : "dialog"} aria-modal={inline ? undefined : true} onClick={onClose}>
+      <div className="w-full max-w-sm overflow-hidden rounded-card bg-surface text-center shadow-lift" onClick={(e) => e.stopPropagation()}>
+        <div className={`px-6 py-5 text-white ${n.kind === "maintenance" ? "bg-gradient-to-r from-amber-500 to-orange-600" : "bg-gradient-to-r from-sea-500 to-sea-700"}`}>
+          <h2 className="font-display text-xl font-extrabold">{n.title}</h2>
+        </div>
+        <div className="p-6">
+          {n.body && <p className="whitespace-pre-line text-sm">{n.body}</p>}
+          {n.block_uploads && (
+            <p className="mt-2 text-sm font-semibold text-amber-800">
+              🚫 {lang === "en" ? "Photo uploads are paused until" : "Качването на снимки е спряно до"} {timeOf(n.ends_at, lang)}
+            </p>
+          )}
+          {h &&
+            (inline ? (
+              <span className="mt-4 block w-full rounded-xl bg-sea-500 px-4 py-2.5 font-semibold text-white">{n.link_label || (lang === "en" ? "Open →" : "Виж →")}</span>
+            ) : (
+              <Link href={h} onClick={onClose} className="mt-4 block w-full rounded-xl bg-sea-500 px-4 py-2.5 font-semibold text-white hover:bg-sea-600">
+                {n.link_label || (lang === "en" ? "Open →" : "Виж →")}
+              </Link>
+            ))}
+          <button type="button" onClick={onClose} className={`mt-2 w-full rounded-xl px-4 py-2 text-sm font-semibold ${h ? "text-muted hover:bg-canvas" : "bg-sea-500 text-white hover:bg-sea-600"}`}>
+            {h ? (lang === "en" ? "Later" : "По-късно") : lang === "en" ? "Got it" : "Разбрах"}
+          </button>
+        </div>
+      </div>
+    </div>
   );
 }

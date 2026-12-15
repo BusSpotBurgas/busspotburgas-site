@@ -13,6 +13,7 @@ import { TopVehicleOfWeek } from "@/components/TopVehicles";
 import { TopSpottersPodium } from "@/components/Crown";
 import { MissionCard } from "@/components/Mission";
 import { getDictionary, hasLocale } from "@/lib/i18n";
+import { getCurrentUser } from "@/lib/auth";
 
 export default async function HomePage({ params }: PageProps<"/[lang]">) {
   const { lang } = await params;
@@ -44,12 +45,9 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
               >
                 {t.home.ctaFleet} <IconArrow className="size-4" />
               </Link>
-              <Link
-                href={`/${lang}/register`}
-                className="inline-flex items-center rounded-xl border border-line bg-surface px-5 py-3 font-semibold text-ink transition hover:border-sea-300"
-              >
-                {t.home.ctaJoin}
-              </Link>
+              <Suspense fallback={<JoinOrProfileView lang={lang} label={t.home.ctaJoin} href={`/${lang}/register`} />}>
+                <JoinOrProfile lang={lang} join={t.home.ctaJoin} />
+              </Suspense>
             </div>
             {fleet.ok && (
               <dl className="mt-10 flex flex-wrap gap-x-8 gap-y-4">
@@ -139,5 +137,26 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
         )}
       </section>
     </>
+  );
+}
+
+/** Влязъл → „Моят профил“ (и „Качи снимка“); гост → „Създай профил“. */
+async function JoinOrProfile({ lang, join }: { lang: string; join: string }) {
+  const user = await getCurrentUser();
+  if (!user) return <JoinOrProfileView lang={lang} label={join} href={`/${lang}/register`} />;
+  const bg = lang !== "en";
+  return (
+    <>
+      <JoinOrProfileView lang={lang} label={`👤 ${bg ? "Моят профил" : "My profile"}`} href={`/${lang}/me`} />
+      <JoinOrProfileView lang={lang} label={`📸 ${bg ? "Качи снимка" : "Upload a photo"}`} href={`/${lang}/upload`} />
+    </>
+  );
+}
+
+function JoinOrProfileView({ label, href }: { lang: string; label: string; href: string }) {
+  return (
+    <Link href={href} className="inline-flex items-center rounded-xl border border-line bg-surface px-5 py-3 font-semibold text-ink transition hover:border-sea-300">
+      {label}
+    </Link>
   );
 }

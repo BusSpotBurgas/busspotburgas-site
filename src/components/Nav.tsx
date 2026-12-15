@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { IconBus, IconHome, IconPlus, IconTrophy, IconUser } from "./icons";
 
 type Item = { href: string | null; label: string };
@@ -165,6 +165,101 @@ export function MobileMenu({ items, label, extra }: { items: { href: string; lab
           </nav>
         </>
       )}
+    </div>
+  );
+}
+
+export type MenuGroup = { title: string; items: { href: string; label: string; icon: string; hint?: string }[] };
+
+/**
+ * Голямото меню за компютър: бутон „Всички“ горе вдясно → панел с всички раздели по групи.
+ * Отваря се с плавна анимация; затваря се с Esc, клик навън или при смяна на страницата.
+ */
+export function DesktopMenu({ groups, label, extra }: { groups: MenuGroup[]; label: string; extra?: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const pathname = usePathname();
+  const [at, setAt] = useState(pathname);
+  if (at !== pathname) {
+    setAt(pathname);
+    setOpen(false);
+  }
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [open]);
+  let i = 0;
+  return (
+    <div className="relative hidden lg:block">
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-haspopup="true"
+        onClick={() => setOpen(!open)}
+        aria-label={label}
+        className={`group flex shrink-0 items-center gap-2 rounded-full border px-2.5 py-2 xl:px-3.5 xl:py-1.5 text-sm font-semibold transition-all duration-300 ${
+          open ? "border-sea-500 bg-sea-500 text-white shadow-[0_6px_20px_-6px_rgba(11,111,164,0.6)]" : "border-line bg-surface hover:border-sea-300 hover:bg-sea-50"
+        }`}
+      >
+        <span className="relative block h-3 w-4" aria-hidden="true">
+          <span className={`absolute left-0 h-0.5 w-4 rounded bg-current transition-all duration-300 ${open ? "top-1.5 rotate-45" : "top-0"}`} />
+          <span className={`absolute left-0 top-1.5 h-0.5 w-4 rounded bg-current transition-opacity duration-200 ${open ? "opacity-0" : "opacity-100"}`} />
+          <span className={`absolute left-0 h-0.5 w-4 rounded bg-current transition-all duration-300 ${open ? "top-1.5 -rotate-45" : "top-3"}`} />
+        </span>
+        <span className="hidden xl:inline">{label}</span>
+      </button>
+
+      {/* фон – клик навън затваря */}
+      <button
+        type="button"
+        aria-hidden="true"
+        tabIndex={-1}
+        onClick={() => setOpen(false)}
+        className={`fixed inset-0 top-16 z-40 cursor-default bg-ink/20 backdrop-blur-[2px] transition-opacity duration-300 ${open ? "opacity-100" : "pointer-events-none opacity-0"}`}
+      />
+
+      <nav
+        aria-label={label}
+        className={`absolute right-0 top-[calc(100%+0.9rem)] z-50 w-[min(52rem,calc(100vw-2rem))] origin-top-right rounded-[1.6rem] border border-line bg-surface/95 p-5 shadow-lift backdrop-blur-xl transition-all duration-300 ease-out ${
+          open ? "visible translate-y-0 scale-100 opacity-100" : "invisible -translate-y-3 scale-[0.97] opacity-0"
+        }`}
+      >
+        <div className="grid grid-cols-4 gap-5">
+          {groups.map((g) => (
+            <div key={g.title}>
+              <p className="mb-2 px-2 text-[11px] font-bold uppercase tracking-[0.14em] text-muted">{g.title}</p>
+              <ul className="space-y-1">
+                {g.items.map((it) => {
+                  const delay = 40 + 25 * i++;
+                  const active = pathname.startsWith(it.href);
+                  return (
+                    <li
+                      key={it.href}
+                      className={`transition-all duration-300 ease-out ${open ? "translate-y-0 opacity-100" : "translate-y-2 opacity-0"}`}
+                      style={{ transitionDelay: open ? `${delay}ms` : "0ms" }}
+                    >
+                      <Link
+                        href={it.href}
+                        className={`group/item flex items-start gap-2.5 rounded-xl px-2 py-2 transition ${active ? "bg-sea-50 text-sea-700" : "hover:bg-canvas"}`}
+                      >
+                        <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-canvas text-lg transition-transform duration-200 group-hover/item:-rotate-6 group-hover/item:scale-110">
+                          {it.icon}
+                        </span>
+                        <span className="min-w-0">
+                          <span className="block text-sm font-semibold leading-tight">{it.label}</span>
+                          {it.hint && <span className="block text-xs leading-snug text-muted">{it.hint}</span>}
+                        </span>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ))}
+        </div>
+        {extra && <div className="mt-4 flex items-center justify-end gap-3 border-t border-line pt-3">{extra}</div>}
+      </nav>
     </div>
   );
 }
