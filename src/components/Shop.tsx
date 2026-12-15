@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { buyItemAction, equipAction } from "@/lib/shop-actions";
 import { BADGE_EMOJI, EARNED_HOW, RARITY_UI, TITLES, coverClass, frameClass, nameClass, titleText, type Equip, type Rarity, type Slot } from "@/lib/shop";
+import { EARN, GUIDE } from "@/lib/shop-guide";
 import { BusSilhouette } from "./BusSilhouette";
 import { Confetti } from "./GameClient";
 
@@ -82,6 +83,7 @@ export function ShopClient({
   const [confirm, setConfirm] = useState<ShopItem | null>(null);
   const [toast, setToast] = useState<{ ok: boolean; t: string } | null>(null);
   const [boom, setBoom] = useState(0);
+  const [help, setHelp] = useState(false);
   const [pending, run] = useTransition();
 
   const look: Equip = { ...equip, ...tryOn };
@@ -142,11 +144,16 @@ export function ShopClient({
                 : "Make your profile unique. Coins come from your points – spending them does NOT lower your rank."}
             </p>
           </div>
+          <div className="flex flex-col items-end gap-2">
           <div className="rounded-2xl bg-white/10 px-5 py-3 text-right ring-1 ring-white/20 backdrop-blur">
             <p className="text-xs font-semibold uppercase tracking-wider text-white/70">{bg ? "Твоите монети" : "Your coins"}</p>
             <p className="font-display text-4xl font-extrabold text-amber-300">
               🪙 <Coins value={coins} />
             </p>
+          </div>
+          <button type="button" onClick={() => setHelp(true)} className="rounded-full bg-white px-4 py-2 text-sm font-bold text-sea-700 shadow-card transition hover:-translate-y-0.5">
+            ❓ {bg ? "Как работи магазинът?" : "How does the shop work?"}
+          </button>
           </div>
         </div>
       </div>
@@ -338,9 +345,77 @@ export function ShopClient({
         </div>
       )}
 
+      {help && <Guide lang={lang} onClose={() => setHelp(false)} />}
+
       {toast && (
         <div className={`fixed bottom-24 left-1/2 z-[80] -translate-x-1/2 rounded-full px-5 py-2.5 text-sm font-bold text-white shadow-lift lg:bottom-8 ${toast.ok ? "bg-run" : "bg-scrapped"}`}>{toast.t}</div>
       )}
+    </div>
+  );
+}
+
+/** Инструкции: монети, как се печелят точки, как се купува и слага */
+function Guide({ lang, onClose }: { lang: string; onClose: () => void }) {
+  const L = lang === "en" ? "en" : "bg";
+  const [tab, setTab] = useState<"shop" | "earn">("shop");
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    document.addEventListener("keydown", k);
+    return () => document.removeEventListener("keydown", k);
+  }, [onClose]);
+  return (
+    <div className="fixed inset-0 z-[75] grid place-items-center bg-black/50 p-3 sm:p-6" role="dialog" aria-modal="true" onClick={onClose}>
+      <div className="flex max-h-[90dvh] w-full max-w-2xl flex-col overflow-hidden rounded-[1.6rem] bg-surface shadow-lift" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center justify-between gap-3 bg-gradient-to-r from-ink to-sea-600 px-5 py-4 text-white">
+          <h2 className="font-display text-xl font-extrabold">📖 {L === "bg" ? "Как работи магазинът" : "How the shop works"}</h2>
+          <button type="button" onClick={onClose} className="grid size-9 place-items-center rounded-full bg-white/15 text-lg hover:bg-white/25" aria-label={L === "bg" ? "Затвори" : "Close"}>
+            ✕
+          </button>
+        </div>
+        <div className="flex gap-2 border-b border-line px-5 pt-3">
+          {([
+            ["shop", L === "bg" ? "🛍 Магазинът" : "🛍 The shop"],
+            ["earn", L === "bg" ? "⭐ Как се печелят точки" : "⭐ How to earn points"],
+          ] as const).map(([k, l]) => (
+            <button key={k} type="button" onClick={() => setTab(k)} className={`-mb-px border-b-2 px-3 pb-2 text-sm font-bold ${tab === k ? "border-sea-500 text-sea-700" : "border-transparent text-muted"}`}>
+              {l}
+            </button>
+          ))}
+        </div>
+        <div className="overflow-y-auto p-5">
+          {tab === "shop" ? (
+            <div className="grid gap-3 sm:grid-cols-2">
+              {GUIDE[L].map((b) => (
+                <section key={b.title} className="rounded-2xl border border-line bg-canvas p-4">
+                  <h3 className="font-display font-bold">
+                    {b.icon} {b.title}
+                  </h3>
+                  <ul className="mt-1.5 space-y-1 text-sm leading-relaxed">
+                    {b.lines.map((x) => (
+                      <li key={x} className="flex gap-2">
+                        <span className="text-sea-500">•</span>
+                        <span>{x}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              ))}
+            </div>
+          ) : (
+            <div>
+              <p className="mb-3 text-sm text-muted">{L === "bg" ? "Всяка спечелена точка е и монета 🪙 за магазина." : "Every point you earn is also a coin 🪙."}</p>
+              <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line">
+                {EARN[L].map((r) => (
+                  <li key={r.what} className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm">
+                    <span>{r.what}</span>
+                    <b className="shrink-0 rounded-full bg-run/10 px-2.5 py-0.5 text-run">{r.pts}</b>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+      </div>
     </div>
   );
 }
