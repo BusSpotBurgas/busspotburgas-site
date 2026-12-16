@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext, type ReactNode } from "react";
-import { BADGE_EMOJI, NO_EQUIP, nameClass, titleText, type Equip } from "@/lib/shop";
+import { BADGE_EMOJI, NO_EQUIP, bgClass, nameClass, titleText, type Equip } from "@/lib/shop";
 
 // Кой спотър какво е сложил от магазина – зарежда се веднъж в layout-а и се ползва навсякъде.
 const Ctx = createContext<Record<string, Equip>>({});
@@ -53,4 +53,10 @@ export function CoverFx({ uid }: { uid: string | null | undefined }) {
 export function TitleLine({ uid, lang = "bg" }: { uid: string | null | undefined; lang?: string }) {
   const t = titleText(useEquip(uid).title, lang);
   return t ? <p className="text-sm font-bold tracking-wide text-sea-700">{t}</p> : null;
+}
+
+/** Фонът на профилната страница (купен от магазина) – слой зад цялото съдържание */
+export function ProfileBg({ uid, override }: { uid: string | null | undefined; override?: string | null }) {
+  const id = override !== undefined ? override : useEquip(uid).bg;
+  return id ? <div className={`${bgClass(id)} pointer-events-none fixed inset-0 -z-10`} aria-hidden="true" /> : null;
 }

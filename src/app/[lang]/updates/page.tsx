@@ -14,6 +14,55 @@ type Release = { date: string; titleBg: string; titleEn: string; items: Item[] }
 // Най-новото обновяване е първо. За ново: добави отгоре.
 const RELEASES: Release[] = [
   {
+    date: "16.12.2026",
+    titleBg: "🎁 Подаръци, дневно сандъче, фонове и анкети",
+    titleEn: "🎁 Gifts, daily chest, backgrounds and polls",
+    items: [
+      {
+        icon: "📦",
+        bg: "Дневно сандъче",
+        en: "Daily chest",
+        textBg: "Всеки ден в магазина те чака безплатно сандъче. Натискаш го, то се отваря и вътре има от 3 до 20 монети – а понякога и подарък от магазина! Монетите от сандъчето важат само за магазина и не местят ранга.",
+        textEn: "A free chest waits for you in the shop every day: 3–20 coins, and sometimes a shop item!",
+        img: "/updates/shop.jpg",
+        href: "/shop",
+      },
+      {
+        icon: "🎁",
+        bg: "Подари на приятел",
+        en: "Gift a friend",
+        textBg: "Под всеки предмет в магазина има копче „🎁 Подари на някого“. Избираш спотър, пишеш бележка – плащаш ти, а предметът става негов. Той получава известие с бележката ти.",
+        textEn: "Every shop item has a “Gift to someone” button. Pick a spotter, add a note – you pay, they get it.",
+        img: "/updates/gift.jpg",
+      },
+      {
+        icon: "🖼",
+        bg: "Фон на профила",
+        en: "Profile background",
+        textBg: "Нов раздел „Фон“ в магазина: Море, Залез над Бургас, Депото, Нощен град, Сияние, Картата на линиите и 🎄 Коледна нощ. Сменя фона на цялата ти профилна страница.",
+        textEn: "New “Background” tab in the shop – it changes the background of your whole profile page.",
+        img: "/updates/background.jpg",
+      },
+      {
+        icon: "📊",
+        bg: "Анкети",
+        en: "Polls",
+        textBg: "Админите пускат въпроси, а ти гласуваш с едно натискане и веднага виждаш какво мислят другите. Активната анкета е на началната страница, всички са в „Анкети“.",
+        textEn: "Vote with one tap and see what others think. The active poll is on the home page.",
+        img: "/updates/poll.png",
+        href: "/polls",
+      },
+      {
+        icon: "🎯",
+        bg: "Колко ти остава",
+        en: "How much is left",
+        textBg: "В „Моят профил“ виждаш колко точки ти остават до следващия ранг, колко карти имаш, кои титли са ти най-близо и колко дни до бонуса за 7 поредни дни.",
+        textEn: "My profile shows how far you are from the next rank, titles, cards and the 7-day bonus.",
+        href: "/me",
+      },
+    ],
+  },
+  {
     date: "15.12.2026",
     titleBg: "🛍 Магазин, титли, карти и още точки",
     titleEn: "🛍 Shop, titles, cards and more points",
@@ -163,7 +212,7 @@ const RELEASES: Release[] = [
         en: "Cover photo inside the profile",
         textBg: "Снимката-корица вече стои в синьото поле на профила. Ако няма избрана корица, остава синьото поле с автобуса.",
         textEn: "The cover photo now fills the blue profile banner; without one the blue banner with the bus stays.",
-        img: "/updates/cover.jpg",
+        img: "/updates/cover.png",
       },
       {
         icon: "☰",
@@ -188,7 +237,7 @@ export default async function UpdatesPage({ params }: PageProps<"/[lang]/updates
         <p className="mt-1 text-muted">{bg ? "Какво се промени в сайта при всяко обновяване." : "What changed on the site in each update."}</p>
       </div>
       {RELEASES.map((r) => (
-        <section key={r.date} className="space-y-4">
+        <section key={`${r.date}-${r.titleBg}`} className="space-y-4">
           <div className="rounded-card bg-gradient-to-r from-sea-500 to-sea-700 p-5 text-white shadow-card">
             <p className="text-sm font-semibold opacity-80">🗓 {r.date}</p>
             <h2 className="font-display text-xl font-extrabold">{bg ? r.titleBg : r.titleEn}</h2>

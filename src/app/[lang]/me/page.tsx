@@ -16,6 +16,8 @@ import { fmt } from "@/lib/fmt";
 import { ProfileShare } from "@/components/Extras";
 import { BusSilhouette } from "@/components/BusSilhouette";
 import { getHoldersActivity } from "@/lib/social";
+import { ProfileBg } from "@/components/Cosmetics";
+import { HowMuchLeft } from "@/components/HowMuchLeft";
 import { getDictionary, hasLocale, type Locale } from "@/lib/i18n";
 
 export const metadata: Metadata = { robots: { index: false } };
@@ -34,7 +36,7 @@ async function Me({ lang }: { lang: Locale }) {
   const user = await requireUser(lang, `/${lang}/me`);
   if (user.profile.onboarding_step !== "done") redirect(`/${lang}/onboarding`);
   const db = await createSessionClient();
-  const [t, data, activity, game, fleet, celebrate, favs, mine, loginStreak] = await Promise.all([
+  const [t, data, activity, game, fleet, celebrate, favs, mine, loginStreak, earnedQ] = await Promise.all([
     getDictionary(lang),
     getHolderData(user.id),
     getHoldersActivity(user.id),
@@ -44,6 +46,7 @@ async function Me({ lang }: { lang: Locale }) {
     db.from("favorites").select("created_at,vehicles(fleet_number)").eq("user_id", user.id).order("created_at", { ascending: false }),
     db.from("profiles").select("cover_url").eq("id", user.id).maybeSingle(),
     db.rpc("login_streak", { p_user: user.id }),
+    db.rpc("earned_titles", { p_user: user.id }),
   ]);
   const days = Number(loginStreak.data ?? 0);
   const favNumbers = ((favs.data ?? []) as unknown as { vehicles: { fleet_number: string } | null }[]).map((f) => f.vehicles?.fleet_number).filter(Boolean) as string[];
@@ -54,6 +57,7 @@ async function Me({ lang }: { lang: Locale }) {
 
   return (
     <div className="mx-auto max-w-4xl space-y-6 px-4 py-8">
+      <ProfileBg uid={user.id} />
       {!user.emailConfirmed && (
         <p className="rounded-card border border-stop/30 bg-sand p-4 text-sm">{t.me.emailUnconfirmed}</p>
       )}
@@ -70,6 +74,15 @@ async function Me({ lang }: { lang: Locale }) {
         cover={(mine.data?.cover_url as string | null) ?? null}
         uid={user.id}
         lang={lang}
+      />
+
+      <HowMuchLeft
+        lang={lang}
+        total={game.total}
+        ranks={t.ranks}
+        earned={(earnedQ.data ?? []) as { id: string; progress: number; goal: number }[]}
+        cards={{ have: game.collected.length, all: fleet.vehicles.filter((v) => ["run", "new", "stop", "service"].includes(v.status)).length }}
+        days={days}
       />
 
       {days > 0 && (

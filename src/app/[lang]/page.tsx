@@ -11,6 +11,7 @@ import { getFleet } from "@/lib/fleet";
 import { getLatestPhotos, getPhotoTotal } from "@/lib/photos";
 import { TopVehicleOfWeek } from "@/components/TopVehicles";
 import { TopSpottersPodium } from "@/components/Crown";
+import { HomePoll } from "@/components/HomePoll";
 import { MissionCard } from "@/components/Mission";
 import { getDictionary, hasLocale } from "@/lib/i18n";
 import { getCurrentUser } from "@/lib/auth";
@@ -87,6 +88,10 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
 
       <Suspense>
         <TopSpottersPodium lang={lang} />
+      </Suspense>
+
+      <Suspense>
+        <HomePoll lang={lang} />
       </Suspense>
 
       <Suspense>

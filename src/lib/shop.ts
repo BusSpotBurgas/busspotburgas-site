@@ -1,16 +1,18 @@
 // 🛍 Магазин – общо за сървъра и браузъра: как изглежда всеки предмет (CSS клас / емоджи) и заслужените титли.
 // Цените и наличността идват от базата (shop_items); тук е само външният вид.
 
-export type Slot = "frame" | "name" | "cover" | "title" | "badge";
-export const SLOTS: Slot[] = ["frame", "name", "cover", "title", "badge"];
+export type Slot = "frame" | "name" | "cover" | "title" | "badge" | "bg";
+export const SLOTS: Slot[] = ["frame", "name", "cover", "title", "badge", "bg"];
 export type Rarity = "common" | "rare" | "epic" | "legendary";
 
-export type Equip = { frame: string | null; name: string | null; cover: string | null; title: string | null; badge: string | null };
-export const NO_EQUIP: Equip = { frame: null, name: null, cover: null, title: null, badge: null };
+export type Equip = { frame: string | null; name: string | null; cover: string | null; title: string | null; badge: string | null; bg?: string | null };
+export const NO_EQUIP: Equip = { frame: null, name: null, cover: null, title: null, badge: null, bg: null };
 
 /** CSS клас за рамка / име / корица по id на предмета */
 export const frameClass = (id: string | null | undefined) => (id ? `fr ${id.replace("fr_", "fr-")}` : "");
 export const nameClass = (id: string | null | undefined) => (id ? id.replace("nm_", "nm-") : "");
+/** фон на профилната страница */
+export const bgClass = (id: string | null | undefined) => (id ? `pbg ${id.replace("bg_", "pbg-")}` : "");
 export const coverClass = (id: string | null | undefined) => (id ? `cv ${id.replace("cv_", "cv-")}` : "");
 
 export const BADGE_EMOJI: Record<string, string> = {

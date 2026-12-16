@@ -13,8 +13,8 @@ export async function getCosmetics(): Promise<Record<string, Equip>> {
   if (!hasSupabase) return {};
   const { data, error } = await createPublicClient()
     .from("profiles")
-    .select("id,equip_frame,equip_name,equip_cover,equip_title,equip_badge")
-    .or("equip_frame.not.is.null,equip_name.not.is.null,equip_cover.not.is.null,equip_title.not.is.null,equip_badge.not.is.null")
+    .select("id,equip_frame,equip_name,equip_cover,equip_title,equip_badge,equip_bg")
+    .or("equip_frame.not.is.null,equip_name.not.is.null,equip_cover.not.is.null,equip_title.not.is.null,equip_badge.not.is.null,equip_bg.not.is.null")
     .limit(5000);
   if (error) return {};
   const out: Record<string, Equip> = {};
@@ -25,6 +25,7 @@ export async function getCosmetics(): Promise<Record<string, Equip>> {
       cover: (r.equip_cover as string | null) ?? null,
       title: (r.equip_title as string | null) ?? null,
       badge: (r.equip_badge as string | null) ?? null,
+      bg: (r.equip_bg as string | null) ?? null,
     };
   }
   return out;

@@ -3,10 +3,11 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { buyItemAction, equipAction } from "@/lib/shop-actions";
-import { BADGE_EMOJI, EARNED_HOW, RARITY_UI, TITLES, coverClass, frameClass, nameClass, titleText, type Equip, type Rarity, type Slot } from "@/lib/shop";
+import { BADGE_EMOJI, EARNED_HOW, RARITY_UI, TITLES, bgClass, coverClass, frameClass, nameClass, titleText, type Equip, type Rarity, type Slot } from "@/lib/shop";
 import { EARN, GUIDE } from "@/lib/shop-guide";
 import { BusSilhouette } from "./BusSilhouette";
 import { Confetti } from "./GameClient";
+import { DailyChest, GiftModal, type Spotter } from "./ShopExtras";
 
 export type ShopItem = { id: string; kind: Slot; name: string; price: number; rarity: Rarity; season: string | null; until: string | null; available: boolean };
 type Earned = { id: string; progress: number; goal: number };
@@ -17,6 +18,7 @@ const TABS: { slot: Slot; bg: string; en: string; icon: string; hintBg: string; 
   { slot: "cover", bg: "Корица", en: "Cover", icon: "🌌", hintBg: "Ефект върху корицата на профила", hintEn: "Effect on your profile cover" },
   { slot: "title", bg: "Титли", en: "Titles", icon: "🏷", hintBg: "Под името ти – купени или заслужени", hintEn: "Under your name – bought or earned" },
   { slot: "badge", bg: "Значки", en: "Badges", icon: "✨", hintBg: "Емоджи до името ти", hintEn: "An emoji next to your name" },
+  { slot: "bg", bg: "Фон", en: "Background", icon: "🖼", hintBg: "Фонът на цялата ти профилна страница", hintEn: "The background of your whole profile page" },
 ];
 
 /** Анимиран брояч на монетите */
@@ -45,7 +47,15 @@ function Avatar({ url, name, frame, size = "size-24 text-4xl" }: { url: string |
 function ItemVisual({ it, me }: { it: ShopItem; me: { name: string; avatar: string | null } }) {
   if (it.kind === "frame") return <Avatar url={me.avatar} name={me.name} frame={it.id} size="size-16 text-2xl" />;
   if (it.kind === "name") return <span className={`font-display text-xl font-extrabold ${nameClass(it.id)}`}>{me.name}</span>;
-  if (it.kind === "badge") return <span className="text-5xl drop-shadow-sm">{BADGE_EMOJI[it.id]}</span>;
+  if (it.kind === "bg")
+    return (
+      <span className="relative block h-16 w-full overflow-hidden rounded-xl border border-line">
+        <span className={`${bgClass(it.id)} absolute inset-0 !opacity-100`} />
+        <span className="absolute inset-x-3 top-3 h-3 rounded bg-white/80" />
+        <span className="absolute inset-x-3 top-8 h-5 rounded bg-white/90" />
+      </span>
+    );
+  if (it.kind === "badge") <span className="text-5xl drop-shadow-sm">{BADGE_EMOJI[it.id]}</span>;
   if (it.kind === "title") return <span className="rounded-full bg-canvas px-3 py-1.5 text-center text-sm font-bold">{TITLES[it.id]?.bg ?? it.name}</span>;
   return (
     <span className="relative block h-16 w-full overflow-hidden rounded-xl bg-gradient-to-r from-sea-500 to-sea-700">
@@ -63,6 +73,9 @@ export function ShopClient({
   equip: startEquip,
   me,
   ready,
+  isAdmin = false,
+  spotters = [],
+  chestOpened = true,
 }: {
   lang: string;
   coins: number;
@@ -72,6 +85,12 @@ export function ShopClient({
   equip: Equip;
   me: { id: string; name: string; avatar: string | null; cover: string | null };
   ready: boolean;
+  /** админите слагат всичко безплатно */
+  isAdmin?: boolean;
+  /** на кого може да се подари */
+  spotters?: Spotter[];
+  /** отворено ли е днешното сандъче */
+  chestOpened?: boolean;
 }) {
   const bg = lang !== "en";
   const router = useRouter();
@@ -84,6 +103,7 @@ export function ShopClient({
   const [toast, setToast] = useState<{ ok: boolean; t: string } | null>(null);
   const [boom, setBoom] = useState(0);
   const [help, setHelp] = useState(false);
+  const [gift, setGift] = useState<ShopItem | null>(null);
   const [pending, run] = useTransition();
 
   const look: Equip = { ...equip, ...tryOn };
@@ -151,12 +171,29 @@ export function ShopClient({
               🪙 <Coins value={coins} />
             </p>
           </div>
+          <DailyChest
+            opened={chestOpened}
+            lang={lang}
+            itemName={(id) => items.find((x) => x.id === id)?.name ?? id}
+            onPrize={(total, c, item) => {
+              setCoins(total);
+              if (item) setOwned((o) => [...o, item]);
+              setBoom((b) => b + 1);
+              flash(true, bg ? `📦 +${c} монети${item ? " и подарък!" : "!"}` : `📦 +${c} coins${item ? " and a gift!" : "!"}`);
+            }}
+          />
           <button type="button" onClick={() => setHelp(true)} className="rounded-full bg-white px-4 py-2 text-sm font-bold text-sea-700 shadow-card transition hover:-translate-y-0.5">
             ❓ {bg ? "Как работи магазинът?" : "How does the shop work?"}
           </button>
           </div>
         </div>
       </div>
+
+      {isAdmin && (
+        <p className="rounded-card border border-amber-300 bg-gradient-to-r from-amber-50 to-orange-50 p-4 text-sm font-semibold text-amber-900">
+          👑 {bg ? "Ти си админ – всичко в магазина е безплатно за теб. Натисни „Сложи“ на каквото искаш." : "You are an admin – everything in the shop is free for you. Just press “Equip”."}
+        </p>
+      )}
 
       {!ready && (
         <p className="rounded-card border border-amber-300 bg-amber-50 p-4 text-sm">{bg ? "Магазинът се подготвя – опитай след малко." : "The shop is getting ready – try again soon."}</p>
@@ -165,7 +202,9 @@ export function ShopClient({
       <div className="grid gap-6 lg:grid-cols-[22rem_minmax(0,1fr)]">
         {/* Преглед на профила – как изглеждаш с избраното */}
         <aside className="lg:sticky lg:top-24 lg:self-start">
-          <div className="overflow-hidden rounded-card border border-line bg-surface shadow-card">
+          <div className={`relative overflow-hidden rounded-[1.4rem] ${look.bg ? "p-3" : ""}`}>
+          {look.bg && <span key={look.bg} className={`${bgClass(look.bg)} absolute inset-0 !opacity-100`} />}
+          <div className="relative overflow-hidden rounded-card border border-line bg-surface shadow-card">
             <div className="relative h-28 overflow-hidden bg-gradient-to-r from-sea-500 to-sea-700">
               {me.cover ? (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -187,6 +226,7 @@ export function ShopClient({
               </p>
               {look.title && <p className="text-sm font-semibold text-muted">{titleText(look.title, lang)}</p>}
             </div>
+          </div>
           </div>
           <p className="mt-2 text-center text-xs text-muted">
             {Object.values(tryOn).some(Boolean)
@@ -267,7 +307,7 @@ export function ShopClient({
           {/* Предметите */}
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             {list.map((it) => {
-              const mine = owned.includes(it.id);
+              const mine = isAdmin || owned.includes(it.id);
               const on = isEquipped(it);
               const R = RARITY_UI[it.rarity];
               const can = coins >= it.price;
@@ -309,6 +349,11 @@ export function ShopClient({
                           {!can && <span className="block text-[10px] font-semibold">{bg ? `липсват ${it.price - coins}` : `${it.price - coins} short`}</span>}
                         </button>
                       )}
+                      {it.available && it.price > 0 && spotters.length > 0 && (
+                        <button type="button" onClick={(e) => (e.stopPropagation(), setGift(it))} className="mt-1.5 w-full rounded-lg py-1 text-xs font-bold text-pink-600 hover:bg-pink-50">
+                          🎁 {bg ? "Подари на някого" : "Gift to someone"}
+                        </button>
+                      )}
                     </div>
                   </div>
                 </li>
@@ -346,6 +391,21 @@ export function ShopClient({
       )}
 
       {help && <Guide lang={lang} onClose={() => setHelp(false)} />}
+      {gift && (
+        <GiftModal
+          item={{ id: gift.id, name: gift.kind === "title" ? titleText(gift.id, lang) : gift.name, price: gift.price }}
+          spotters={spotters}
+          coins={coins}
+          lang={lang}
+          onClose={() => setGift(null)}
+          onDone={(c, to) => {
+            setCoins(c);
+            setGift(null);
+            setBoom((b) => b + 1);
+            flash(true, bg ? `🎁 Подари го на ${to}!` : `🎁 Gifted to ${to}!`);
+          }}
+        />
+      )}
 
       {toast && (
         <div className={`fixed bottom-24 left-1/2 z-[80] -translate-x-1/2 rounded-full px-5 py-2.5 text-sm font-bold text-white shadow-lift lg:bottom-8 ${toast.ok ? "bg-run" : "bg-scrapped"}`}>{toast.t}</div>

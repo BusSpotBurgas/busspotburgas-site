@@ -80,6 +80,14 @@ async function Admin({ lang }: { lang: Locale }) {
         <span className="font-display text-lg font-bold">📢 {t.adminNews.title}</span>
         <span className="font-semibold text-sea-600">→</span>
       </Link>
+      <Link href={`/${lang}/admin/polls`} className="flex items-center justify-between rounded-card border border-line bg-surface p-5 shadow-card transition hover:border-sea-300">
+        <span className="font-display text-lg font-bold">📊 {lang === "bg" ? "Анкети" : "Polls"}</span>
+        <span className="font-semibold text-sea-600">→</span>
+      </Link>
+      <Link href={`/${lang}/admin/shop`} className="flex items-center justify-between rounded-card border border-line bg-surface p-5 shadow-card transition hover:border-sea-300">
+        <span className="font-display text-lg font-bold">🛍 {lang === "bg" ? "Статистика на магазина" : "Shop statistics"}</span>
+        <span className="font-semibold text-sea-600">→</span>
+      </Link>
       <Link href={`/${lang}/admin/ads`} className="flex items-center justify-between rounded-card border border-line bg-surface p-5 shadow-card transition hover:border-sea-300">
         <span className="font-display text-lg font-bold">📢 {lang === "bg" ? "Реклами – обединяване на изписвания" : "Merge advert spellings"}</span>
         <span className="font-semibold text-sea-600">→</span>

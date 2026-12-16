@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { ShopClient, type ShopItem } from "@/components/Shop";
 import { requireUser } from "@/lib/auth";
 import { hasLocale, type Locale } from "@/lib/i18n";
-import { isoNow } from "@/lib/photo-shared";
+import { isoNow, sofiaDay } from "@/lib/photo-shared";
 import type { Equip, Rarity, Slot } from "@/lib/shop";
 import { createSessionClient } from "@/lib/supabase/server";
 
@@ -26,12 +26,14 @@ export default async function ShopPage({ params }: PageProps<"/[lang]/shop">) {
 async function Shop({ lang }: { lang: Locale }) {
   const user = await requireUser(lang, `/${lang}/shop`);
   const db = await createSessionClient();
-  const [coinsQ, itemsQ, ownedQ, earnedQ, profQ] = await Promise.all([
+  const [coinsQ, itemsQ, ownedQ, earnedQ, profQ, spottersQ, chestQ] = await Promise.all([
     db.rpc("my_coins"),
     db.from("shop_items").select("id,kind,name_bg,name_en,price,rarity,season,sale_from,sale_until,sort,active").eq("active", true).order("sort"),
     db.from("shop_owned").select("item_id").eq("user_id", user.id),
     db.rpc("earned_titles", { p_user: user.id }),
-    db.from("profiles").select("cover_url,equip_frame,equip_name,equip_cover,equip_title,equip_badge").eq("id", user.id).maybeSingle(),
+    db.from("profiles").select("cover_url,equip_frame,equip_name,equip_cover,equip_title,equip_badge,equip_bg").eq("id", user.id).maybeSingle(),
+    db.from("profiles").select("id,display_name,avatar_url").not("display_name", "is", null).eq("approved", true).neq("id", user.id).order("display_name").limit(2000),
+    db.from("coin_bonus").select("ref").eq("user_id", user.id).eq("ref", `chest:${sofiaDay()}`).limit(1),
   ]);
   const now = isoNow();
   const items: ShopItem[] = ((itemsQ.data ?? []) as {
@@ -46,13 +48,14 @@ async function Shop({ lang }: { lang: Locale }) {
     until: r.sale_until,
     available: (!r.sale_from || Date.parse(r.sale_from) <= Date.parse(now)) && (!r.sale_until || Date.parse(r.sale_until) >= Date.parse(now)),
   }));
-  const p = profQ.data as { cover_url: string | null; equip_frame: string | null; equip_name: string | null; equip_cover: string | null; equip_title: string | null; equip_badge: string | null } | null;
+  const p = profQ.data as { cover_url: string | null; equip_frame: string | null; equip_name: string | null; equip_cover: string | null; equip_title: string | null; equip_badge: string | null; equip_bg?: string | null } | null;
   const equip: Equip = {
     frame: p?.equip_frame ?? null,
     name: p?.equip_name ?? null,
     cover: p?.equip_cover ?? null,
     title: p?.equip_title ?? null,
     badge: p?.equip_badge ?? null,
+    bg: p?.equip_bg ?? null,
   };
   return (
     <ShopClient
@@ -64,6 +67,9 @@ async function Shop({ lang }: { lang: Locale }) {
       equip={equip}
       me={{ id: user.id, name: user.profile.display_name ?? "spotter", avatar: user.profile.avatar_url ?? null, cover: p?.cover_url ?? null }}
       ready={!itemsQ.error}
+      isAdmin={user.profile.role === "admin" && user.aal === "aal2"}
+      spotters={((spottersQ.data ?? []) as { id: string; display_name: string; avatar_url: string | null }[]).map((x) => ({ id: x.id, name: x.display_name, avatar: x.avatar_url }))}
+      chestOpened={chestQ.error ? true : (chestQ.data ?? []).length > 0}
     />
   );
 }

@@ -15,6 +15,7 @@ import { createPublicClient } from "@/lib/supabase/server";
 import { CrownBadge } from "@/components/Crown";
 import { SeenBadge } from "@/components/Presence";
 import { getMonthCrowns } from "@/lib/crowns";
+import { ProfileBg } from "@/components/Cosmetics";
 import { fmt } from "@/lib/fmt";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -48,6 +49,7 @@ async function Spotter({ params }: { params: PageProps<"/[lang]/spotter/[id]">["
 
   return (
     <div className="mx-auto max-w-4xl space-y-6 px-4 py-8">
+      <ProfileBg uid={id} />
       <div className="flex justify-end">
         <Link href={`/${lang}/compare?b=${id}`} className="rounded-full bg-sand px-4 py-1.5 text-sm font-semibold hover:bg-sand/70">⚖️ {t.compare.link}</Link>
       </div>

@@ -36,3 +36,32 @@ export async function equipAction(slot: Slot, id: string | null): Promise<{ ok: 
   revalidatePath("/[lang]/shop", "page");
   return { ok: true };
 }
+
+/** Подарява предмет на друг спотър – плащаш ти, той получава известие. */
+export async function giftItemAction(id: string, to: string, note: string): Promise<{ ok: true; coins: number } | { error: string }> {
+  const user = await getCurrentUser();
+  if (!user) return { error: "login" };
+  const db = await createSessionClient();
+  const { data, error } = await db.rpc("gift_item", { p_item: String(id).slice(0, 40), p_to: to, p_note: String(note ?? "").slice(0, 200) });
+  if (error) {
+    for (const k of ["self", "not_approved", "no_user", "unavailable", "has_it", "no_coins"]) if (error.message.includes(k)) return { error: k };
+    return { error: "generic" };
+  }
+  revalidatePath("/[lang]/shop", "page");
+  return { ok: true, coins: Number(data ?? 0) };
+}
+
+/** Отваря дневното сандъче (веднъж на ден). */
+export async function openChestAction(): Promise<{ ok: true; coins: number; item: string | null; total: number } | { error: string }> {
+  const user = await getCurrentUser();
+  if (!user) return { error: "login" };
+  const db = await createSessionClient();
+  const { data, error } = await db.rpc("open_chest");
+  if (error) {
+    for (const k of ["opened", "not_approved"]) if (error.message.includes(k)) return { error: k };
+    return { error: "generic" };
+  }
+  const r = data as { coins: number; item: string | null; total: number };
+  revalidatePath("/[lang]/shop", "page");
+  return { ok: true, coins: r.coins, item: r.item, total: r.total };
+}
