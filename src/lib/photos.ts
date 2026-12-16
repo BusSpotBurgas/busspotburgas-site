@@ -262,7 +262,7 @@ async function queueWarnings(
   if (!rows.length) return out;
   const add = (id: string, w: QueueWarning) => out.set(id, [...(out.get(id) ?? []), w]);
   const [lines, { data: hashes }] = await Promise.all([
-    lineWarnings(rows.map((r) => ({ id: r.id, line: r.line, place: r.place }))).catch(() => new Map<string, LineWarning>()),
+    lineWarnings(rows.filter((r) => !r.detour).map((r) => ({ id: r.id, line: r.line, place: r.place }))).catch(() => new Map<string, LineWarning>()),
     db.from("photos").select("id,dhash").in("id", rows.map((r) => r.id)),
   ]);
   for (const [id, w] of lines) add(id, w);

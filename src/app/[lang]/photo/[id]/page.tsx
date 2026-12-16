@@ -17,6 +17,9 @@ import { getDictionary, hasLocale, type Dictionary, type Locale } from "@/lib/i1
 import type { AdminPhotoEdit } from "@/lib/photo-actions";
 import { BONUSES, publicPhotoUrl, type BonusKey } from "@/lib/photo-shared";
 import { SpotterName } from "@/components/Cosmetics";
+import { PinButton, WeekVoteButton } from "@/components/Week";
+import { inWeek, weekStart } from "@/lib/week";
+import { createSessionClient } from "@/lib/supabase/server";
 import { getAds, getPhoto } from "@/lib/photos";
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/photo/[id]">): Promise<Metadata> {
@@ -102,7 +105,7 @@ async function Photo({ params }: { params: PageProps<"/[lang]/photo/[id]">["para
           </div>
 
           <dl className="grid grid-cols-2 gap-3 rounded-card border border-line bg-surface p-4 text-sm shadow-card sm:grid-cols-4">
-            <div><dt className="text-muted">{t.photo.line}</dt><dd className="font-semibold">{p.line}</dd></div>
+            <div><dt className="text-muted">{t.photo.line}</dt><dd className="font-semibold">{p.line}{p.detour && <span className="ml-1.5 rounded bg-amber-100 px-1.5 py-0.5 text-xs font-bold text-amber-800" title={p.detour_note ?? ""}>🚧 {lang === "en" ? "changed route" : "променен маршрут"}{p.detour_note ? `: ${p.detour_note}` : ""}</span>}</dd></div>
             <div><dt className="text-muted">{t.photo.place}</dt><dd className="font-semibold">{p.place}</dd></div>
             <div><dt className="text-muted">{t.photo.ad}</dt><dd className="font-semibold">{p.ad ?? (p.no_ad ? `🚫 ${t.upload.noAd}` : "—")}</dd></div>
             <div>
@@ -164,6 +167,18 @@ async function Viewer({ photoId, authorId, t, lang, edit, bonuses }: { photoId: 
   const view = user ? await getViewerPhoto(user.id, photoId) : { liked: false, pending: [], followsAuthor: false };
   const isAuthor = Boolean(user && user.id === authorId);
   const col = user ? await getViewerCollect(user.id, photoId, isAuthor).catch(() => null) : null;
+  // 📌 витрина и 🏅 снимка на седмицата
+  const wk = weekStart();
+  const sdb = await createSessionClient();
+  const [ph, pins, wvotes] = await Promise.all([
+    sdb.from("photos").select("status,reviewed_at,created_at").eq("id", photoId).maybeSingle(),
+    user && isAuthor ? sdb.from("profiles").select("pinned_photos").eq("id", user.id).maybeSingle() : Promise.resolve({ data: null }),
+    sdb.from("potw_votes").select("user_id,photo_id").eq("week", wk).eq("photo_id", photoId),
+  ]);
+  const approved = ph.data?.status === "approved";
+  const candidate = approved && inWeek(((ph.data?.reviewed_at as string | null) ?? (ph.data?.created_at as string)) || "", wk);
+  const pinned = ((pins.data as { pinned_photos?: string[] } | null)?.pinned_photos ?? []).includes(photoId);
+  const weekVotes = (wvotes.data ?? []) as { user_id: string }[];
   return (
     <div className="space-y-6">
       {user?.profile.role === "admin" && (
@@ -196,6 +211,8 @@ async function Viewer({ photoId, authorId, t, lang, edit, bonuses }: { photoId: 
         {col?.ready && <SaveButton photoId={photoId} saved={col.saved} t={t.collect} />}
         {isAuthor && col?.ready && <CoverButton photoId={photoId} isCover={col.isCover} t={t.collect} />}
         {isAuthor && <DownloadOriginal id={photoId} label={t.photo.download} />}
+        {isAuthor && approved && !(pins as { error?: unknown }).error && <PinButton photoId={photoId} pinned={pinned} lang={lang} />}
+        {user && !isAuthor && candidate && !wvotes.error && <WeekVoteButton photoId={photoId} voted={weekVotes.some((v) => v.user_id === user.id)} votes={weekVotes.length} lang={lang} />}
         {user && !isAuthor && <ClaimButton id={photoId} t={t.photo} />}
       </div>
       {isAuthor && col?.ready && <AlbumPicker photoId={photoId} albums={col.albums} t={t.collect} />}

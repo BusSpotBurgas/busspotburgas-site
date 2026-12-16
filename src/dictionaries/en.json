@@ -378,7 +378,10 @@
     "copied": "Link copied ✔",
     "ptPhoto": "photo",
     "ptFirst": "first of the bus",
-    "ptRequest": "request"
+    "ptRequest": "request",
+    "detour": "The line is on a changed route",
+    "detourHint": "Tick if the bus is on a detour – roadworks, closed street, event. The admin will see it.",
+    "detourPh": "Optional: e.g. “detour due to roadworks”"
   },
   "bus": {
     "noPhotos": "No photos of this vehicle yet.",

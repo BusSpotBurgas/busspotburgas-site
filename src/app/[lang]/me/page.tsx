@@ -18,6 +18,7 @@ import { BusSilhouette } from "@/components/BusSilhouette";
 import { getHoldersActivity } from "@/lib/social";
 import { ProfileBg } from "@/components/Cosmetics";
 import { HowMuchLeft } from "@/components/HowMuchLeft";
+import { Showcase } from "@/components/Showcase";
 import { getDictionary, hasLocale, type Locale } from "@/lib/i18n";
 
 export const metadata: Metadata = { robots: { index: false } };
@@ -44,7 +45,7 @@ async function Me({ lang }: { lang: Locale }) {
     getFleet(),
     db.from("notifications").select("id", { count: "exact", head: true }).eq("user_id", user.id).in("type", ["badge", "rank"]).is("read_at", null),
     db.from("favorites").select("created_at,vehicles(fleet_number)").eq("user_id", user.id).order("created_at", { ascending: false }),
-    db.from("profiles").select("cover_url").eq("id", user.id).maybeSingle(),
+    db.from("profiles").select("cover_url,pinned_photos").eq("id", user.id).maybeSingle(),
     db.rpc("login_streak", { p_user: user.id }),
     db.rpc("earned_titles", { p_user: user.id }),
   ]);
@@ -75,6 +76,10 @@ async function Me({ lang }: { lang: Locale }) {
         uid={user.id}
         lang={lang}
       />
+
+      <Suspense>
+        <Showcase ids={((mine.data as { pinned_photos?: string[] } | null)?.pinned_photos ?? []) as string[]} lang={lang} former={t.photo.formerSpotter} mine />
+      </Suspense>
 
       <HowMuchLeft
         lang={lang}

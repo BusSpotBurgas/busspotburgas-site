@@ -108,6 +108,9 @@ export function Uploader({
   const [kind, setKind] = useState<PhotoKind | "">("");
   const [ad, setAd] = useState("");
   const [noAd, setNoAd] = useState(false);
+  // 🚧 линията е по променен маршрут
+  const [detour, setDetour] = useState(false);
+  const [detourNote, setDetourNote] = useState("");
   // предизвикателства, в които участва тази снимка
   const [joined, setJoined] = useState<number[]>([]);
   const [earned, setEarned] = useState(0);
@@ -217,8 +220,9 @@ export function Uploader({
       setSearch(initialFleet ?? "");
       setLine("");
       setAd("");
-    setNoAd(false);
       setNoAd(false);
+      setDetour(false);
+      setDetourNote("");
       setDescription("");
       setAlso([]);
       setAlsoInput("");
@@ -308,6 +312,8 @@ export function Uploader({
         ad: noAd ? "" : ad,
         noAd,
         challengeIds: joined,
+        detour,
+        detourNote: detour ? detourNote : "",
         description,
         rights,
         width: clean.width,
@@ -349,6 +355,9 @@ export function Uploader({
     setPlace("");
     setKind("");
     setAd("");
+    setNoAd(false);
+    setDetour(false);
+    setDetourNote("");
     setShotOn("");
     setPoint(null);
     setAlso([]);
@@ -419,6 +428,7 @@ export function Uploader({
             <div className="flex flex-wrap items-center gap-1.5">
               {fleet ? <span className="num rounded-md bg-ink px-2 py-0.5 text-sm font-extrabold text-white">{fleet}</span> : <span className="text-sm text-muted">🚌 …</span>}
               {line.trim() && <span className="rounded-md bg-sea-500 px-2 py-0.5 text-sm font-bold text-white">{line.trim()}</span>}
+              {detour && <span className="rounded-md bg-amber-400 px-2 py-0.5 text-xs font-bold text-white">🚧</span>}
               {kind && <span className="rounded-md bg-canvas px-2 py-0.5 text-xs font-semibold">{t.kinds[kind]}</span>}
             </div>
             <p className="truncate text-xs text-muted">
@@ -647,6 +657,16 @@ export function Uploader({
               <span className="mb-1.5 block text-sm font-medium">{u.line}</span>
               <input className={input} value={line} maxLength={12} placeholder={u.linePlaceholder} onChange={(e) => setLine(e.target.value)} />
             </label>
+            <div className={`rounded-xl border p-3 ${detour ? "border-amber-300 bg-amber-50" : "border-line bg-canvas"}`}>
+              <label className="flex cursor-pointer items-center gap-2.5 text-sm font-semibold">
+                <input type="checkbox" checked={detour} onChange={(e) => setDetour(e.target.checked)} className="size-4.5 accent-amber-500" />
+                🚧 {u.detour}
+              </label>
+              <p className="mt-1 text-xs text-muted">{u.detourHint}</p>
+              {detour && (
+                <input className={`${input} mt-2`} value={detourNote} maxLength={120} placeholder={u.detourPh} onChange={(e) => setDetourNote(e.target.value)} />
+              )}
+            </div>
             <label className="block">
               <span className="mb-1.5 block text-sm font-medium">{u.place}</span>
               <input className={input} value={place} maxLength={80} list="bsb-stops" autoComplete="off" placeholder={u.placePlaceholder} onChange={(e) => setPlace(e.target.value)} />

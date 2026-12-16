@@ -83,6 +83,14 @@ ${SITE}/bg/me#holders-activity` });
     }
   }
 
+  // 10) В понеделник – „Снимка на седмицата“ за изминалата седмица (+20 т. и известие)
+  if (sofia.getDay() === 1) {
+    const prevMon = new Date(sofia.getFullYear(), sofia.getMonth(), sofia.getDate() - 7);
+    const wk = `${prevMon.getFullYear()}-${String(prevMon.getMonth() + 1).padStart(2, "0")}-${String(prevMon.getDate()).padStart(2, "0")}`;
+    const { error } = await db.rpc("decide_week", { p_week: wk });
+    if (error) console.error("decide_week:", error.message);
+  }
+
   // 9) Мисия на деня за УТРЕ: „Снимай кола на линия X“ – еднодневно предизвикателство (само линии с цифри,
   //    за да няма бъркане между латиница и кирилица; различна от вчерашната)
   {

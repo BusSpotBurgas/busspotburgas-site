@@ -179,6 +179,9 @@ export async function submitPhotoAction(input: {
   noAd?: boolean;
   /** предизвикателства, в които участва снимката (базата пуска само активните) */
   challengeIds?: number[];
+  /** 🚧 линията е по променен маршрут */
+  detour?: boolean;
+  detourNote?: string;
   description?: string;
   rights: boolean;
   width: number;
@@ -232,6 +235,8 @@ export async function submitPhotoAction(input: {
       ad,
       no_ad: !ad,
       challenge_ids: (input.challengeIds ?? []).filter((n) => Number.isInteger(n) && n > 0).slice(0, 5),
+      detour: Boolean(input.detour),
+      detour_note: input.detour ? clean(input.detourNote, 120) || null : null,
       description: clean(input.description, 500) || null,
       rights_shared: Boolean(input.rights),
       width: Math.round(input.width),

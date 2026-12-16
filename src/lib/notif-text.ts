@@ -91,6 +91,7 @@ const T: Record<string, (d: NotifData, l: L) => string> = {
   upload_unbanned: (_d, l) => (l === "bg" ? "✅ Отново можеш да качваш снимки." : "✅ You can upload photos again."),
   request_done: (d, l) => (l === "bg" ? `📣 Заявката ти за ${d.fleet} е изпълнена – виж новата снимка!` : `📣 Your request for ${d.fleet} was fulfilled – see the new photo!`),
   request_bonus: (d, l) => (l === "bg" ? `🏅 Изпълни заявка за снимка на ${d.fleet}: +${d.count ?? 15} т.` : `🏅 You fulfilled a photo request for ${d.fleet}: +${d.count ?? 15} pts`),
+  photo_of_week: (d, l) => (l === "bg" ? `🏅 Твоята снимка на ${d.fleet} е „Снимка на седмицата“ (${d.count} гласа)! +20 точки 🎉` : `🏅 Your photo of ${d.fleet} is the Photo of the week (${d.count} votes)! +20 points 🎉`),
   gift: (d, l) => (l === "bg" ? `🎁 ${d.author} ти подари „${d.text}“ от магазина!${d.note ? ` – „${d.note}“` : ""}` : `🎁 ${d.author} gave you “${d.text}” from the shop!${d.note ? ` – “${d.note}”` : ""}`),
   daily_week: (d, l) => (l === "bg" ? `🔥 ${d.count} дни подред в сайта! Бонус +10 точки 🎁` : `🔥 ${d.count} days in a row! Bonus +10 points 🎁`),
   top_month: (d, l) =>

@@ -79,6 +79,12 @@ export function QueueItem({
           <b className="text-ink">{p.author_name}</b> · {t.queue.uploaded} {date(p.created_at)}
           {p.taken_at && <> · {t.queue.taken} {date(p.taken_at)}</>}
         </p>
+        {p.detour && (
+          <p className="rounded-lg border-2 border-amber-400 bg-amber-50 p-2 font-bold text-amber-900">
+            🚧 {lang === "en" ? "Line on a CHANGED ROUTE" : "Линията е по ПРОМЕНЕН МАРШРУТ"} ({p.line}){p.detour_note ? ` – „${p.detour_note}“` : ""}
+            <span className="block text-xs font-normal">{lang === "en" ? "The line/stop check is skipped for this photo." : "Проверката „линия/спирка“ е пропусната за тази снимка."}</span>
+          </p>
+        )}
         {(p.challenge_ids ?? []).map((id) => {
           const c = challenges[id];
           if (!c) return null;
