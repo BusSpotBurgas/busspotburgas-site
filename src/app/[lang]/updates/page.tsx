@@ -15,6 +15,55 @@ type Release = { date: string; titleBg: string; titleEn: string; items: Item[] }
 const RELEASES: Release[] = [
   {
     date: "16.12.2026",
+    titleBg: "🚧 Обходи, нови реклами, аварии и снимка на седмицата",
+    titleEn: "🚧 Detours, new adverts, breakdowns and photo of the week",
+    items: [
+      {
+        icon: "🚧",
+        bg: "Линия по променен маршрут и 🛠 авария",
+        en: "Detour and breakdown ticks",
+        textBg: "При качване, до линията, има две нови отметки: „🚧 Линията е по променен маршрут“ (обход заради ремонт, затворена улица, събитие) и „🛠 Колата е повредена / на буксир“. Можеш да добавиш и кратка бележка. Админът веднага вижда какво е станало.",
+        textEn: "Two new ticks when uploading: the line is on a detour, or the bus is broken down / towed – with an optional note.",
+        img: "/updates/detour.jpg",
+        href: "/upload",
+      },
+      {
+        icon: "🎨",
+        bg: "Нова реклама",
+        en: "New advert",
+        textBg: "Ако колата е с реклама, която не си виждал досега, отметни „🎨 Тази реклама е нова“. Получаваш бонус точки за първа снимка с нова реклама, а титулярите на колата получават известие. Сайтът сам забелязва и смяна на рекламата и я записва в хрониката на колата.",
+        textEn: "Tick “This advert is new” – you get the new-advert bonus and the bus holders get notified. Advert changes go into the bus chronicle.",
+        img: "/updates/new-ad.jpg",
+      },
+      {
+        icon: "⚠️",
+        bg: "Има грешка в данните?",
+        en: "Wrong data?",
+        textBg: "На страницата на всяка кола, под „Данни“, има копче „⚠️ Има грешка в данните?“. Избираш какво е грешно (година, модел, рег. номер, гараж…) и пишеш кое е правилното. Админите го оправят и ти получаваш известие.",
+        textEn: "Every bus page has a “Wrong data?” button. Tell us what is wrong – the admins fix it and you get notified.",
+        img: "/updates/data-report.jpg",
+        href: "/fleet",
+      },
+      {
+        icon: "🏅",
+        bg: "Снимка на седмицата",
+        en: "Photo of the week",
+        textBg: "Гласувай за най-хубавата снимка, одобрена тази седмица (с 1 глас, който можеш да смениш). В понеделник победителят получава +20 точки и известие.",
+        textEn: "Vote for the best photo approved this week. On Monday the winner gets +20 points.",
+        href: "/week",
+      },
+      {
+        icon: "📌",
+        bg: "Витрина в профила",
+        en: "Profile showcase",
+        textBg: "Закачи до 3 свои любими снимки най-отгоре в профила си – с копчето „📌 Закачи в профила“ под твоя снимка.",
+        textEn: "Pin up to 3 of your favourite photos at the top of your profile.",
+        href: "/me",
+      },
+    ],
+  },
+  {
+    date: "16.12.2026",
     titleBg: "🎁 Подаръци, дневно сандъче, фонове и анкети",
     titleEn: "🎁 Gifts, daily chest, backgrounds and polls",
     items: [
