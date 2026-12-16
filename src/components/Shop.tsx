@@ -63,6 +63,7 @@ export function ShopClient({
   equip: startEquip,
   me,
   ready,
+  isAdmin = false,
 }: {
   lang: string;
   coins: number;
@@ -72,6 +73,8 @@ export function ShopClient({
   equip: Equip;
   me: { id: string; name: string; avatar: string | null; cover: string | null };
   ready: boolean;
+  /** админите слагат всичко безплатно */
+  isAdmin?: boolean;
 }) {
   const bg = lang !== "en";
   const router = useRouter();
@@ -157,6 +160,12 @@ export function ShopClient({
           </div>
         </div>
       </div>
+
+      {isAdmin && (
+        <p className="rounded-card border border-amber-300 bg-gradient-to-r from-amber-50 to-orange-50 p-4 text-sm font-semibold text-amber-900">
+          👑 {bg ? "Ти си админ – всичко в магазина е безплатно за теб. Натисни „Сложи“ на каквото искаш." : "You are an admin – everything in the shop is free for you. Just press “Equip”."}
+        </p>
+      )}
 
       {!ready && (
         <p className="rounded-card border border-amber-300 bg-amber-50 p-4 text-sm">{bg ? "Магазинът се подготвя – опитай след малко." : "The shop is getting ready – try again soon."}</p>
@@ -267,7 +276,7 @@ export function ShopClient({
           {/* Предметите */}
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             {list.map((it) => {
-              const mine = owned.includes(it.id);
+              const mine = isAdmin || owned.includes(it.id);
               const on = isEquipped(it);
               const R = RARITY_UI[it.rarity];
               const can = coins >= it.price;

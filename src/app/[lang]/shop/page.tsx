@@ -64,6 +64,7 @@ async function Shop({ lang }: { lang: Locale }) {
       equip={equip}
       me={{ id: user.id, name: user.profile.display_name ?? "spotter", avatar: user.profile.avatar_url ?? null, cover: p?.cover_url ?? null }}
       ready={!itemsQ.error}
+      isAdmin={user.profile.role === "admin" && user.aal === "aal2"}
     />
   );
 }
