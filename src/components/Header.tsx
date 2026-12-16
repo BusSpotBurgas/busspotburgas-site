@@ -90,6 +90,7 @@ export function Header({ lang, t }: { lang: Locale; t: Dictionary }) {
                 { href: `/${lang}/challenges`, label: t.nav.mChallenges, icon: "🎯" },
                 { href: `/${lang}/requests`, label: lang === "en" ? "Photo requests" : "Заявки за снимки", icon: "📣" },
                 { href: `/${lang}/models`, label: t.nav.mModels, icon: "⚖️" },
+                { href: `/${lang}/polls`, label: lang === "en" ? "Polls" : "Анкети", icon: "📊" },
                 { href: `/${lang}/ideas`, label: t.nav.mIdeas, icon: "💡" },
                 { href: `/${lang}/sticker`, label: lang === "en" ? "QR sticker" : "Стикер с QR", icon: "🏷" },
                 { href: `/${lang}/help`, label: t.nav.mHelp, icon: "❓" },
@@ -135,6 +136,7 @@ function menuGroups(lang: Locale, t: Dictionary): MenuGroup[] {
       items: [
         { href: l("/spotters"), label: t.nav.spotters, icon: "👥", hint: bg ? "Кой кои коли има" : "Who holds which bus" },
         { href: l("/compare"), label: t.compare.title, icon: "🆚", hint: bg ? "Ти срещу друг спотър" : "You vs another spotter" },
+        { href: l("/polls"), label: bg ? "Анкети" : "Polls", icon: "📊", hint: bg ? "Гласувай и виж резултата" : "Vote and see results" },
         { href: l("/ideas"), label: t.nav.mIdeas, icon: "💡", hint: bg ? "Предложи нещо за сайта" : "Suggest something" },
         { href: l("/sticker"), label: bg ? "Стикер с QR" : "QR sticker", icon: "🏷", hint: bg ? "Направи и разпечатай" : "Make and print" },
       ],
