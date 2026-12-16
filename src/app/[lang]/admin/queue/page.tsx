@@ -49,6 +49,13 @@ async function Queue({ lang }: { lang: Locale }) {
     ? await (await createSessionClient()).from("challenges").select("id,title,kind,param,points").in("id", chIds)
     : { data: [] };
   const chMap = Object.fromEntries(((chRows ?? []) as QueueChallenge[]).map((c) => [c.id, c]));
+  // Предишната одобрена снимка на същата кола – за да се види смяна на рекламата
+  const vIds = [...new Set(photos.map((p) => p.vehicle_id))];
+  const { data: prevRows } = vIds.length
+    ? await (await createSessionClient()).from("photos").select("id,vehicle_id,ad,no_ad").eq("status", "approved").in("vehicle_id", vIds).order("created_at", { ascending: false }).limit(2000)
+    : { data: [] };
+  const prevAd: Record<string, { ad: string | null; noAd: boolean }> = {};
+  for (const r of (prevRows ?? []) as { vehicle_id: number; ad: string | null; no_ad: boolean | null }[]) if (!(r.vehicle_id in prevAd)) prevAd[r.vehicle_id] = { ad: r.ad, noAd: Boolean(r.no_ad) };
   const avatars = usage.filter((u) => u.bucket === "avatars").reduce((s, u) => s + Number(u.bytes), 0);
   const store = await photoStorage(usage.reduce((s, u) => s + Number(u.bytes), 0));
   const used = store?.used ?? 0;
@@ -79,7 +86,7 @@ async function Queue({ lang }: { lang: Locale }) {
       ) : (
         <ul className="space-y-5">
           {photos.map((p) => (
-            <QueueItem key={p.id} p={p} lang={lang} ads={ads} notes={notes} challenges={chMap} t={{ queue: t.queue, reasons: t.reasons, kinds: t.kinds, upload: t.upload, bonuses: t.bonuses, bonusUi: t.bonusUi }} />
+            <QueueItem key={p.id} p={p} lang={lang} ads={ads} notes={notes} challenges={chMap} prevAd={prevAd[p.vehicle_id] ?? null} t={{ queue: t.queue, reasons: t.reasons, kinds: t.kinds, upload: t.upload, bonuses: t.bonuses, bonusUi: t.bonusUi }} />
           ))}
         </ul>
       )}

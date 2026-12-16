@@ -108,6 +108,12 @@ export function Uploader({
   const [kind, setKind] = useState<PhotoKind | "">("");
   const [ad, setAd] = useState("");
   const [noAd, setNoAd] = useState(false);
+  // 🚧 линията е по променен маршрут
+  const [detour, setDetour] = useState(false);
+  const [detourNote, setDetourNote] = useState("");
+  const [newAd, setNewAd] = useState(false);
+  const [breakdown, setBreakdown] = useState(false);
+  const [breakdownNote, setBreakdownNote] = useState("");
   // предизвикателства, в които участва тази снимка
   const [joined, setJoined] = useState<number[]>([]);
   const [earned, setEarned] = useState(0);
@@ -217,8 +223,12 @@ export function Uploader({
       setSearch(initialFleet ?? "");
       setLine("");
       setAd("");
-    setNoAd(false);
       setNoAd(false);
+      setDetour(false);
+      setDetourNote("");
+      setNewAd(false);
+      setBreakdown(false);
+      setBreakdownNote("");
       setDescription("");
       setAlso([]);
       setAlsoInput("");
@@ -308,6 +318,11 @@ export function Uploader({
         ad: noAd ? "" : ad,
         noAd,
         challengeIds: joined,
+        detour,
+        detourNote: detour ? detourNote : "",
+        newAd: newAd && !noAd && Boolean(ad.trim()),
+        breakdown,
+        breakdownNote: breakdown ? breakdownNote : "",
         description,
         rights,
         width: clean.width,
@@ -349,6 +364,12 @@ export function Uploader({
     setPlace("");
     setKind("");
     setAd("");
+    setNoAd(false);
+    setDetour(false);
+    setDetourNote("");
+    setNewAd(false);
+    setBreakdown(false);
+    setBreakdownNote("");
     setShotOn("");
     setPoint(null);
     setAlso([]);
@@ -419,6 +440,9 @@ export function Uploader({
             <div className="flex flex-wrap items-center gap-1.5">
               {fleet ? <span className="num rounded-md bg-ink px-2 py-0.5 text-sm font-extrabold text-white">{fleet}</span> : <span className="text-sm text-muted">🚌 …</span>}
               {line.trim() && <span className="rounded-md bg-sea-500 px-2 py-0.5 text-sm font-bold text-white">{line.trim()}</span>}
+              {detour && <span className="rounded-md bg-amber-400 px-2 py-0.5 text-xs font-bold text-white">🚧</span>}
+              {breakdown && <span className="rounded-md bg-red-500 px-2 py-0.5 text-xs font-bold text-white">🛠</span>}
+              {newAd && !noAd && <span className="rounded-md bg-violet-500 px-2 py-0.5 text-xs font-bold text-white">🎨</span>}
               {kind && <span className="rounded-md bg-canvas px-2 py-0.5 text-xs font-semibold">{t.kinds[kind]}</span>}
             </div>
             <p className="truncate text-xs text-muted">
@@ -647,6 +671,25 @@ export function Uploader({
               <span className="mb-1.5 block text-sm font-medium">{u.line}</span>
               <input className={input} value={line} maxLength={12} placeholder={u.linePlaceholder} onChange={(e) => setLine(e.target.value)} />
             </label>
+            <div className={`rounded-xl border p-3 ${detour ? "border-amber-300 bg-amber-50" : "border-line bg-canvas"}`}>
+              <label className="flex cursor-pointer items-center gap-2.5 text-sm font-semibold">
+                <input type="checkbox" checked={detour} onChange={(e) => setDetour(e.target.checked)} className="size-4.5 accent-amber-500" />
+                🚧 {u.detour}
+              </label>
+              <p className="mt-1 text-xs text-muted">{u.detourHint}</p>
+              {detour && (
+                <input className={`${input} mt-2`} value={detourNote} maxLength={120} placeholder={u.detourPh} onChange={(e) => setDetourNote(e.target.value)} />
+              )}
+            </div>
+            <div className={`rounded-xl border p-3 ${breakdown ? "border-red-300 bg-red-50" : "border-line bg-canvas"}`}>
+              <label className="flex cursor-pointer items-center gap-2.5 text-sm font-semibold">
+                <input type="checkbox" checked={breakdown} onChange={(e) => setBreakdown(e.target.checked)} className="size-4.5 accent-red-500" />
+                🛠 {u.breakdown}
+              </label>
+              {breakdown && (
+                <input className={`${input} mt-2`} value={breakdownNote} maxLength={120} placeholder={u.breakdownPh} onChange={(e) => setBreakdownNote(e.target.value)} />
+              )}
+            </div>
             <label className="block">
               <span className="mb-1.5 block text-sm font-medium">{u.place}</span>
               <input className={input} value={place} maxLength={80} list="bsb-stops" autoComplete="off" placeholder={u.placePlaceholder} onChange={(e) => setPlace(e.target.value)} />
@@ -715,6 +758,12 @@ export function Uploader({
               />
               🚫 {u.noAd}
             </label>
+            {!noAd && ad.trim() && (
+              <label className={`flex w-fit cursor-pointer items-center gap-2 rounded-xl border px-3 py-2 text-sm font-semibold ${newAd ? "border-violet-400 bg-violet-50 text-violet-800" : "border-line"}`}>
+                <input type="checkbox" checked={newAd} onChange={(e) => setNewAd(e.target.checked)} className="size-4.5 accent-violet-500" />
+                🎨 {u.newAd}
+              </label>
+            )}
             <label className="block">
               <span className="mb-1.5 block text-sm font-medium">{u.description}</span>
               <textarea className={`${input} min-h-24`} value={description} maxLength={500} onChange={(e) => setDescription(e.target.value)} />

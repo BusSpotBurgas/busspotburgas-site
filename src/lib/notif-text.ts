@@ -91,6 +91,11 @@ const T: Record<string, (d: NotifData, l: L) => string> = {
   upload_unbanned: (_d, l) => (l === "bg" ? "✅ Отново можеш да качваш снимки." : "✅ You can upload photos again."),
   request_done: (d, l) => (l === "bg" ? `📣 Заявката ти за ${d.fleet} е изпълнена – виж новата снимка!` : `📣 Your request for ${d.fleet} was fulfilled – see the new photo!`),
   request_bonus: (d, l) => (l === "bg" ? `🏅 Изпълни заявка за снимка на ${d.fleet}: +${d.count ?? 15} т.` : `🏅 You fulfilled a photo request for ${d.fleet}: +${d.count ?? 15} pts`),
+  vehicle_report: (d, l) => (l === "bg" ? `⚠️ ${d.author} съобщи за грешка в данните на ${d.fleet}: „${d.text}“` : `⚠️ ${d.author} reported wrong data for ${d.fleet}: "${d.text}"`),
+  vehicle_report_done: (d, l) => (l === "bg" ? `✅ Поправихме данните на ${d.fleet} – благодарим за сигнала!` : `✅ We fixed the data for ${d.fleet} – thanks!`),
+  vehicle_report_no: (d, l) => (l === "bg" ? `ℹ️ Проверихме данните на ${d.fleet} – изглеждат вярни. Благодарим за сигнала!` : `ℹ️ We checked ${d.fleet} – the data looks right. Thanks!`),
+  new_ad: (d, l) => (l === "bg" ? `🎨 Твоята кола ${d.fleet} е с нова реклама: „${d.text}“` : `🎨 Your bus ${d.fleet} has a new advert: “${d.text}”`),
+  photo_of_week: (d, l) => (l === "bg" ? `🏅 Твоята снимка на ${d.fleet} е „Снимка на седмицата“ (${d.count} гласа)! +20 точки 🎉` : `🏅 Your photo of ${d.fleet} is the Photo of the week (${d.count} votes)! +20 points 🎉`),
   gift: (d, l) => (l === "bg" ? `🎁 ${d.author} ти подари „${d.text}“ от магазина!${d.note ? ` – „${d.note}“` : ""}` : `🎁 ${d.author} gave you “${d.text}” from the shop!${d.note ? ` – “${d.note}”` : ""}`),
   daily_week: (d, l) => (l === "bg" ? `🔥 ${d.count} дни подред в сайта! Бонус +10 точки 🎁` : `🔥 ${d.count} days in a row! Bonus +10 points 🎁`),
   top_month: (d, l) =>
@@ -120,6 +125,7 @@ export function notifHref(type: string, data: NotifData, lang: L): string {
   if (type === "chronicle_new") return `/${lang}/admin/chronicle`;
   if (type === "top_month" || type === "daily_week") return `/${lang}/me`;
   if (type === "gift") return `/${lang}/shop`;
+  if (type === "vehicle_report") return `/${lang}/admin/vehicle-reports`;
   if (type === "message") return `/${lang}/messages`;
   if (type === "message_reply") return data.ref ? `/${lang}/admin/messages/${data.ref}` : `/${lang}/admin/messages`;
   if (type === "user_pending") return `/${lang}/admin/users`;

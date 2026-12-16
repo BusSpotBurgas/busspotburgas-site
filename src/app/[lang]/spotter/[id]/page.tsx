@@ -16,6 +16,7 @@ import { CrownBadge } from "@/components/Crown";
 import { SeenBadge } from "@/components/Presence";
 import { getMonthCrowns } from "@/lib/crowns";
 import { ProfileBg } from "@/components/Cosmetics";
+import { Showcase } from "@/components/Showcase";
 import { fmt } from "@/lib/fmt";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -36,7 +37,7 @@ async function Spotter({ params }: { params: PageProps<"/[lang]/spotter/[id]">["
   const [t, fleet, profile, holders, none] = await Promise.all([
     getDictionary(lang as Locale),
     getFleet(),
-    db.from("profiles").select("id,display_name,avatar_url,tiktok,role,onboarding_step,bio,cover_url,last_seen_at").eq("id", id).maybeSingle(),
+    db.from("profiles").select("id,display_name,avatar_url,tiktok,role,onboarding_step,bio,cover_url,last_seen_at,pinned_photos").eq("id", id).maybeSingle(),
     db.from("vehicle_holders").select("vehicles(fleet_number,model_id)").eq("user_id", id),
     db.from("model_no_holder").select("model_id").eq("user_id", id),
   ]);
@@ -76,6 +77,10 @@ async function Spotter({ params }: { params: PageProps<"/[lang]/spotter/[id]">["
       />
       <Suspense>
         <FollowSpotter id={id} label={t.social} />
+      </Suspense>
+
+      <Suspense>
+        <Showcase ids={((p as { pinned_photos?: string[] }).pinned_photos ?? []) as string[]} lang={lang} former={t.photo.formerSpotter} />
       </Suspense>
 
       <section className="grid grid-cols-1 gap-4 sm:grid-cols-[1fr_1.3fr]">
