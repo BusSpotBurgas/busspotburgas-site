@@ -111,13 +111,20 @@ export function DailyChest({
   const bg = lang !== "en";
   const [state, setState] = useState<"closed" | "shaking" | "open" | "done">(startOpened ? "done" : "closed");
   const [prize, setPrize] = useState<{ coins: number; item: string | null } | null>(null);
+  const [err, setErr] = useState<string>();
   const [, run] = useTransition();
   const open = () => {
     if (state !== "closed") return;
+    setErr(undefined);
     setState("shaking");
     run(async () => {
       const [r] = await Promise.all([openChestAction(), new Promise((res) => setTimeout(res, 1100))]);
-      if ("error" in r) return setState("done");
+      if ("error" in r) {
+        // вече отворено днес → „утре“; друга грешка → може пак
+        if (r.error === "opened") return setState("done");
+        setErr(r.error === "not_approved" ? (bg ? "Профилът ти още не е одобрен." : "Your profile is not approved yet.") : bg ? "Не стана – опитай пак." : "Failed – try again.");
+        return setState("closed");
+      }
       setPrize({ coins: r.coins, item: r.item });
       setState("open");
       onPrize(r.total, r.coins, r.item);
@@ -139,7 +146,7 @@ export function DailyChest({
       </button>
       <div className="min-w-0 text-left">
         <p className="text-xs font-bold uppercase tracking-wider text-amber-300">{bg ? "Дневно сандъче" : "Daily chest"}</p>
-        {state === "closed" && <p className="text-sm font-semibold">{bg ? "Натисни, за да го отвориш!" : "Tap to open!"}</p>}
+        {state === "closed" && <p className="text-sm font-semibold">{err ?? (bg ? "Натисни, за да го отвориш!" : "Tap to open!")}</p>}
         {state === "shaking" && <p className="text-sm font-semibold">{bg ? "Отваря се…" : "Opening…"}</p>}
         {state === "open" && prize && (
           <p className="text-sm font-semibold">
