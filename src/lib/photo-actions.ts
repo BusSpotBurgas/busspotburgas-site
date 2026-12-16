@@ -182,6 +182,11 @@ export async function submitPhotoAction(input: {
   /** 🚧 линията е по променен маршрут */
   detour?: boolean;
   detourNote?: string;
+  /** 🎨 рекламата е нова */
+  newAd?: boolean;
+  /** 🛠 авария / на буксир */
+  breakdown?: boolean;
+  breakdownNote?: string;
   description?: string;
   rights: boolean;
   width: number;
@@ -237,6 +242,9 @@ export async function submitPhotoAction(input: {
       challenge_ids: (input.challengeIds ?? []).filter((n) => Number.isInteger(n) && n > 0).slice(0, 5),
       detour: Boolean(input.detour),
       detour_note: input.detour ? clean(input.detourNote, 120) || null : null,
+      new_ad: Boolean(input.newAd && ad),
+      breakdown: Boolean(input.breakdown),
+      breakdown_note: input.breakdown ? clean(input.breakdownNote, 120) || null : null,
       description: clean(input.description, 500) || null,
       rights_shared: Boolean(input.rights),
       width: Math.round(input.width),
@@ -548,10 +556,21 @@ export async function approvePhotoAction(id: string, flags: { night: boolean; ra
       await notifyUsers([p.user_id], "bonus", { fleet: (v?.vehicles as unknown as { fleet_number: string } | null)?.fleet_number ?? "", photo: id, count: bonus });
     }
     await fanOutApproved(id, note);
+    await notifyNewAd(id);
     await notifyAuthor(id, "approved", note);
     await pushFulfilledRequests(id);
   });
   return { ok: true };
+}
+
+/** 🎨 Нова реклама: титулярите на колата получават известие */
+async function notifyNewAd(photoId: string) {
+  const admin = createAdminClient();
+  const { data: p } = await admin.from("photos").select("new_ad,ad,user_id,vehicle_id,vehicles(fleet_number)").eq("id", photoId).maybeSingle();
+  if (!p?.new_ad || !p.ad) return;
+  const { data: holders } = await admin.from("vehicle_holders").select("user_id").eq("vehicle_id", p.vehicle_id);
+  const fleet = (p.vehicles as unknown as { fleet_number: string } | null)?.fleet_number ?? "";
+  await notifyUsers((holders ?? []).map((h) => h.user_id as string).filter((u) => u !== p.user_id), "new_ad", { fleet, photo: photoId, text: String(p.ad) });
 }
 
 /** Push за изпълнени заявки (известията в камбанката ги пише базата). */

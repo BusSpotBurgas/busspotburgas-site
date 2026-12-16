@@ -23,6 +23,7 @@ import { VideoForm } from "@/components/GameClient";
 import { FavoriteButton } from "@/components/Extras";
 import { EventAdmin, EventForm } from "@/components/Chronicle";
 import { EVENT_ICON, EVENT_LABEL, type EventKind } from "@/lib/chronicle-shared";
+import { ReportVehicle } from "@/components/VehicleReport";
 import { getVehicleVideos, youtubeId, type Video } from "@/lib/game";
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/bus/[number]">): Promise<Metadata> {
@@ -231,6 +232,11 @@ async function Bus({ params }: { params: PageProps<"/[lang]/bus/[number]">["para
               <Row label={t.bus.seats}>{v.seats}</Row>
               <Row label={t.bus.fuel}>{v.fuel}</Row>
             </dl>
+            <div className="mt-3 border-t border-line pt-3">
+              <Suspense>
+                <ViewerReport fleet={v.fleet_number} lang={lang} />
+              </Suspense>
+            </div>
           </Card>
 
           <Card title={t.social.ads}>
@@ -378,6 +384,12 @@ async function ChronicleCard({ vehicleId, fleet, lang, holderIds }: { vehicleId:
       {canWrite && <EventForm fleet={fleet} lang={lang} isAdmin={isAdmin} />}
     </section>
   );
+}
+
+/** Само за влезли: „Има грешка в данните?“ */
+async function ViewerReport({ fleet, lang }: { fleet: string; lang: string }) {
+  const user = await getCurrentUser();
+  return user ? <ReportVehicle fleet={fleet} lang={lang} /> : null;
 }
 
 // Отворени заявки за снимка на тази кола

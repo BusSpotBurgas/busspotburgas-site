@@ -8,6 +8,7 @@ import { BONUSES, BONUS_KEYS, REJECT_REASONS, type BonusKey, type PhotoRow, type
 import type { NoteGroup, QueueWarning } from "@/lib/photos";
 import { fmt } from "@/lib/fmt";
 import { AdminPhotoEditor } from "./AdminPhotoEditor";
+import { addEventAction } from "@/lib/chronicle-actions";
 import { FormError } from "./ui";
 
 export type QueueChallenge = { id: number; title: string; kind: string; param: string | null; points: number };
@@ -23,6 +24,7 @@ export function QueueItem({
   ads = [],
   notes = [],
   challenges = {},
+  prevAd = null,
 }: {
   p: PhotoRow & { preview?: string; taken_at: string | null; warnings?: QueueWarning[] };
   t: T;
@@ -30,12 +32,15 @@ export function QueueItem({
   ads?: string[];
   notes?: NoteGroup[];
   challenges?: Record<number, QueueChallenge>;
+  /** рекламата на последната одобрена снимка на същата кола */
+  prevAd?: { ad: string | null; noAd: boolean } | null;
 }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [night, setNight] = useState(false);
   const [rain, setRain] = useState(false);
-  const [bonus, setBonus] = useState<BonusKey[]>([]);
+  // 🎨 нова реклама → бонусът „първа снимка с нова реклама“ е отметнат предварително
+  const [bonus, setBonus] = useState<BonusKey[]>(p.new_ad ? ["new_ad"] : []);
   const [mode, setMode] = useState<"none" | "reject" | "edit" | "comment">("none");
   const [comment, setComment] = useState("");
   const [reason, setReason] = useState<RejectReason>("blurry");
@@ -79,6 +84,43 @@ export function QueueItem({
           <b className="text-ink">{p.author_name}</b> · {t.queue.uploaded} {date(p.created_at)}
           {p.taken_at && <> · {t.queue.taken} {date(p.taken_at)}</>}
         </p>
+        {p.new_ad && (
+          <p className="rounded-lg border-2 border-violet-400 bg-violet-50 p-2 font-bold text-violet-900">
+            🎨 {lang === "en" ? "NEW ADVERT" : "НОВА РЕКЛАМА"}: {p.ad}
+            <span className="block text-xs font-normal">{lang === "en" ? "The “new advert” bonus is ticked for you. Holders get notified on approval." : "Бонусът „Първа снимка с нова реклама“ е отметнат. Титулярите ще получат известие при одобрение."}</span>
+          </p>
+        )}
+        {p.breakdown && (
+          <div className="rounded-lg border-2 border-red-400 bg-red-50 p-2 text-red-900">
+            <p className="font-bold">🛠 {lang === "en" ? "BROKEN DOWN / TOWED" : "АВАРИЯ / НА БУКСИР"}{p.breakdown_note ? ` – „${p.breakdown_note}“` : ""}</p>
+            <ChronicleQuick
+              fleet={p.vehicles?.fleet_number ?? ""}
+              date={p.shot_on ?? p.created_at.slice(0, 10)}
+              kind="repair"
+              text={`${lang === "en" ? "Broken down / towed" : "Авария / на буксир"}${p.breakdown_note ? ` – ${p.breakdown_note}` : ""}`}
+              lang={lang}
+            />
+          </div>
+        )}
+        {prevAd && (() => {
+          const now = p.no_ad ? null : p.ad;
+          const before = prevAd.noAd ? null : prevAd.ad;
+          const k = (x: string | null) => (x ?? "").toLowerCase().replace(/[„“"'\s.-]/g, "");
+          if (k(now) === k(before) || (!now && !before)) return null;
+          const label = (x: string | null) => x ?? (lang === "en" ? "no advert" : "без реклама");
+          return (
+            <div className="rounded-lg border border-sea-300 bg-sea-50 p-2 text-sea-900">
+              <p className="font-semibold">🤖 {lang === "en" ? "Advert differs from the previous photo" : "Рекламата е различна от предишната снимка"}: <b>{label(before)}</b> → <b>{label(now)}</b></p>
+              <ChronicleQuick
+                fleet={p.vehicles?.fleet_number ?? ""}
+                date={p.shot_on ?? p.created_at.slice(0, 10)}
+                kind="ad"
+                text={`${lang === "en" ? "Advert change" : "Смяна на реклама"}: ${label(before)} → ${label(now)}`}
+                lang={lang}
+              />
+            </div>
+          );
+        })()}
         {p.detour && (
           <p className="rounded-lg border-2 border-amber-400 bg-amber-50 p-2 font-bold text-amber-900">
             🚧 {lang === "en" ? "Line on a CHANGED ROUTE" : "Линията е по ПРОМЕНЕН МАРШРУТ"} ({p.line}){p.detour_note ? ` – „${p.detour_note}“` : ""}
@@ -242,6 +284,26 @@ export function ResolveClaim({ id, label }: { id: number; label: string }) {
       className="rounded-lg border border-line px-3 py-1 text-xs font-semibold hover:border-sea-300"
     >
       ✓ {label}
+    </button>
+  );
+}
+
+/** Един клик: запис в хрониката на колата (админът – одобрява се веднага) */
+function ChronicleQuick({ fleet, date, kind, text, lang }: { fleet: string; date: string; kind: "repair" | "ad"; text: string; lang: string }) {
+  const [state, setState] = useState<"idle" | "busy" | "ok" | "err">("idle");
+  const bg = lang !== "en";
+  return (
+    <button
+      type="button"
+      disabled={state === "busy" || state === "ok" || !fleet}
+      onClick={async () => {
+        setState("busy");
+        const r = await addEventAction(fleet, { date, kind, text });
+        setState("error" in r ? "err" : "ok");
+      }}
+      className="mt-1.5 rounded-lg bg-white px-3 py-1 text-xs font-bold shadow-sm ring-1 ring-black/10 hover:bg-canvas disabled:opacity-70"
+    >
+      {state === "ok" ? (bg ? "✔ Добавено в хрониката" : "✔ Added to chronicle") : state === "err" ? (bg ? "Не стана – опитай пак" : "Failed – retry") : state === "busy" ? "…" : bg ? `📜 Добави в хрониката на ${fleet}: „${text}“` : `📜 Add to ${fleet} chronicle`}
     </button>
   );
 }
