@@ -1,7 +1,7 @@
 import "server-only";
 
 import { isoNow } from "./photo-shared";
-import { createSessionClient } from "./supabase/server";
+import { createAdminClient, createSessionClient } from "./supabase/server";
 
 export type PollView = { id: number; question: string; options: string[]; endsAt: string; open: boolean; counts: number[]; total: number; mine: number | null };
 
@@ -14,7 +14,8 @@ export async function getPolls(uid: string | null, onlyOpen = false, limit = 30)
   const { data: polls, error } = await q;
   if (error || !polls?.length) return [];
   const ids = polls.map((p) => p.id as number);
-  const { data: votes } = await db.from("poll_votes").select("poll_id,user_id,choice").in("poll_id", ids).limit(20000);
+  // Гласовете са лични (RLS) – сървърът ги брои и връща само бройките и моя глас
+  const { data: votes } = await createAdminClient().from("poll_votes").select("poll_id,user_id,choice").in("poll_id", ids).limit(20000);
   return polls.map((p) => {
     const options = p.options as string[];
     const vs = (votes ?? []).filter((v) => v.poll_id === p.id);
@@ -22,4 +23,23 @@ export async function getPolls(uid: string | null, onlyOpen = false, limit = 30)
     const mine = uid ? ((vs.find((v) => v.user_id === uid)?.choice as number | undefined) ?? null) : null;
     return { id: p.id as number, question: p.question as string, options, endsAt: p.ends_at as string, open: (p.ends_at as string) > nowIso, counts, total: vs.length, mine };
   });
+}
+
+export type PollVoter = { userId: string; name: string; choice: number; at: string };
+
+/** Само за админ страницата: кой, какво и кога е гласувал (най-новите първи). */
+export async function getPollVoters(ids: number[]): Promise<Record<number, PollVoter[]>> {
+  if (!ids.length) return {};
+  const db = await createSessionClient();
+  const { data, error } = await db
+    .from("poll_votes")
+    .select("poll_id,user_id,choice,created_at,profiles(display_name)")
+    .in("poll_id", ids)
+    .order("created_at", { ascending: false })
+    .limit(5000);
+  if (error) throw new Error(error.message);
+  const out: Record<number, PollVoter[]> = {};
+  for (const v of (data ?? []) as unknown as { poll_id: number; user_id: string; choice: number; created_at: string; profiles: { display_name: string | null } | null }[])
+    (out[v.poll_id] ??= []).push({ userId: v.user_id, name: v.profiles?.display_name ?? "—", choice: v.choice, at: v.created_at });
+  return out;
 }

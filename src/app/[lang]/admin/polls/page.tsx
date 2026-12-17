@@ -3,9 +3,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { NewPoll, PollAdminButtons, PollCard } from "@/components/Polls";
+import { PollVoters } from "@/components/PollVoters";
 import { requireUser } from "@/lib/auth";
 import { getDictionary, hasLocale, type Locale } from "@/lib/i18n";
-import { getPolls } from "@/lib/polls";
+import { getPolls, getPollVoters } from "@/lib/polls";
 
 export const metadata: Metadata = { robots: { index: false, follow: false } };
 
@@ -26,6 +27,7 @@ async function Admin({ lang }: { lang: Locale }) {
     return <p className="mx-auto max-w-3xl px-4 py-16 text-center text-muted">{t.admin.notAdmin}</p>;
   }
   const polls = await getPolls(user.id, false, 50);
+  const voters = await getPollVoters(polls.map((p) => p.id));
   return (
     <div className="mx-auto max-w-3xl space-y-5 px-4 py-8">
       <Link href={`/${lang}/admin`} className="text-sm font-semibold text-sea-600 hover:underline">
@@ -37,6 +39,7 @@ async function Admin({ lang }: { lang: Locale }) {
         {polls.map((p) => (
           <div key={p.id} className="space-y-1">
             <PollCard poll={p} lang={lang} canVote />
+            <PollVoters options={p.options} voters={voters[p.id] ?? []} lang={lang} />
             <PollAdminButtons id={p.id} open={p.open} />
           </div>
         ))}
