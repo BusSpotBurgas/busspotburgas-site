@@ -3,6 +3,7 @@
 import { updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
+import { allRows } from "./all-rows";
 import type { OnboardingStep } from "./auth";
 import { photosBase } from "./photo-shared";
 import { supabaseUrl } from "./supabase/env";
@@ -131,17 +132,19 @@ export async function exportDataAction(): Promise<string> {
   // Секретният ключ само на сървъра, винаги филтрирано по uid от сесията
   const all = createAdminClient();
   const mine = (table: string, cols = "*", col = "user_id") => all.from(table).select(cols).eq(col, uid);
+  // Редове, които може да станат над 1000 за един човек – на части
+  const mineAll = async (table: string, cols = "*") => ({ data: await allRows<unknown>((a, b) => mine(table, cols).order("id").range(a, b)) });
   const [profile, holders, noHolder, photos, comments, likes, ratings, follows, points, badges, videos, invitesSent, invitesGot, votes, potmVotes, claims, reports, notifications, push, descriptions] =
     await Promise.all([
       db.from("profiles").select("*").eq("id", uid).single(),
       db.from("vehicle_holders").select("role,created_at,vehicles(fleet_number,model_id)").eq("user_id", uid),
       db.from("model_no_holder").select("model_id").eq("user_id", uid),
-      mine("photos", "id,status,kind,line,place,ad,description,rights_shared,width,height,is_night,is_rain,reject_reason,created_at,updated_at,vehicles(fleet_number),photo_private(taken_at)"),
+      mineAll("photos", "id,status,kind,line,place,ad,description,rights_shared,width,height,is_night,is_rain,reject_reason,created_at,updated_at,vehicles(fleet_number),photo_private(taken_at)"),
       mine("photo_comments"),
       mine("photo_likes"),
       mine("vehicle_ratings"),
       mine("follows"),
-      mine("points_ledger"),
+      mineAll("points_ledger"),
       mine("user_badges"),
       mine("videos"),
       mine("holder_invites", "*", "requester_id"),
@@ -150,7 +153,7 @@ export async function exportDataAction(): Promise<string> {
       mine("potm_votes"),
       mine("photo_claims"),
       mine("reports"),
-      mine("notifications"),
+      mineAll("notifications"),
       mine("push_subscriptions", "endpoint,created_at"),
       mine("vehicle_descriptions", "vehicle_id,pending,pending_at", "pending_by"),
     ]);

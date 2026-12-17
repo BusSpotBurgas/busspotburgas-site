@@ -3,6 +3,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ModelCompare, type ModelStat } from "@/components/ModelCompare";
+import { allRows } from "@/lib/all-rows";
 import { getCurrentUser } from "@/lib/auth";
 import { ACTIVE_STATUSES, getFleet, type Silhouette } from "@/lib/fleet";
 import { getDictionary, hasLocale, type Locale } from "@/lib/i18n";
@@ -23,9 +24,11 @@ async function getModelRatings() {
   cacheLife("minutes");
   cacheTag("ratings");
   if (!hasSupabase) return new Map<string, ModelStat["rating"]>();
-  const { data } = await createPublicClient().from("vehicle_ratings").select("look,comfort,sound,rarity,vehicles(model_id)").limit(5000);
+  const data = await allRows<{ look: number; comfort: number; sound: number; rarity: number; vehicles: { model_id: string } | null }>((a, b) =>
+    createPublicClient().from("vehicle_ratings").select("look,comfort,sound,rarity,vehicles(model_id)").order("vehicle_id").order("user_id").range(a, b)
+  );
   const acc = new Map<string, { look: number; comfort: number; sound: number; rarity: number; votes: number }>();
-  for (const r of (data ?? []) as unknown as { look: number; comfort: number; sound: number; rarity: number; vehicles: { model_id: string } | null }[]) {
+  for (const r of data) {
     const id = r.vehicles?.model_id;
     if (!id) continue;
     const a = acc.get(id) ?? { look: 0, comfort: 0, sound: 0, rarity: 0, votes: 0 };

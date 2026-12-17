@@ -1,6 +1,7 @@
 import "server-only";
 
 import { cacheLife, cacheTag } from "next/cache";
+import { allRows } from "./all-rows";
 import type { Rank } from "./game";
 import { CROWN_ICON, getMonthCrowns } from "./crowns";
 import { hasSupabase } from "./supabase/env";
@@ -34,12 +35,12 @@ export async function getSpotterDirectory(): Promise<SpotterCard[]> {
     db.from("profiles").select("id,display_name,avatar_url,tiktok,role,city,last_seen_at").not("display_name", "is", null).limit(5000),
     db.from("vehicle_holders").select("user_id,role,vehicles(fleet_number,model_id)").limit(10000),
     db.from("user_points").select("user_id,total,rank").limit(5000),
-    db.from("photos").select("user_id").eq("status", "approved").limit(50000),
+    allRows<{ user_id: string | null }>((a, b) => db.from("photos").select("user_id").eq("status", "approved").order("id").range(a, b)),
     getMonthCrowns(),
   ]);
   const pts = new Map((points.data ?? []).map((p) => [p.user_id as string, p]));
   const photoCount = new Map<string, number>();
-  for (const p of photos.data ?? []) if (p.user_id) photoCount.set(p.user_id as string, (photoCount.get(p.user_id as string) ?? 0) + 1);
+  for (const p of photos) if (p.user_id) photoCount.set(p.user_id as string, (photoCount.get(p.user_id as string) ?? 0) + 1);
   const hold = new Map<string, SpotterCard["holders"]>();
   for (const h of (holders.data ?? []) as unknown as { user_id: string; role: "owner" | "partner"; vehicles: { fleet_number: string; model_id: string } | null }[]) {
     if (!h.vehicles) continue;

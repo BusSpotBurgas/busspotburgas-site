@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { CardDeck, TIER, type CardItem, type Tier } from "@/components/Cards";
+import { allRows } from "@/lib/all-rows";
 import { requireUser } from "@/lib/auth";
 import { ACTIVE_STATUSES, getFleet } from "@/lib/fleet";
 import { hasLocale, type Locale } from "@/lib/i18n";
@@ -35,13 +36,15 @@ async function Cards({ lang }: { lang: Locale }) {
   const user = await requireUser(lang, `/${lang}/me/cards`);
   const bg = lang !== "en";
   const db = await createSessionClient();
-  const [fleet, { data: mine }] = await Promise.all([
+  const [fleet, mine] = await Promise.all([
     getFleet(),
-    db.from("photos").select("id,vehicles(fleet_number)").eq("user_id", user.id).eq("status", "approved").order("created_at", { ascending: false }).limit(5000),
+    allRows<{ id: string; vehicles: { fleet_number: string } | null }>((a, b) =>
+      db.from("photos").select("id,vehicles(fleet_number)").eq("user_id", user.id).eq("status", "approved").order("created_at", { ascending: false }).order("id").range(a, b)
+    ),
   ]);
   // моята най-нова снимка на всяка кола – тя е картинката на картата
   const myPhoto = new Map<string, string>();
-  for (const p of (mine ?? []) as unknown as { id: string; vehicles: { fleet_number: string } | null }[]) {
+  for (const p of mine) {
     const f = p.vehicles?.fleet_number;
     if (f && !myPhoto.has(f)) myPhoto.set(f, p.id);
   }

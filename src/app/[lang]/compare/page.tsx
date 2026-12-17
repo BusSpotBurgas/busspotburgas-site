@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { allRows } from "@/lib/all-rows";
 import { getCurrentUser } from "@/lib/auth";
 import { getFleet } from "@/lib/fleet";
 import { getDictionary, hasLocale } from "@/lib/i18n";
@@ -35,8 +36,9 @@ async function Compare({ lang, t, searchParams }: { lang: string; t: Dict; searc
   const [sp, me, fleet] = await Promise.all([searchParams, getCurrentUser(), getFleet()]);
   const db = createPublicClient();
   // Само спотъри със снимки – иначе няма какво да сравняваме
-  const { data: shots } = await db.from("photos").select("user_id,vehicles(fleet_number,model_id)").eq("status", "approved").not("user_id", "is", null);
-  const rows = (shots ?? []) as unknown as { user_id: string; vehicles: { fleet_number: string; model_id: string } | null }[];
+  const rows = await allRows<{ user_id: string; vehicles: { fleet_number: string; model_id: string } | null }>((a, b) =>
+    db.from("photos").select("user_id,vehicles(fleet_number,model_id)").eq("status", "approved").not("user_id", "is", null).order("id").range(a, b)
+  );
   const ids = [...new Set(rows.map((r) => r.user_id))];
   const { data: people } = ids.length ? await db.from("profiles").select("id,display_name").in("id", ids) : { data: [] };
   const spotters = ((people ?? []) as { id: string; display_name: string | null }[])

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
+import { allRows } from "@/lib/all-rows";
 import { requireUser } from "@/lib/auth";
 import { ACTIVE_STATUSES } from "@/lib/fleet";
 import { getDictionary, hasLocale, type Locale } from "@/lib/i18n";
@@ -167,12 +168,7 @@ const mb = (b: number) => `${(b / 1048576).toFixed(1)} MB`;
 async function PhotoCheck({ lang }: { lang: Locale }) {
   const bg = lang !== "en";
   const db = createAdminClient();
-  const rows: P[] = [];
-  for (let from = 0; ; from += 1000) {
-    const { data } = await db.from("photos").select("id,user_id,status,width,height,dhash,created_at,vehicles(fleet_number)").range(from, from + 999);
-    rows.push(...((data ?? []) as unknown as P[]));
-    if (!data || data.length < 1000) break;
-  }
+  const rows = await allRows<P>((a, b) => db.from("photos").select("id,user_id,status,width,height,dhash,created_at,vehicles(fleet_number)").order("id").range(a, b));
   let files: Awaited<ReturnType<typeof listAllFiles>> = null;
   let listError = false;
   try {

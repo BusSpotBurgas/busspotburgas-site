@@ -20,7 +20,7 @@ import {
   type Box,
 } from "@/lib/image";
 import { claimPhotoAction, findSimilarAction, submitPhotoAction, discardUploadAction, uploadUrlsAction } from "@/lib/photo-actions";
-import { FILE_LIMITS, LINE_RE, MAX_ALSO, PHOTO_KINDS, sofiaDay, type PhotoKind } from "@/lib/photo-shared";
+import { FILE_LIMITS, LINE_RE, MAX_ALSO, PHOTO_KINDS, saysNoAd, sofiaDay, type PhotoKind } from "@/lib/photo-shared";
 import { createClient } from "@/lib/supabase/client";
 import { AdInput } from "./AdInput";
 import { Confetti } from "./GameClient";
@@ -273,6 +273,7 @@ export function Uploader({
     if (place.trim().length < 2) return setErr(u.errors.place);
     if (!kind) return setErr(u.errors.kind);
     if (!ad.trim() && !noAd) return setErr(u.errors.ad);
+    if (!noAd && saysNoAd(ad)) return setErr(u.errors.adNone);
 
     setPhase("busy");
     setBusyText(u.uploading);
@@ -339,6 +340,7 @@ export function Uploader({
       setResult(r.status === "approved" ? "approved" : "pending");
       setSent((n) => n + 1);
       setStep(5);
+      setPhase("pick"); // край на „Качвам…“ – иначе кръгчето остава да се върти над готовия екран
     } catch (e) {
       if (paths.length) await db.storage.from("photos-private").remove(paths);
       if (r2Used) await discardUploadAction(id).catch(() => {});
@@ -395,7 +397,7 @@ export function Uploader({
     ...challenges.filter((c) => joined.includes(c.id) && c.target === 1 && matchesChallenge(c, chosen, line, kind) !== false).map((c) => ({ n: c.points, l: "🎯" })),
   ];
   const pointsMax = pointsParts.reduce((a, b) => a + b.n, 0);
-  const busy = phase === "busy";
+  const busy = phase === "busy" && step < 5;
 
   return (
     <div className="mx-auto max-w-2xl px-4 py-8">
@@ -743,9 +745,14 @@ export function Uploader({
               {noAd ? (
                 <p className={`${input} text-muted`}>🚫 {u.noAd}</p>
               ) : (
-                <AdInput className={input} value={ad} onChange={setAd} ads={ads.filter((a) => !/^без реклама$/i.test(a.trim()))} placeholder={u.adPlaceholder} hint={u.adHint} />
+                <AdInput className={input} value={ad} onChange={setAd} ads={ads} placeholder={u.adPlaceholder} hint={u.adHint} />
               )}
             </label>
+            {!noAd && saysNoAd(ad) && (
+              <p role="alert" className="-mt-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-900">
+                👇 {u.errors.adNone}
+              </p>
+            )}
             <label className={`-mt-2 flex w-fit cursor-pointer items-center gap-2 rounded-xl border px-3 py-2 text-sm font-semibold ${noAd ? "border-sea-500 bg-sea-50 text-sea-700" : "border-line"}`}>
               <input
                 type="checkbox"
@@ -758,7 +765,7 @@ export function Uploader({
               />
               🚫 {u.noAd}
             </label>
-            {!noAd && ad.trim() && (
+            {!noAd && ad.trim() && !saysNoAd(ad) && (
               <label className={`flex w-fit cursor-pointer items-center gap-2 rounded-xl border px-3 py-2 text-sm font-semibold ${newAd ? "border-violet-400 bg-violet-50 text-violet-800" : "border-line"}`}>
                 <input type="checkbox" checked={newAd} onChange={(e) => setNewAd(e.target.checked)} className="size-4.5 accent-violet-500" />
                 🎨 {u.newAd}

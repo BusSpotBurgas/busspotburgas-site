@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { QueueItem, ResolveClaim } from "@/components/QueueItem";
+import { allRows } from "@/lib/all-rows";
 import { fmt } from "@/lib/fmt";
 import { requireUser } from "@/lib/auth";
 import { getDictionary, hasLocale, type Locale } from "@/lib/i18n";
@@ -48,13 +49,17 @@ async function Queue({ lang }: { lang: Locale }) {
   // … и предишната одобрена снимка на същата кола – за да се види смяна на рекламата
   const vIds = [...new Set(photos.map((p) => p.vehicle_id))];
   const db = await createSessionClient();
-  const [{ data: chRows }, { data: prevRows }] = await Promise.all([
+  const [{ data: chRows }, prevRows] = await Promise.all([
     chIds.length ? db.from("challenges").select("id,title,kind,param,points").in("id", chIds) : { data: [] },
-    vIds.length ? db.from("photos").select("id,vehicle_id,ad,no_ad").eq("status", "approved").in("vehicle_id", vIds).order("created_at", { ascending: false }).limit(2000) : { data: [] },
+    vIds.length
+      ? allRows<{ vehicle_id: number; ad: string | null; no_ad: boolean | null }>((a, b) =>
+          db.from("photos").select("id,vehicle_id,ad,no_ad").eq("status", "approved").in("vehicle_id", vIds).order("created_at", { ascending: false }).order("id").range(a, b)
+        )
+      : [],
   ]);
   const chMap = Object.fromEntries(((chRows ?? []) as QueueChallenge[]).map((c) => [c.id, c]));
   const prevAd: Record<string, { ad: string | null; noAd: boolean }> = {};
-  for (const r of (prevRows ?? []) as { vehicle_id: number; ad: string | null; no_ad: boolean | null }[]) if (!(r.vehicle_id in prevAd)) prevAd[r.vehicle_id] = { ad: r.ad, noAd: Boolean(r.no_ad) };
+  for (const r of prevRows) if (!(r.vehicle_id in prevAd)) prevAd[r.vehicle_id] = { ad: r.ad, noAd: Boolean(r.no_ad) };
 
   return (
     <div className="mx-auto max-w-3xl space-y-6 px-4 py-8">

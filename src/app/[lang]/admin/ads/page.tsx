@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { AdMerger, type AdRow } from "@/components/AdminAds";
+import { allRows } from "@/lib/all-rows";
 import { requireUser } from "@/lib/auth";
 import { getDictionary, hasLocale, type Locale } from "@/lib/i18n";
 import { createSessionClient } from "@/lib/supabase/server";
@@ -26,12 +27,7 @@ async function Ads({ lang }: { lang: Locale }) {
     return <p className="mx-auto max-w-3xl px-4 py-16 text-center text-muted">{t.admin.notAdmin}</p>;
   }
   const db = await createSessionClient();
-  const rows: { ad: string | null }[] = [];
-  for (let from = 0; ; from += 1000) {
-    const { data } = await db.from("photos").select("ad").not("ad", "is", null).range(from, from + 999);
-    rows.push(...((data ?? []) as { ad: string | null }[]));
-    if (!data || data.length < 1000) break;
-  }
+  const rows = await allRows<{ ad: string | null }>((a, b) => db.from("photos").select("ad").not("ad", "is", null).order("id").range(a, b));
   const count = new Map<string, number>();
   for (const r of rows) if (r.ad) count.set(r.ad, (count.get(r.ad) ?? 0) + 1);
   const ads: AdRow[] = [...count.entries()].map(([ad, n]) => ({ ad, n })).sort((a, b) => a.ad.localeCompare(b.ad, "bg"));

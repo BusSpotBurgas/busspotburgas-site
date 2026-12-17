@@ -67,9 +67,18 @@ ${SITE}/bg/me#holders-activity` });
     // Короната и рамката на снимката сайтът показва сам. award() е веднъж на месец (уникален ref).
     const next = new Date(prev.getFullYear(), prev.getMonth() + 1, 1);
     const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-01T00:00:00+02:00`;
-    const { data: shots } = await db.from("photos").select("user_id").eq("status", "approved").gte("created_at", iso(prev)).lt("created_at", iso(next)).limit(20000);
     const n = new Map<string, number>();
-    for (const p of shots ?? []) if (p.user_id) n.set(p.user_id, (n.get(p.user_id) ?? 0) + 1);
+    // Базата връща най-много 1000 реда наведнъж → на части
+    for (let from = 0; ; from += 1000) {
+      const { data: shots, error: e1 } = await db.from("photos").select("user_id").eq("status", "approved").gte("created_at", iso(prev)).lt("created_at", iso(next)).order("id").range(from, from + 999);
+      if (e1) {
+        console.error("top_month:", e1.message);
+        n.clear(); // по-добре без подаръци, отколкото на грешните хора
+        break;
+      }
+      for (const p of shots ?? []) if (p.user_id) n.set(p.user_id, (n.get(p.user_id) ?? 0) + 1);
+      if ((shots ?? []).length < 1000) break;
+    }
     const GIFT = [100, 60, 30];
     const MONTHS = ["януари", "февруари", "март", "април", "май", "юни", "юли", "август", "септември", "октомври", "ноември", "декември"];
     const ref = month.slice(0, 7);

@@ -1,8 +1,9 @@
 import "server-only";
 
 import { cacheLife, cacheTag } from "next/cache";
+import { allRows } from "./all-rows";
 import * as store from "./photo-store";
-import { PHOTO_COLS, UUID_RE, adKey, sofiaDay, type PhotoRow } from "./photo-shared";
+import { PHOTO_COLS, UUID_RE, adKey, saysNoAd, sofiaDay, type PhotoRow } from "./photo-shared";
 import { lineWarnings, type LineWarning } from "./photo-map";
 import { vehicleRarity } from "./rarity";
 import { hasSupabase } from "./supabase/env";
@@ -161,12 +162,12 @@ export async function getAds() {
   cacheLife("minutes");
   cacheTag("photos");
   if (!hasSupabase) return [] as string[];
-  const { data } = await createPublicClient().from("photos").select("ad").eq("status", "approved").not("ad", "is", null).limit(10000);
+  const data = await allRows<{ ad: string | null }>((a, b) => createPublicClient().from("photos").select("ad").eq("status", "approved").not("ad", "is", null).order("id").range(a, b));
   const groups = new Map<string, Map<string, number>>();
-  for (const r of (data ?? []) as { ad: string | null }[]) {
+  for (const r of data) {
     const ad = (r.ad ?? "").trim().replace(/\s+/g, " ");
     const key = adKey(ad);
-    if (!key || key === "-") continue;
+    if (!key || saysNoAd(ad)) continue; // „Без реклама“ не е реклама
     const g = groups.get(key) ?? new Map<string, number>();
     g.set(ad, (g.get(ad) ?? 0) + 1);
     groups.set(key, g);

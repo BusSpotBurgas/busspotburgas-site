@@ -1,6 +1,7 @@
 import "server-only";
 
 import { cacheLife, cacheTag } from "next/cache";
+import { allRows } from "./all-rows";
 import { hasSupabase } from "./supabase/env";
 import { createPublicClient } from "./supabase/server";
 
@@ -22,9 +23,9 @@ export async function getMonthCrowns(): Promise<Crowns> {
   const from = `${y}-${String(m + 1).padStart(2, "0")}-01T00:00:00+02:00`;
   const to = m === 11 ? `${y + 1}-01-01T00:00:00+02:00` : `${y}-${String(m + 2).padStart(2, "0")}-01T00:00:00+02:00`;
   const db = createPublicClient();
-  const { data } = await db.from("photos").select("user_id").eq("status", "approved").gte("created_at", from).lt("created_at", to).limit(20000);
+  const data = await allRows<{ user_id: string | null }>((a, b) => db.from("photos").select("user_id").eq("status", "approved").gte("created_at", from).lt("created_at", to).order("id").range(a, b));
   const n = new Map<string, number>();
-  for (const p of data ?? []) if (p.user_id) n.set(p.user_id as string, (n.get(p.user_id as string) ?? 0) + 1);
+  for (const p of data) if (p.user_id) n.set(p.user_id as string, (n.get(p.user_id as string) ?? 0) + 1);
   [...n.entries()]
     .sort((a, b) => b[1] - a[1])
     .slice(0, 3)

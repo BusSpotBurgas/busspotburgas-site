@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { Avatar } from "@/components/ProfileForm";
 import { RoleSelect } from "@/components/AdminRoles";
 import { ApproveUser, DeleteUser, UploadBan } from "@/components/AdminHolders";
+import { allRows } from "@/lib/all-rows";
 import { banActive } from "@/lib/photo-shared";
 import { requireUser } from "@/lib/auth";
 import { getDictionary, hasLocale, type Locale } from "@/lib/i18n";
@@ -57,7 +58,7 @@ async function Users({ lang }: { lang: Locale }) {
   const [auth, profiles, photos, points, roles, holders, noHolder, models, { data: bans }] = await Promise.all([
     admin.auth.admin.listUsers({ perPage: 1000 }),
     admin.from("profiles").select("id,display_name,avatar_url,role,onboarding_step,role_id,city,bio,approved"),
-    admin.from("photos").select("user_id,status"),
+    allRows<{ user_id: string | null; status: string }>((a, b) => admin.from("photos").select("user_id,status").order("id").range(a, b)),
     admin.from("user_points").select("user_id,total"),
     admin.from("roles").select("id,name").order("id"),
     admin.from("vehicle_holders").select("user_id,role,vehicles(fleet_number,model_id)"),
@@ -72,7 +73,7 @@ async function Users({ lang }: { lang: Locale }) {
   const roleList = (roles.data ?? []) as { id: number; name: string }[];
   const prof = new Map((profiles.data ?? []).map((p) => [p.id as string, p]));
   const pts = new Map((points.data ?? []).map((p) => [p.user_id as string, Number(p.total)]));
-  const count = (uid: string, status: string) => (photos.data ?? []).filter((p) => p.user_id === uid && p.status === status).length;
+  const count = (uid: string, status: string) => photos.filter((p) => p.user_id === uid && p.status === status).length;
 
   const rows: Row[] = (auth.data?.users ?? [])
     .map((u) => {

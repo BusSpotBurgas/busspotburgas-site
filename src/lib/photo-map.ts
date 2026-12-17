@@ -1,6 +1,7 @@
 import "server-only";
 
 import { cacheLife, cacheTag } from "next/cache";
+import { allRows } from "./all-rows";
 import { hasSupabase } from "./supabase/env";
 import { createPublicClient } from "./supabase/server";
 
@@ -138,14 +139,15 @@ export async function getPhotoMap(): Promise<{ markers: MapMarker[]; unmatched: 
   cacheLife("minutes");
   cacheTag("photos", "lines");
   if (!hasSupabase) return { markers: [], unmatched: 0, total: 0, unplaced: [] };
-  const [stops, { data }] = await Promise.all([
+  const [stops, rows] = await Promise.all([
     getStops(),
-    createPublicClient().from("photos").select("id,place,lat,lon,vehicles(fleet_number)").eq("status", "approved").order("created_at", { ascending: false }).limit(5000),
+    allRows<{ id: string; place: string; lat: number | null; lon: number | null; vehicles: { fleet_number: string } | null }>((a, b) =>
+      createPublicClient().from("photos").select("id,place,lat,lon,vehicles(fleet_number)").eq("status", "approved").order("created_at", { ascending: false }).order("id").range(a, b)
+    ),
   ]);
   const idx = buildIndex(stops);
   const markers = new Map<string, MapMarker>();
   const unplaced: Unplaced[] = [];
-  const rows = (data ?? []) as unknown as { id: string; place: string; lat: number | null; lon: number | null; vehicles: { fleet_number: string } | null }[];
   for (const r of rows) {
     const fleet = r.vehicles?.fleet_number ?? "";
     // Отбелязана точка на картата – най-точното; иначе по името на мястото
