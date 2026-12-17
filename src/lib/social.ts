@@ -78,7 +78,7 @@ export async function getPhotoSocial(photoId: string) {
   if (!hasSupabase) return { likes: 0, comments: [] as Comment[] };
   const db = createPublicClient();
   const [likes, comments] = await Promise.all([
-    db.from("photo_likes").select("photo_id", { count: "exact", head: true }).eq("photo_id", photoId),
+    db.from("photo_likes").select("photo_id", { count: "exact" }).eq("photo_id", photoId).limit(1),
     db
       .from("photo_comments")
       .select("id,parent_id,body,status,created_at,user_id,profiles(display_name,avatar_url)")
@@ -154,7 +154,7 @@ export async function getHoldersActivity(uid: string) {
 
 export const getUnreadCount = cache(async (uid: string) => {
   const db = await createSessionClient();
-  const { count } = await db.from("notifications").select("id", { count: "exact", head: true }).eq("user_id", uid).is("read_at", null);
+  const { count } = await db.from("notifications").select("id", { count: "exact" }).eq("user_id", uid).is("read_at", null).limit(1);
   return count ?? 0;
 });
 

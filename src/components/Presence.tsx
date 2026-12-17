@@ -1,15 +1,31 @@
 "use client";
 
 import { useEffect } from "react";
-import { touchSeenAction } from "@/lib/presence-actions";
 import { seenInfo } from "@/lib/seen";
+import { createClient } from "@/lib/supabase/client";
+
+const MIN_GAP = 2 * 60 * 1000; // базата и без това пише най-много веднъж на 2 мин
+let last = 0;
+
+/** Направо от браузъра към базата – така не минава през нашия сървър и не задържа кликовете. */
+async function touchSeen() {
+  const now = Date.now();
+  if (document.visibilityState !== "visible" || now - last < MIN_GAP) return;
+  last = now;
+  try {
+    const db = createClient();
+    const { data } = await db.auth.getSession();
+    if (data.session) await db.rpc("touch_seen");
+    else last = 0; // още не е влязъл – пробва пак при следващото отваряне
+  } catch {
+    // не е важно, ако не стане
+  }
+}
 
 /** Пинг „тук съм“ – при отваряне и на всеки 4 минути, докато страницата е видима. */
 export function Presence() {
   useEffect(() => {
-    const ping = () => {
-      if (document.visibilityState === "visible") touchSeenAction().catch(() => {});
-    };
+    const ping = () => void touchSeen();
     ping();
     const id = setInterval(ping, 4 * 60 * 1000);
     document.addEventListener("visibilitychange", ping);

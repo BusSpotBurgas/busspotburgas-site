@@ -54,7 +54,7 @@ async function Users({ lang }: { lang: Locale }) {
   }
 
   const admin = createAdminClient();
-  const [auth, profiles, photos, points, roles, holders, noHolder, models] = await Promise.all([
+  const [auth, profiles, photos, points, roles, holders, noHolder, models, { data: bans }] = await Promise.all([
     admin.auth.admin.listUsers({ perPage: 1000 }),
     admin.from("profiles").select("id,display_name,avatar_url,role,onboarding_step,role_id,city,bio,approved"),
     admin.from("photos").select("user_id,status"),
@@ -63,9 +63,9 @@ async function Users({ lang }: { lang: Locale }) {
     admin.from("vehicle_holders").select("user_id,role,vehicles(fleet_number,model_id)"),
     admin.from("model_no_holder").select("user_id,model_id"),
     admin.from("models").select("id,name,sort_order").order("sort_order"),
+    // Спрените за качване
+    admin.from("profiles").select("id,upload_banned_until").not("upload_banned_until", "is", null),
   ]);
-  // Спрените за качване (отделно – ако колоната още я няма, никой не е спрян)
-  const { data: bans } = await admin.from("profiles").select("id,upload_banned_until").not("upload_banned_until", "is", null);
   const banMap = new Map(((bans ?? []) as { id: string; upload_banned_until: string }[]).filter((b) => banActive(b.upload_banned_until)).map((b) => [b.id, b.upload_banned_until]));
   const modelName = new Map((models.data ?? []).map((m) => [m.id as string, m.name as string]));
   const holderRows = (holders.data ?? []) as unknown as { user_id: string; role: "owner" | "partner"; vehicles: { fleet_number: string; model_id: string } | null }[];

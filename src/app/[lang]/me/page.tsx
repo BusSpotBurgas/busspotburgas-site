@@ -43,7 +43,7 @@ async function Me({ lang }: { lang: Locale }) {
     getHoldersActivity(user.id),
     getSpotterGame(user.id),
     getFleet(),
-    db.from("notifications").select("id", { count: "exact", head: true }).eq("user_id", user.id).in("type", ["badge", "rank"]).is("read_at", null),
+    db.from("notifications").select("id", { count: "exact" }).eq("user_id", user.id).in("type", ["badge", "rank"]).is("read_at", null).limit(1),
     db.from("favorites").select("created_at,vehicles(fleet_number)").eq("user_id", user.id).order("created_at", { ascending: false }),
     db.from("profiles").select("cover_url,pinned_photos").eq("id", user.id).maybeSingle(),
     db.rpc("login_streak", { p_user: user.id }),

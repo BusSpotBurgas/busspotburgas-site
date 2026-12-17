@@ -71,8 +71,8 @@ async function Stats({ lang }: { lang: Locale }) {
   const [auth, photos, comments, likes, points, profiles] = await Promise.all([
     db.auth.admin.listUsers({ perPage: 1000 }),
     db.from("photos").select("status,created_at"),
-    db.from("photo_comments").select("id", { count: "exact", head: true }),
-    db.from("photo_likes").select("photo_id", { count: "exact", head: true }),
+    db.from("photo_comments").select("id", { count: "exact" }).limit(1),
+    db.from("photo_likes").select("photo_id", { count: "exact" }).limit(1),
     db.from("user_points").select("user_id,total,month_total").order("month_total", { ascending: false }).limit(5),
     db.from("profiles").select("id,display_name"),
   ]);

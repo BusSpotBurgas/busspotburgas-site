@@ -45,41 +45,25 @@ async function Queue({ lang }: { lang: Locale }) {
   const labels = { approve: t.adminQ.approve, reject: t.adminQ.reject };
   // Предизвикателствата, в които участват снимките в опашката
   const chIds = [...new Set(photos.flatMap((p) => p.challenge_ids ?? []))];
-  const { data: chRows } = chIds.length
-    ? await (await createSessionClient()).from("challenges").select("id,title,kind,param,points").in("id", chIds)
-    : { data: [] };
-  const chMap = Object.fromEntries(((chRows ?? []) as QueueChallenge[]).map((c) => [c.id, c]));
-  // Предишната одобрена снимка на същата кола – за да се види смяна на рекламата
+  // … и предишната одобрена снимка на същата кола – за да се види смяна на рекламата
   const vIds = [...new Set(photos.map((p) => p.vehicle_id))];
-  const { data: prevRows } = vIds.length
-    ? await (await createSessionClient()).from("photos").select("id,vehicle_id,ad,no_ad").eq("status", "approved").in("vehicle_id", vIds).order("created_at", { ascending: false }).limit(2000)
-    : { data: [] };
+  const db = await createSessionClient();
+  const [{ data: chRows }, { data: prevRows }] = await Promise.all([
+    chIds.length ? db.from("challenges").select("id,title,kind,param,points").in("id", chIds) : { data: [] },
+    vIds.length ? db.from("photos").select("id,vehicle_id,ad,no_ad").eq("status", "approved").in("vehicle_id", vIds).order("created_at", { ascending: false }).limit(2000) : { data: [] },
+  ]);
+  const chMap = Object.fromEntries(((chRows ?? []) as QueueChallenge[]).map((c) => [c.id, c]));
   const prevAd: Record<string, { ad: string | null; noAd: boolean }> = {};
   for (const r of (prevRows ?? []) as { vehicle_id: number; ad: string | null; no_ad: boolean | null }[]) if (!(r.vehicle_id in prevAd)) prevAd[r.vehicle_id] = { ad: r.ad, noAd: Boolean(r.no_ad) };
-  const avatars = usage.filter((u) => u.bucket === "avatars").reduce((s, u) => s + Number(u.bytes), 0);
-  const store = await photoStorage(usage.reduce((s, u) => s + Number(u.bytes), 0));
-  const used = store?.used ?? 0;
-  const total = store?.total ?? GB;
-  const pct = Math.min(100, (used / total) * 100);
 
   return (
     <div className="mx-auto max-w-3xl space-y-6 px-4 py-8">
       <Link href={`/${lang}/admin`} className="text-sm font-semibold text-sea-600 hover:underline">← {t.admin.title}</Link>
       <h1 className="font-display text-3xl font-extrabold">{t.queue.title} <span className="text-muted">· {photos.length}</span></h1>
 
-      <section className="rounded-card border border-line bg-surface p-4 shadow-card">
-        <div className="flex justify-between text-sm">
-          <span className="font-semibold">{t.queue.storage}</span>
-          <span className="text-muted">
-            {store ? fmt(t.queue.storageOf, { used: mb(used), total: `${Math.round(total / GB)} GB${store.r2 ? " · Cloudflare R2" : ""}` }) : "—"}
-          </span>
-        </div>
-        <div className="mt-2 h-2 overflow-hidden rounded-full bg-line">
-          <div className={`h-full rounded-full ${pct > 85 ? "bg-scrapped" : "bg-sea-500"}`} style={{ width: `${Math.max(pct, used ? 1 : 0)}%` }} />
-        </div>
-        {store?.r2 && <p className="mt-2 text-xs text-muted">{fmt(t.queue.storageAvatars, { used: mb(avatars) })}</p>}
-        {pct > 85 && <p className="mt-2 text-sm font-semibold text-scrapped">{t.queue.storageWarn}</p>}
-      </section>
+      <Suspense fallback={<div className="h-20 animate-pulse rounded-card bg-surface" />}>
+        <Storage usage={usage} t={t} />
+      </Suspense>
 
       {photos.length === 0 ? (
         <p className="rounded-card border border-line bg-surface p-8 text-center text-muted">{t.queue.empty}</p>
@@ -192,5 +176,29 @@ async function Queue({ lang }: { lang: Locale }) {
         )}
       </section>
     </div>
+  );
+}
+
+/** Заетото място. Отделно, защото се броят всички файлове в хранилището – снимките не чакат това. */
+async function Storage({ usage, t }: { usage: { bucket: string; bytes: number }[]; t: Awaited<ReturnType<typeof getDictionary>> }) {
+  const avatars = usage.filter((u) => u.bucket === "avatars").reduce((s, u) => s + Number(u.bytes), 0);
+  const store = await photoStorage(usage.reduce((s, u) => s + Number(u.bytes), 0));
+  const used = store?.used ?? 0;
+  const total = store?.total ?? GB;
+  const pct = Math.min(100, (used / total) * 100);
+  return (
+    <section className="rounded-card border border-line bg-surface p-4 shadow-card">
+      <div className="flex justify-between text-sm">
+        <span className="font-semibold">{t.queue.storage}</span>
+        <span className="text-muted">
+          {store ? fmt(t.queue.storageOf, { used: mb(used), total: `${Math.round(total / GB)} GB${store.r2 ? " · Cloudflare R2" : ""}` }) : "—"}
+        </span>
+      </div>
+      <div className="mt-2 h-2 overflow-hidden rounded-full bg-line">
+        <div className={`h-full rounded-full ${pct > 85 ? "bg-scrapped" : "bg-sea-500"}`} style={{ width: `${Math.max(pct, used ? 1 : 0)}%` }} />
+      </div>
+      {store?.r2 && <p className="mt-2 text-xs text-muted">{fmt(t.queue.storageAvatars, { used: mb(avatars) })}</p>}
+      {pct > 85 && <p className="mt-2 text-sm font-semibold text-scrapped">{t.queue.storageWarn}</p>}
+    </section>
   );
 }

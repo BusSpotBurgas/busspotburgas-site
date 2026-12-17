@@ -186,7 +186,7 @@ export async function getPhotoTotal() {
   cacheLife("minutes");
   cacheTag("photos");
   if (!hasSupabase) return 0;
-  const { count } = await createPublicClient().from("photos").select("id", { count: "exact", head: true }).eq("status", "approved");
+  const { count } = await createPublicClient().from("photos").select("id", { count: "exact" }).eq("status", "approved").limit(1);
   return count ?? 0;
 }
 
