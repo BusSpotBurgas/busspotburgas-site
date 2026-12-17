@@ -262,7 +262,7 @@ export function QueueItem({
         {mode === "edit" && (
           <AdminPhotoEditor
             id={p.id}
-            initial={{ fleet: p.vehicles?.fleet_number ?? "", line: p.line, kind: p.kind, place: p.place, ad: p.ad ?? "", description: p.description ?? "", shotOn: p.shot_on ?? "", also: (p.also_fleet ?? []).join(", "), lat: p.lat, lon: p.lon }}
+            initial={{ fleet: p.vehicles?.fleet_number ?? "", line: p.line, kind: p.kind, place: p.place, ad: p.ad ?? "", noAd: !p.ad && Boolean(p.no_ad), description: p.description ?? "", shotOn: p.shot_on ?? "", also: (p.also_fleet ?? []).join(", "), lat: p.lat, lon: p.lon }}
             t={t}
             ads={ads}
             onDone={() => setMode("none")}

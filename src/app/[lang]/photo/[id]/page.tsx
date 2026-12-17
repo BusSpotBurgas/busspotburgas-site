@@ -151,7 +151,7 @@ async function Photo({ params }: { params: PageProps<"/[lang]/photo/[id]">["para
                 t={t}
                 lang={lang}
                 bonuses={p.bonuses ?? []}
-                edit={{ fleet: num, line: p.line, kind: p.kind, place: p.place, ad: p.ad ?? "", description: p.description ?? "", shotOn: p.shot_on ?? "", also: (p.also_fleet ?? []).join(", "), lat: p.lat, lon: p.lon }}
+                edit={{ fleet: num, line: p.line, kind: p.kind, place: p.place, ad: p.ad ?? "", noAd: !p.ad && Boolean(p.no_ad), description: p.description ?? "", shotOn: p.shot_on ?? "", also: (p.also_fleet ?? []).join(", "), lat: p.lat, lon: p.lon }}
               />
             </MembersOnly>
           </Suspense>

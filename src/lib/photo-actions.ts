@@ -29,11 +29,12 @@ export type ActionResult = { ok?: boolean; error?: string; id?: string; status?:
 
 const clean = (v: unknown, max: number) => String(v ?? "").trim().replace(/\s+/g, " ").slice(0, max);
 
-/** При поправка на снимка: „няма реклама“ → отметката „Без реклама“; празно → отметката остава каквато е. */
-function adFields(v: unknown): { ad: string | null; no_ad?: boolean } {
+/** Реклама при поправка на снимка: написана или отметката „Без реклама“ – както при качване. */
+function adFields(v: unknown, noAd: unknown): { ad: string | null; no_ad: boolean; new_ad?: boolean } | { error: "ad" | "adNone" } {
+  if (noAd === true) return { ad: null, no_ad: true, new_ad: false };
   const ad = clean(v, 80);
-  if (!ad) return { ad: null };
-  return saysNoAd(ad) ? { ad: null, no_ad: true } : { ad, no_ad: false };
+  if (!ad) return { error: "ad" };
+  return saysNoAd(ad) ? { error: "adNone" } : { ad, no_ad: false };
 }
 
 /** Датата на снимане: празно → null; иначе ГГГГ-ММ-ДД между 2000 г. и днес; невалидна → "bad". */
@@ -285,7 +286,7 @@ export async function submitPhotoAction(input: {
 }
 
 /** Авторът поправя отказана/чакаща снимка → отива отново за одобрение. */
-export async function editPhotoAction(id: string, input: { fleet: string; kind: string; line: string; place: string; ad?: string; description?: string; shotOn?: string; also?: string; lat?: number | null; lon?: number | null }): Promise<ActionResult> {
+export async function editPhotoAction(id: string, input: { fleet: string; kind: string; line: string; place: string; ad?: string; noAd?: boolean; description?: string; shotOn?: string; also?: string; lat?: number | null; lon?: number | null }): Promise<ActionResult> {
   if (!UUID_RE.test(id)) return { error: "generic" };
   const db = await createSessionClient();
   const kind = input.kind as PhotoKind;
@@ -302,9 +303,11 @@ export async function editPhotoAction(id: string, input: { fleet: string; kind: 
   if (!also) return { error: "also" };
   const point = parsePoint(input.lat, input.lon);
   if (point === "bad") return { error: "generic" };
+  const adv = adFields(input.ad, input.noAd);
+  if ("error" in adv) return adv;
   const { error } = await db
     .from("photos")
-    .update({ vehicle_id: v.id, kind, line, place, ...adFields(input.ad), description: clean(input.description, 500) || null, shot_on: shotOn, also_fleet: also, lat: point.lat, lon: point.lon })
+    .update({ vehicle_id: v.id, kind, line, place, ...adv, description: clean(input.description, 500) || null, shot_on: shotOn, also_fleet: also, lat: point.lat, lon: point.lon })
     .eq("id", id);
   if (error) return { error: "generic" };
   await pingAdmins();
@@ -317,7 +320,7 @@ export async function editPhotoAction(id: string, input: { fleet: string; kind: 
  */
 export async function completeApprovedPhotoAction(
   id: string,
-  input: { place: string; ad?: string; description?: string; shotOn?: string; also?: string; lat?: number | null; lon?: number | null }
+  input: { place: string; ad?: string; noAd?: boolean; description?: string; shotOn?: string; also?: string; lat?: number | null; lon?: number | null }
 ): Promise<ActionResult> {
   if (!UUID_RE.test(id)) return { error: "generic" };
   const user = await getCurrentUser();
@@ -334,9 +337,11 @@ export async function completeApprovedPhotoAction(
   if (!also) return { error: "also" };
   const point = parsePoint(input.lat, input.lon);
   if (point === "bad") return { error: "generic" };
+  const adv = adFields(input.ad, input.noAd);
+  if ("error" in adv) return adv;
   const { error } = await db
     .from("photos")
-    .update({ place, ...adFields(input.ad), description: clean(input.description, 500) || null, shot_on: shotOn, also_fleet: also, lat: point.lat, lon: point.lon })
+    .update({ place, ...adv, description: clean(input.description, 500) || null, shot_on: shotOn, also_fleet: also, lat: point.lat, lon: point.lon })
     .eq("id", id);
   if (error) return { error: "generic" };
   refresh();
@@ -612,7 +617,7 @@ export async function rejectPhotoAction(id: string, reason: string, note: string
   return { ok: true };
 }
 
-export type AdminPhotoEdit = { fleet: string; line: string; kind: string; place: string; ad: string; description: string; shotOn: string; also: string; lat: number | null; lon: number | null };
+export type AdminPhotoEdit = { fleet: string; line: string; kind: string; place: string; ad: string; noAd: boolean; description: string; shotOn: string; also: string; lat: number | null; lon: number | null };
 
 /**
  * Админът поправя данните на снимка – в опашката или вече публикувана
@@ -637,11 +642,13 @@ export async function adminEditPhotoAction(id: string, input: AdminPhotoEdit): P
   if (!also) return { error: "also" };
   const point = parsePoint(input.lat, input.lon);
   if (point === "bad") return { error: "generic" };
+  const adv = adFields(input.ad, input.noAd);
+  if ("error" in adv) return adv;
   const { data: before } = await db.from("photos").select("user_id,status,also_fleet,vehicles(fleet_number)").eq("id", id).maybeSingle();
   if (!before) return { error: "generic" };
   const { error } = await db
     .from("photos")
-    .update({ vehicle_id: v.id, line, kind, place, ...adFields(input.ad), description: clean(input.description, 500) || null, shot_on: shotOn, also_fleet: also, lat: point.lat, lon: point.lon, edited_by_admin: true })
+    .update({ vehicle_id: v.id, line, kind, place, ...adv, description: clean(input.description, 500) || null, shot_on: shotOn, also_fleet: also, lat: point.lat, lon: point.lon, edited_by_admin: true })
     .eq("id", id);
   if (error) return { error: "generic" };
   if (before.status === "approved") {

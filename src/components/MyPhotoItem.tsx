@@ -6,7 +6,7 @@ import { useState, useTransition } from "react";
 import type { Dictionary } from "@/lib/i18n";
 import { completeApprovedPhotoAction, deletePhotoAction, editPhotoAction } from "@/lib/photo-actions";
 import { PHOTO_KINDS, publicPhotoUrl, sofiaDay, type PhotoKind, type PhotoRow } from "@/lib/photo-shared";
-import { AdInput } from "./AdInput";
+import { AdField } from "./AdInput";
 import { MapPicker } from "./MapPicker";
 import { FormError } from "./ui";
 
@@ -31,6 +31,7 @@ export function MyPhotoItem({ p, t, lang, ads = [] }: { p: PhotoRow & { preview?
     line: p.line,
     place: p.place,
     ad: p.ad ?? "",
+    noAd: !p.ad && Boolean(p.no_ad),
     description: p.description ?? "",
     shotOn: p.shot_on ?? "",
     also: (p.also_fleet ?? []).join(", "),
@@ -132,10 +133,7 @@ export function MyPhotoItem({ p, t, lang, ads = [] }: { p: PhotoRow & { preview?
             {t.upload.place}
             <input className={`${field} mt-1`} value={f.place} maxLength={80} onChange={(e) => setF({ ...f, place: e.target.value })} />
           </label>
-          <label className="text-xs font-medium">
-            {t.upload.ad}
-            <AdInput className={`${field} mt-1`} value={f.ad} onChange={(ad) => setF((x) => ({ ...x, ad }))} ads={ads} />
-          </label>
+          <AdField ad={f.ad} noAd={f.noAd} onChange={(a) => setF((x) => ({ ...x, ...a }))} ads={ads} t={t.upload} className={field} />
           <label className="text-xs font-medium">
             📅 {t.upload.shotOn}
             <input type="date" className={`${field} mt-1`} value={f.shotOn} min="2000-01-01" max={sofiaDay()} onChange={(e) => setF({ ...f, shotOn: e.target.value })} />
