@@ -7,6 +7,7 @@ import { requireUser } from "@/lib/auth";
 import { getDictionary, hasLocale, type Locale } from "@/lib/i18n";
 import { publicPhotoUrl, sofiaDay } from "@/lib/photo-shared";
 import { createSessionClient } from "@/lib/supabase/server";
+import { sofiaMidnight } from "@/lib/week";
 
 export const metadata: Metadata = { robots: { index: false, follow: false } };
 
@@ -78,10 +79,10 @@ async function Today({ lang, searchParams }: { lang: Locale; searchParams: Promi
   const sp = await searchParams;
   const today = sofiaDay();
   const day = typeof sp.d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(sp.d) ? sp.d : today;
-  const from = `${day}T00:00:00+02:00`;
+  const from = sofiaMidnight(day);
   const next = new Date(`${day}T12:00:00Z`);
   next.setUTCDate(next.getUTCDate() + 1);
-  const to = `${next.toISOString().slice(0, 10)}T00:00:00+02:00`;
+  const to = sofiaMidnight(next.toISOString().slice(0, 10));
   const days = Array.from({ length: 7 }, (_, i) => {
     const d = new Date(`${today}T12:00:00Z`);
     d.setUTCDate(d.getUTCDate() - i);

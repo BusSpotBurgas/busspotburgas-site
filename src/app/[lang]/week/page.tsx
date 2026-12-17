@@ -8,7 +8,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { getDictionary, hasLocale, type Locale } from "@/lib/i18n";
 import { PHOTO_COLS, type PhotoRow } from "@/lib/photo-shared";
 import { createSessionClient } from "@/lib/supabase/server";
-import { weekStart } from "@/lib/week";
+import { sofiaMidnight, weekStart } from "@/lib/week";
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/week">): Promise<Metadata> {
   const { lang } = await params;
@@ -29,11 +29,11 @@ async function Week({ lang }: { lang: Locale }) {
   const bg = lang !== "en";
   const [t, user] = await Promise.all([getDictionary(lang), getCurrentUser()]);
   const wk = weekStart();
-  const end = new Date(`${wk}T00:00:00+02:00`);
-  end.setDate(end.getDate() + 7);
+  const end = new Date(`${wk}T12:00:00Z`);
+  end.setUTCDate(end.getUTCDate() + 7);
   const db = await createSessionClient();
   const [photosQ, votesQ, winnersQ] = await Promise.all([
-    db.from("photos").select(`${PHOTO_COLS},reviewed_at`).eq("status", "approved").gte("reviewed_at", `${wk}T00:00:00+02:00`).lt("reviewed_at", end.toISOString()).order("reviewed_at", { ascending: false }).limit(200),
+    db.from("photos").select(`${PHOTO_COLS},reviewed_at`).eq("status", "approved").gte("reviewed_at", sofiaMidnight(wk)).lt("reviewed_at", sofiaMidnight(end.toISOString().slice(0, 10))).order("reviewed_at", { ascending: false }).limit(200),
     db.from("potw_votes").select("user_id,photo_id").eq("week", wk),
     db.from("weekly_awards").select("week,photo_id,votes").order("week", { ascending: false }).limit(6),
   ]);
@@ -68,7 +68,7 @@ async function Week({ lang }: { lang: Locale }) {
             <p className="text-xs font-bold uppercase tracking-wider text-amber-700">🏆 {bg ? "Победител миналата седмица" : "Last week's winner"}</p>
             <p className="font-display text-2xl font-extrabold">{lastPhoto.author_name}</p>
             <p className="text-sm text-muted">
-              {bg ? "седмицата от" : "week of"} {fmt(last.week)} · {last.votes} {bg ? "гласа" : "votes"}
+              {bg ? "седмицата от" : "week of"} {fmt(last.week)} · {last.votes} {bg ? (last.votes === 1 ? "глас" : "гласа") : "votes"}
             </p>
           </div>
         </section>
@@ -87,9 +87,9 @@ async function Week({ lang }: { lang: Locale }) {
                 <PhotoCard p={p} lang={lang} former={t.photo.formerSpotter} />
                 <div className="flex items-center justify-between gap-2">
                   {user && user.id !== p.user_id ? (
-                    <WeekVoteButton photoId={p.id} voted={mineVote === p.id} votes={count(p.id)} lang={lang} />
+                    <WeekVoteButton key={`${mineVote === p.id}-${count(p.id)}`} photoId={p.id} voted={mineVote === p.id} votes={count(p.id)} lang={lang} />
                   ) : (
-                    <span className="text-sm font-semibold text-muted">🏅 {count(p.id)} {bg ? "гласа" : "votes"}</span>
+                    <span className="text-sm font-semibold text-muted">🏅 {count(p.id)} {bg ? (count(p.id) === 1 ? "глас" : "гласа") : "votes"}</span>
                   )}
                 </div>
               </li>
@@ -116,7 +116,7 @@ async function Week({ lang }: { lang: Locale }) {
                 <div key={w.week}>
                   <PhotoCard p={p} lang={lang} former={t.photo.formerSpotter} />
                   <p className="mt-1 text-xs text-muted">
-                    {fmt(w.week)} · {w.votes} {bg ? "гласа" : "votes"}
+                    {fmt(w.week)} · {w.votes} {bg ? (w.votes === 1 ? "глас" : "гласа") : "votes"}
                   </p>
                 </div>
               ) : null;

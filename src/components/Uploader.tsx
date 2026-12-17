@@ -232,6 +232,7 @@ export function Uploader({
       setDescription("");
       setAlso([]);
       setAlsoInput("");
+      setJoined([]);
     } else {
       // Няма повече годни снимки – край на опашката
       setQueue((q) => q.slice(0, pos + 1));

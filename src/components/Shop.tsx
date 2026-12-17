@@ -55,7 +55,7 @@ function ItemVisual({ it, me }: { it: ShopItem; me: { name: string; avatar: stri
         <span className="absolute inset-x-3 top-8 h-5 rounded bg-white/90" />
       </span>
     );
-  if (it.kind === "badge") <span className="text-5xl drop-shadow-sm">{BADGE_EMOJI[it.id]}</span>;
+  if (it.kind === "badge") return <span className="text-5xl drop-shadow-sm">{BADGE_EMOJI[it.id]}</span>;
   if (it.kind === "title") return <span className="rounded-full bg-canvas px-3 py-1.5 text-center text-sm font-bold">{TITLES[it.id]?.bg ?? it.name}</span>;
   return (
     <span className="relative block h-16 w-full overflow-hidden rounded-xl bg-gradient-to-r from-sea-500 to-sea-700">
@@ -120,7 +120,8 @@ export function ShopClient({
       const r = await equipAction(slot, id);
       if ("error" in r) return flash(false, bg ? "Не стана – опитай пак." : "Failed – try again.");
       setEquip((e) => ({ ...e, [slot]: id }));
-      setTryOn((x) => ({ ...x, [slot]: undefined }));
+      // махаме ключа изцяло – „undefined“ би скрил току-що сложеното в прегледа
+      setTryOn((x) => Object.fromEntries(Object.entries(x).filter(([k]) => k !== slot)));
       flash(true, id ? (bg ? "Сложено ✔ Вижда се навсякъде в сайта." : "Equipped ✔ Visible everywhere.") : bg ? "Свалено." : "Removed.");
       router.refresh();
     });

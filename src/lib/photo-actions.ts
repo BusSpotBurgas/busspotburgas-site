@@ -6,6 +6,7 @@ import { getCurrentUser } from "./auth";
 import { layout, sendMail, SITE } from "./mail";
 import { deliver, notifyUsers, pingAdmins } from "./notify";
 import {
+  BONUSES,
   BONUS_KEYS,
   DAY_RE,
   FILE_LIMITS,
@@ -18,6 +19,7 @@ import {
   UUID_RE,
   publicPhotoUrl,
   saysNoAd,
+  type BonusKey,
   type PhotoKind,
   type RejectReason,
 } from "./photo-shared";
@@ -276,9 +278,20 @@ export async function submitPhotoAction(input: {
   await db.from("photo_private").insert({ photo_id: row.id, taken_at: taken });
 
   if (row.status === "approved") {
-    await publish(user.id, row.id); // снимка на админа – веднага
+    // снимка на админа – веднага; ако файловете не станат публични, не оставяме запис със счупена снимка
+    try {
+      await publish(user.id, row.id);
+    } catch (e) {
+      console.error("publish:", e);
+      await db.from("photos").delete().eq("id", row.id);
+      return { error: "generic" };
+    }
     refresh();
-    after(() => fanOutApproved(row.id));
+    after(async () => {
+      await fanOutApproved(row.id);
+      await notifyNewAd(row.id);
+      await pushFulfilledRequests(row.id);
+    });
   } else {
     after(() => pingAdmins()); // push до админите: ново за одобрение
   }
@@ -434,7 +447,7 @@ async function notifyAuthor(photoId: string, kind: "approved" | "rejected" | "ed
     const lang = en ? "en" : "bg";
     const t = {
       approved: { s: en ? `Your photo of ${num} is approved` : `Снимката ти на ${num} е одобрена`, l: en ? "It is now visible to everyone." : "Вече се вижда от всички." },
-      edited: { s: en ? `The admin corrected your photo of ${num}` : `Админът поправи снимката ти на ${num}`, l: en ? `The fleet number or line was corrected (now: ${num}, line ${row.line}).` : `Номерът или линията бяха поправени (сега: ${num}, линия ${row.line}).` },
+      edited: { s: en ? `The admin corrected your photo of ${num}` : `Админът поправи снимката ти на ${num}`, l: en ? `The photo details were corrected (now: vehicle ${num}, line ${row.line}).` : `Данните на снимката бяха поправени (сега: кола ${num}, линия ${row.line}).` },
       rejected: {
         s: en ? `Your photo of ${num} was not approved` : `Снимката ти на ${num} не е одобрена`,
         l: `${en ? "Reason" : "Причина"}: ${row.reject_reason ? REASON_TEXT[row.reject_reason][lang] : "—"}${row.reject_note ? ` – ${row.reject_note}` : ""}`,
@@ -540,10 +553,11 @@ export async function adminSetBonusesAction(id: string, keys: string[]): Promise
   refresh();
   updateTag(`photo:${id}`);
   const had = new Set((before?.bonuses as string[] | null) ?? []);
-  const added = keys.filter((k) => !had.has(k));
+  const added = keys.filter((k): k is BonusKey => k in BONUSES && !had.has(k));
+  const plus = added.reduce((s, k) => s + BONUSES[k].pts, 0); // само новите – старите вече са му казани
   if (added.length && before?.user_id) {
     const fleet = (before.vehicles as unknown as { fleet_number: string } | null)?.fleet_number ?? "";
-    after(() => notifyUsers([before.user_id as string], "bonus", { fleet, photo: id, count: total }));
+    after(() => notifyUsers([before.user_id as string], "bonus", { fleet, photo: id, count: plus }));
   }
   return { ok: true };
 }
@@ -553,14 +567,25 @@ export async function approvePhotoAction(id: string, flags: { night: boolean; ra
   const admin = await requireAdmin();
   if (!UUID_RE.test(id)) return { error: "generic" };
   const db = await createSessionClient();
+  // Първо файловете стават публични, после снимката се одобрява – иначе при грешка остава одобрена, но счупена
+  const { data: cur } = await db.from("photos").select("user_id,status").eq("id", id).maybeSingle();
+  if (!cur) return { error: "generic" };
+  try {
+    await publish(cur.user_id, id);
+  } catch (e) {
+    console.error("publish:", e);
+    return { error: "generic" };
+  }
   const { data: p, error } = await db
     .from("photos")
     .update({ status: "approved", reviewed_at: new Date().toISOString(), reviewed_by: admin.id, reject_reason: null, reject_note: null, is_night: !!flags.night, is_rain: !!flags.rain })
     .eq("id", id)
     .select("user_id")
     .single();
-  if (error || !p) return { error: "generic" };
-  await publish(p.user_id, id);
+  if (error || !p) {
+    if (cur.status !== "approved") await unpublish(id).catch(() => {});
+    return { error: "generic" };
+  }
   const bonus = await setBonuses(db, id, bonuses);
   refresh();
   // Известия, push и имейл – след като админът вече е получил отговор

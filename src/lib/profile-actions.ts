@@ -110,6 +110,10 @@ export async function claimVehicleAction(fleet: string): Promise<HolderResult> {
 export async function releaseVehicleAction(fleet: string): Promise<HolderResult> {
   const { db } = await session();
   const { data, error } = await db.rpc("release_vehicle", { p_fleet_number: String(fleet).slice(0, 10) });
+  if (!error) {
+    updateTag(`vehicle:${String(fleet).slice(0, 10)}`);
+    updateTag("fleet");
+  }
   return error ? "error" : (data as HolderResult);
 }
 

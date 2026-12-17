@@ -4,6 +4,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import { allRows } from "./all-rows";
 import { hasSupabase } from "./supabase/env";
 import { createPublicClient } from "./supabase/server";
+import { sofiaMidnight } from "./week";
 
 export type Crowns = { month: string; monthEn: string; top: Record<string, { place: 1 | 2 | 3; photos: number }> };
 
@@ -20,8 +21,8 @@ export async function getMonthCrowns(): Promise<Crowns> {
   const m = now.getMonth() === 0 ? 11 : now.getMonth() - 1;
   const out: Crowns = { month: MONTHS_BG[m], monthEn: MONTHS_EN[m], top: {} };
   if (!hasSupabase) return out;
-  const from = `${y}-${String(m + 1).padStart(2, "0")}-01T00:00:00+02:00`;
-  const to = m === 11 ? `${y + 1}-01-01T00:00:00+02:00` : `${y}-${String(m + 2).padStart(2, "0")}-01T00:00:00+02:00`;
+  const from = sofiaMidnight(`${y}-${String(m + 1).padStart(2, "0")}-01`);
+  const to = sofiaMidnight(m === 11 ? `${y + 1}-01-01` : `${y}-${String(m + 2).padStart(2, "0")}-01`);
   const db = createPublicClient();
   const data = await allRows<{ user_id: string | null }>((a, b) => db.from("photos").select("user_id").eq("status", "approved").gte("created_at", from).lt("created_at", to).order("id").range(a, b));
   const n = new Map<string, number>();

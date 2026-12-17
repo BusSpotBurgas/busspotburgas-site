@@ -212,7 +212,7 @@ async function Viewer({ photoId, authorId, t, lang, edit, bonuses }: { photoId: 
         {isAuthor && col?.ready && <CoverButton photoId={photoId} isCover={col.isCover} t={t.collect} />}
         {isAuthor && <DownloadOriginal id={photoId} label={t.photo.download} />}
         {isAuthor && approved && !(pins as { error?: unknown }).error && <PinButton photoId={photoId} pinned={pinned} lang={lang} />}
-        {user && !isAuthor && candidate && !wvotes.error && <WeekVoteButton photoId={photoId} voted={weekVotes.some((v) => v.user_id === user.id)} votes={weekVotes.length} lang={lang} />}
+        {user && !isAuthor && candidate && !wvotes.error && <WeekVoteButton key={`${weekVotes.some((v) => v.user_id === user.id)}-${weekVotes.length}`} photoId={photoId} voted={weekVotes.some((v) => v.user_id === user.id)} votes={weekVotes.length} lang={lang} />}
         {user && !isAuthor && <ClaimButton id={photoId} t={t.photo} />}
       </div>
       {isAuthor && col?.ready && <AlbumPicker photoId={photoId} albums={col.albums} t={t.collect} />}

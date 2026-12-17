@@ -95,12 +95,12 @@ const T: Record<string, (d: NotifData, l: L) => string> = {
   vehicle_report_done: (d, l) => (l === "bg" ? `✅ Поправихме данните на ${d.fleet} – благодарим за сигнала!` : `✅ We fixed the data for ${d.fleet} – thanks!`),
   vehicle_report_no: (d, l) => (l === "bg" ? `ℹ️ Проверихме данните на ${d.fleet} – изглеждат вярни. Благодарим за сигнала!` : `ℹ️ We checked ${d.fleet} – the data looks right. Thanks!`),
   new_ad: (d, l) => (l === "bg" ? `🎨 Твоята кола ${d.fleet} е с нова реклама: „${d.text}“` : `🎨 Your bus ${d.fleet} has a new advert: “${d.text}”`),
-  photo_of_week: (d, l) => (l === "bg" ? `🏅 Твоята снимка на ${d.fleet} е „Снимка на седмицата“ (${d.count} гласа)! +20 точки 🎉` : `🏅 Your photo of ${d.fleet} is the Photo of the week (${d.count} votes)! +20 points 🎉`),
+  photo_of_week: (d, l) => (l === "bg" ? `🏅 Твоята снимка на ${d.fleet} е „Снимка на седмицата“ (${d.count} ${Number(d.count) === 1 ? "глас" : "гласа"})! +20 точки 🎉` : `🏅 Your photo of ${d.fleet} is the Photo of the week (${d.count} votes)! +20 points 🎉`),
   gift: (d, l) => (l === "bg" ? `🎁 ${d.author} ти подари „${d.text}“ от магазина!${d.note ? ` – „${d.note}“` : ""}` : `🎁 ${d.author} gave you “${d.text}” from the shop!${d.note ? ` – “${d.note}”` : ""}`),
   daily_week: (d, l) => (l === "bg" ? `🔥 ${d.count} дни подред в сайта! Бонус +10 точки 🎁` : `🔥 ${d.count} days in a row! Bonus +10 points 🎁`),
   top_month: (d, l) =>
     l === "bg"
-      ? `🏆 Ти си ${d.rank}-ви спотър на ${d.text}! Подарък: ${d.rank === "1" ? "👑 корона" : d.rank === "2" ? "🥈 сребро" : "🥉 бронз"}, рамка на снимката и +${d.count} точки 🎁`
+      ? `🏆 Ти си ${({ "1": "1-ви", "2": "2-ри", "3": "3-ти" } as Record<string, string>)[d.rank ?? ""] ?? d.rank} спотър на ${d.text}! Подарък: ${d.rank === "1" ? "👑 корона" : d.rank === "2" ? "🥈 сребро" : "🥉 бронз"}, рамка на снимката и +${d.count} точки 🎁`
       : `🏆 You are the #${d.rank} spotter of ${d.text}! Gift: crown, avatar frame and +${d.count} points 🎁`,
   chronicle_new: (d, l) => (l === "bg" ? `📜 ${d.author} добави в хрониката на ${d.fleet}: „${d.text ?? ""}“ – чака одобрение` : `📜 ${d.author} added to the chronicle of ${d.fleet}: "${d.text ?? ""}" – needs approval`),
   chronicle_ok: (d, l) => (l === "bg" ? `📜 Записът ти в хрониката на ${d.fleet} е одобрен ✅` : `📜 Your chronicle entry for ${d.fleet} was approved ✅`),

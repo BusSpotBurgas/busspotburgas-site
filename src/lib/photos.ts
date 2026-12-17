@@ -95,8 +95,7 @@ export async function getLatestPhotos(limit = 12) {
 /** Снимките на влезлия спотър (всички статуси). Чете бисквитката – само в <Suspense>. */
 export async function getMyPhotos(uid: string) {
   const db = await createSessionClient();
-  const { data } = await db.from("photos").select(PHOTO_COLS).eq("user_id", uid).order("created_at", { ascending: false }).limit(200);
-  const rows = (data ?? []) as unknown as PhotoRow[];
+  const rows = await allRows<PhotoRow>((a, b) => db.from("photos").select(PHOTO_COLS).eq("user_id", uid).order("created_at", { ascending: false }).order("id").range(a, b));
   return withPrivatePreviews(db, rows.filter((r) => r.status !== "approved"), rows);
 }
 

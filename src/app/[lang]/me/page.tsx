@@ -86,7 +86,10 @@ async function Me({ lang }: { lang: Locale }) {
         total={game.total}
         ranks={t.ranks}
         earned={(earnedQ.data ?? []) as { id: string; progress: number; goal: number }[]}
-        cards={{ have: game.collected.length, all: fleet.vehicles.filter((v) => ["run", "new", "stop", "service"].includes(v.status)).length }}
+        cards={{
+          have: fleet.vehicles.filter((v) => game.collected.includes(v.fleet_number)).length,
+          all: fleet.vehicles.filter((v) => ["run", "new", "stop", "service"].includes(v.status) || game.collected.includes(v.fleet_number)).length,
+        }}
         days={days}
       />
 
