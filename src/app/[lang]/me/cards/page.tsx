@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { CardDeck, TIER, type CardItem, type Tier } from "@/components/Cards";
+import { NewCards } from "@/components/NewCards";
 import { allRows } from "@/lib/all-rows";
 import { requireUser } from "@/lib/auth";
 import { ACTIVE_STATUSES, getFleet } from "@/lib/fleet";
@@ -32,22 +33,29 @@ function tierOf(photos: number, days: number | null): Tier {
   return "common";
 }
 
+const daysAgo = (n: number) => new Date(Date.now() - n * 864e5).toISOString();
+
 async function Cards({ lang }: { lang: Locale }) {
   const user = await requireUser(lang, `/${lang}/me/cards`);
   const bg = lang !== "en";
   const db = await createSessionClient();
   const [fleet, mine] = await Promise.all([
     getFleet(),
-    allRows<{ id: string; vehicles: { fleet_number: string } | null }>((a, b) =>
-      db.from("photos").select("id,vehicles(fleet_number)").eq("user_id", user.id).eq("status", "approved").order("created_at", { ascending: false }).order("id").range(a, b)
+    allRows<{ id: string; created_at: string; reviewed_at: string | null; vehicles: { fleet_number: string } | null }>((a, b) =>
+      db.from("photos").select("id,created_at,reviewed_at,vehicles(fleet_number)").eq("user_id", user.id).eq("status", "approved").order("created_at", { ascending: false }).order("id").range(a, b)
     ),
   ]);
   // моята най-нова снимка на всяка кола – тя е картинката на картата
   const myPhoto = new Map<string, string>();
+  const gained = new Map<string, string>(); // кога е одобрена първата ми снимка на колата
   for (const p of mine) {
     const f = p.vehicles?.fleet_number;
-    if (f && !myPhoto.has(f)) myPhoto.set(f, p.id);
+    if (!f) continue;
+    if (!myPhoto.has(f)) myPhoto.set(f, p.id);
+    const at = p.reviewed_at ?? p.created_at;
+    if (!gained.has(f) || at < gained.get(f)!) gained.set(f, at);
   }
+  const weekAgo = daysAgo(7);
   const models = new Map(fleet.models.map((m) => [m.id, m]));
   const cards: CardItem[] = fleet.vehicles
     .filter((v) => (ACTIVE_STATUSES as string[]).includes(v.status) || myPhoto.has(v.fleet_number))
@@ -61,6 +69,7 @@ async function Cards({ lang }: { lang: Locale }) {
         cover: own ? publicPhotoUrl(own, "thumb") : null,
         mine: Boolean(own),
         photos: v.photos,
+        fresh: (gained.get(v.fleet_number) ?? "") > weekAgo,
       };
     })
     .sort((a, b) => Number(b.mine) - Number(a.mine) || ["legendary", "rare", "common"].indexOf(a.tier) - ["legendary", "rare", "common"].indexOf(b.tier) || a.fleet.localeCompare(b.fleet));
@@ -107,6 +116,7 @@ async function Cards({ lang }: { lang: Locale }) {
           })}
         </div>
       </div>
+      <NewCards uid={user.id} cards={cards} lang={lang} />
       <CardDeck cards={cards} lang={lang} />
       <p className="text-xs text-muted">
         {bg

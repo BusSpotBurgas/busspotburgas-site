@@ -4,6 +4,7 @@ import { updateTag } from "next/cache";
 import { getCurrentUser } from "./auth";
 import { deliver, notifyUsers, pingAdmins } from "./notify";
 import { UUID_RE } from "./photo-shared";
+import { isReaction, type Reaction } from "./reactions";
 import { createAdminClient, createSessionClient } from "./supabase/server";
 
 export type Result = { ok?: boolean; error?: string; value?: string | number | boolean };
@@ -162,17 +163,26 @@ export async function rateVehicleAction(fleet: string, r: { look: number; comfor
 
 // ── Харесвания ───────────────────────────────────────────────────────────
 
-export async function toggleLikeAction(photoId: string): Promise<Result> {
-  if (!UUID_RE.test(photoId)) return { error: "generic" };
+/** Слага, сменя или маха (null) моята реакция. */
+export async function setReactionAction(photoId: string, reaction: Reaction | null): Promise<Result> {
+  if (!UUID_RE.test(photoId) || (reaction !== null && !isReaction(reaction))) return { error: "generic" };
   const { db, user } = await me();
   if (!user.perms.includes("comment")) return { error: "noPerm" };
-  const { data: existing } = await db.from("photo_likes").select("photo_id").eq("photo_id", photoId).eq("user_id", user.id).maybeSingle();
-  const { error } = existing
-    ? await db.from("photo_likes").delete().eq("photo_id", photoId).eq("user_id", user.id)
-    : await db.from("photo_likes").insert({ photo_id: photoId, user_id: user.id });
-  if (error) return { error: "generic" };
+  if (reaction === null) {
+    const { error } = await db.from("photo_likes").delete().eq("photo_id", photoId).eq("user_id", user.id);
+    if (error) return { error: "generic" };
+  } else {
+    const row: Record<string, string> = { photo_id: photoId, user_id: user.id };
+    if (reaction !== "heart") row.reaction = reaction; // сърцето е по подразбиране в базата
+    const { error } = await db.from("photo_likes").insert(row);
+    if (error?.code === "23505") {
+      // вече имам реакция – сменя се
+      const { error: e2 } = await db.from("photo_likes").update({ reaction }).eq("photo_id", photoId).eq("user_id", user.id);
+      if (e2) return { error: "generic" };
+    } else if (error) return { error: "generic" };
+  }
   updateTag(`photo:${photoId}`);
-  return { ok: true, value: !existing };
+  return { ok: true };
 }
 
 // ── Коментари ────────────────────────────────────────────────────────────

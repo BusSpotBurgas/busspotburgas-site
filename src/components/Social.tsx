@@ -17,12 +17,10 @@ import {
   requestPartnerAction,
   submitDescriptionAction,
   toggleFollowAction,
-  toggleLikeAction,
   voteOwnerAction,
 } from "@/lib/social-actions";
 import { Avatar } from "./Avatar";
 import { SpotterName } from "./Cosmetics";
-import { LikeHeart } from "./LikeHeart";
 import { FormError, FormOk } from "./ui";
 
 type S = Dictionary["social"];
@@ -84,43 +82,6 @@ export function RateForm({ fleet, initial, t }: { fleet: string; initial: { look
       </button>
       <FormOk message={msg} />
     </div>
-  );
-}
-
-// ── Харесване ────────────────────────────────────────────────────────────
-
-export function LikeButton({ photoId, liked: initialLiked, count: initialCount, t, canLike }: { photoId: string; liked: boolean; count: number; t: S; canLike: boolean }) {
-  const [liked, setLiked] = useState(initialLiked);
-  const [count, setCount] = useState(initialCount);
-  const [burst, setBurst] = useState(0);
-  const [pending, start] = useTransition();
-  return (
-    <button
-      type="button"
-      disabled={!canLike || pending}
-      title={canLike ? t.like : t.loginToComment}
-      aria-pressed={liked}
-      onClick={() => {
-        // Сменя се веднага (не чака сървъра); при грешка се връща обратно
-        const was = liked;
-        setLiked(!was);
-        if (!was) setBurst((b) => b + 1);
-        setCount((c) => c + (was ? -1 : 1));
-        start(async () => {
-          const r = await toggleLikeAction(photoId);
-          if (!r.ok) {
-            setLiked(was);
-            setCount((c) => c + (was ? 1 : -1));
-          }
-        });
-      }}
-      className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 font-semibold transition ${
-        liked ? "border-scrapped/30 bg-scrapped/10 text-scrapped" : "border-line bg-surface hover:border-scrapped/40"
-      }`}
-    >
-      <LikeHeart on={liked} burst={burst} />
-      <span className="tabular-nums">{count}</span> <span className="sr-only">{t.likes}</span>
-    </button>
   );
 }
 

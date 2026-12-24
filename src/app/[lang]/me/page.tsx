@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
+import { NewCardsBadge } from "@/components/NewCards";
 import { HoldersList, ProfileHeader } from "@/components/ProfileCard";
 import { BadgeList, RankProgress, StickerAlbum } from "@/components/Game";
 import { Confetti } from "@/components/GameClient";
@@ -121,6 +122,7 @@ async function Me({ lang }: { lang: Locale }) {
         </Link>
         <Link href={`/${lang}/me/cards`} className="rounded-xl border border-line bg-surface px-4 py-2.5 text-sm font-semibold hover:border-sea-300">
           🃏 {lang === "en" ? "My cards" : "Моите карти"}
+          <NewCardsBadge uid={user.id} collected={game.collected} lang={lang} />
         </Link>
         <Link href={`/${lang}/messages`} className="rounded-xl border border-line bg-surface px-4 py-2.5 text-sm font-semibold hover:border-sea-300">
           💬 {t.threads.myTitle}

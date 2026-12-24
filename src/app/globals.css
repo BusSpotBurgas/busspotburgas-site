@@ -175,10 +175,31 @@ html.dark .heart[data-on] { color: #FB4B6E; }
     .tilt-shine { opacity: 1; animation: shine linear both; animation-timeline: view(); animation-range: entry 60% exit 40%; }
   }
 }
-html.dark .tilt .text-amber-700 { color: #FBBF24; }
-html.dark .tilt .text-violet-700 { color: #C4B5FD; }
-html.dark .tilt .text-slate-600 { color: #A3B3C2; }
+html.dark :is(.tilt, .flip) .text-amber-700 { color: #FBBF24; }
+html.dark :is(.tilt, .flip) .text-violet-700 { color: #C4B5FD; }
+html.dark :is(.tilt, .flip) .text-slate-600 { color: #A3B3C2; }
 @keyframes shine { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+
+/* Реакциите под снимката (LikeButton.tsx) */
+.react-item > span { transition: transform 150ms ease-out; }
+.react-item[data-over] > span { transform: translateY(-10px) scale(1.35); }
+@media (hover: hover) { .react-item:hover > span { transform: translateY(-6px) scale(1.25); } }
+@media (prefers-reduced-motion: no-preference) {
+  .react-tray { transform-origin: 28px 100%; animation: react-tray 220ms var(--ease-out); }
+  .react-item { animation: react-item 260ms var(--ease-out) both; }
+  .zoom[open] { animation: page-in 180ms ease-out; }
+}
+@keyframes react-tray { from { opacity: 0; transform: translateY(8px) scale(0.92); } }
+@keyframes react-item { from { opacity: 0; transform: translateY(14px) scale(0.6); } }
+
+/* Отваряне на нова карта (NewCards.tsx) */
+.flip { perspective: 1100px; }
+.flip-in { position: relative; transform-style: preserve-3d; transition: transform 760ms var(--ease-out); }
+.flip[data-up] .flip-in { transform: rotateY(180deg); }
+.flip-side { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.flip-back { background: repeating-linear-gradient(135deg, #0B6FA4 0 14px, #095C89 14px 28px); box-shadow: inset 0 0 0 4px #fff, inset 0 0 0 6px #0A4A6E; }
+.flip .flip-back::after { content: "🚌"; position: absolute; inset: 0; margin: auto; width: 96px; height: 96px; display: grid; place-items: center; border-radius: 50%; background: #fff; font-size: 52px; }
+@media (prefers-reduced-motion: no-preference) { .flip { animation: rise 420ms var(--ease-out) both; } }
 
 /* „Кой кого изпреварва“ (RaceChart.tsx) – цветовете са проверени и за далтонисти */
 :root { --race-1: #257de0; --race-2: #f47230; --race-3: #00b894; --race-4: #f2a600; --race-5: #ee7fac; --race-6: #008a17; }

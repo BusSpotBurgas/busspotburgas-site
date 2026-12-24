@@ -4,13 +4,45 @@ import Link from "next/link";
 import { useRef, useState, type PointerEvent } from "react";
 
 export type Tier = "legendary" | "rare" | "common";
-export type CardItem = { fleet: string; model: string; color: string; tier: Tier; cover: string | null; mine: boolean; photos: number };
+export type CardItem = { fleet: string; model: string; color: string; tier: Tier; cover: string | null; mine: boolean; photos: number; /** спечелена през последната седмица */ fresh?: boolean };
 
 export const TIER = {
   legendary: { bg: "Легендарна", en: "Legendary", icon: "💎", frame: "from-amber-300 via-yellow-200 to-amber-500", ring: "ring-amber-400", text: "text-amber-700", glow: "shadow-[0_0_18px_rgba(251,191,36,0.55)]" },
   rare: { bg: "Рядка", en: "Rare", icon: "🔮", frame: "from-violet-400 via-fuchsia-300 to-violet-600", ring: "ring-violet-400", text: "text-violet-700", glow: "shadow-[0_0_14px_rgba(167,139,250,0.5)]" },
   common: { bg: "Обикновена", en: "Common", icon: "🃏", frame: "from-slate-300 via-slate-100 to-slate-400", ring: "ring-slate-300", text: "text-slate-600", glow: "" },
 } as const;
+
+/** Лицето на картата (без рамката) */
+export function CardFace({ c, lang }: { c: CardItem; lang: string }) {
+  const bg = lang !== "en";
+  const T = TIER[c.tier];
+  return (
+    <div className={`relative flex h-full flex-col overflow-hidden rounded-[0.9rem] ${c.mine ? "bg-surface" : "bg-slate-800 text-white"}`}>
+      <div className="flex items-center justify-between px-2.5 pt-2 text-[11px] font-bold">
+        <span className={c.mine ? T.text : "text-white/60"}>
+          {T.icon} {bg ? T.bg : T.en}
+        </span>
+        <span className="size-2.5 rounded-full" style={{ background: c.color }} />
+      </div>
+      <div className="relative mx-2.5 mt-1.5 aspect-[4/3] overflow-hidden rounded-lg bg-canvas">
+        {c.mine && c.cover ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={c.cover} alt="" loading="lazy" draggable={false} className="size-full object-cover" />
+        ) : (
+          <div className={`grid size-full place-items-center text-4xl font-black ${c.mine ? "text-sea-300" : "bg-slate-700 text-white/30"}`}>?</div>
+        )}
+        {c.mine && c.tier !== "common" && <span className="tilt-shine" aria-hidden="true" />}
+      </div>
+      <div className="px-2.5 pb-2.5 pt-2">
+        <p className="num font-display text-2xl font-extrabold leading-none">{c.fleet}</p>
+        <p className={`mt-0.5 truncate text-[11px] ${c.mine ? "text-muted" : "text-white/50"}`}>{c.model}</p>
+        {!c.mine && <p className="mt-1 text-[11px] font-semibold text-amber-300">📸 {bg ? "Снимай, за да я вземеш" : "Photograph it to get it"}</p>}
+      </div>
+      {c.mine && <span className="tilt-glare" aria-hidden="true" />}
+      {c.mine && c.tier !== "common" && <span className={`tilt-holo ${c.tier === "legendary" ? "tilt-rainbow" : ""}`} aria-hidden="true" />}
+    </div>
+  );
+}
 
 /** Накланя картата под пръста/мишката. Пише направо CSS променливи – без прерисуване на React. */
 function useTilt() {
@@ -84,30 +116,7 @@ export function CardDeck({ cards, lang }: { cards: CardItem[]; lang: string }) {
                 href={c.mine ? `/${lang}/bus/${c.fleet}` : `/${lang}/upload?bus=${c.fleet}`}
                 className={`group block rounded-2xl bg-gradient-to-br p-[3px] ${c.mine ? `tilt ${T.frame} ${T.glow}` : "from-slate-700 to-slate-900"}`}
               >
-                <div className={`relative flex h-full flex-col overflow-hidden rounded-[0.9rem] ${c.mine ? "bg-surface" : "bg-slate-800 text-white"}`}>
-                  <div className="flex items-center justify-between px-2.5 pt-2 text-[11px] font-bold">
-                    <span className={c.mine ? T.text : "text-white/60"}>
-                      {T.icon} {bg ? T.bg : T.en}
-                    </span>
-                    <span className="size-2.5 rounded-full" style={{ background: c.color }} />
-                  </div>
-                  <div className="relative mx-2.5 mt-1.5 aspect-[4/3] overflow-hidden rounded-lg bg-canvas">
-                    {c.mine && c.cover ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={c.cover} alt="" loading="lazy" draggable={false} className="size-full object-cover" />
-                    ) : (
-                      <div className={`grid size-full place-items-center text-4xl font-black ${c.mine ? "text-sea-300" : "bg-slate-700 text-white/30"}`}>?</div>
-                    )}
-                    {c.mine && c.tier !== "common" && <span className="tilt-shine" aria-hidden="true" />}
-                  </div>
-                  <div className="px-2.5 pb-2.5 pt-2">
-                    <p className="num font-display text-2xl font-extrabold leading-none">{c.fleet}</p>
-                    <p className={`mt-0.5 truncate text-[11px] ${c.mine ? "text-muted" : "text-white/50"}`}>{c.model}</p>
-                    {!c.mine && <p className="mt-1 text-[11px] font-semibold text-amber-300">📸 {bg ? "Снимай, за да я вземеш" : "Photograph it to get it"}</p>}
-                  </div>
-                  {c.mine && <span className="tilt-glare" aria-hidden="true" />}
-                  {c.mine && c.tier !== "common" && <span className={`tilt-holo ${c.tier === "legendary" ? "tilt-rainbow" : ""}`} aria-hidden="true" />}
-                </div>
+                <CardFace c={c} lang={lang} />
               </Link>
             </li>
           );

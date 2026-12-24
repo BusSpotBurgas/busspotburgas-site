@@ -9,7 +9,9 @@ import { ClaimButton, DownloadOriginal, SwipeNav } from "@/components/PhotoClien
 import { PhotoWait } from "@/components/PhotoWait";
 import { MembersOnly } from "@/components/MembersOnly";
 import { ShareStory } from "@/components/ShareStory";
-import { Comments, FollowButton, LikeButton } from "@/components/Social";
+import { LikeButton } from "@/components/LikeButton";
+import { PhotoZoom } from "@/components/PhotoZoom";
+import { Comments, FollowButton } from "@/components/Social";
 import { AlbumPicker, CoverButton, SaveButton } from "@/components/Collect";
 import { getViewerCollect } from "@/lib/collect";
 import { getPhotoSocial, getViewerPhoto } from "@/lib/social";
@@ -54,6 +56,7 @@ async function Photo({ params }: { params: PageProps<"/[lang]/photo/[id]">["para
     <div className="bg-night">
       <SwipeNav prev={href(prev)} next={href(next)}>
         <div className="relative mx-auto max-w-6xl">
+          <PhotoZoom src={publicPhotoUrl(p.id, "display")} alt={`№ ${num}`} lang={lang}>
           <ViewTransition name={`photo-${p.id}`} share="shot" default="none">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
@@ -65,6 +68,7 @@ async function Photo({ params }: { params: PageProps<"/[lang]/photo/[id]">["para
             style={{ background: `url(${publicPhotoUrl(p.id, "thumb")}) center / cover` }}
           />
           </ViewTransition>
+          </PhotoZoom>
           {prev && (
             <Link href={href(prev)!} aria-label={t.photo.prev} className="absolute left-2 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-full bg-black/40 text-2xl text-white hover:bg-black/60">
               ‹
@@ -170,7 +174,7 @@ async function Photo({ params }: { params: PageProps<"/[lang]/photo/[id]">["para
 /** Харесване, коментари и бутони според това кой гледа. */
 async function Viewer({ photoId, authorId, t, lang, edit, bonuses }: { photoId: string; authorId: string | null; t: Dictionary; lang: string; edit: AdminPhotoEdit; bonuses: string[] }) {
   const [user, social] = await Promise.all([getCurrentUser(), getPhotoSocial(photoId)]);
-  const view = user ? await getViewerPhoto(user.id, photoId) : { liked: false, pending: [], followsAuthor: false };
+  const view = user ? await getViewerPhoto(user.id, photoId) : { reaction: null, pending: [], followsAuthor: false };
   const isAuthor = Boolean(user && user.id === authorId);
   const col = user ? await getViewerCollect(user.id, photoId, isAuthor).catch(() => null) : null;
   // 📌 витрина и 🏅 снимка на седмицата
@@ -212,7 +216,7 @@ async function Viewer({ photoId, authorId, t, lang, edit, bonuses }: { photoId: 
         </details>
       )}
       <div className="flex flex-wrap items-center gap-3">
-        <LikeButton photoId={photoId} liked={view.liked} count={social.likes} t={t.social} canLike={Boolean(user?.perms.includes("comment"))} />
+        <LikeButton photoId={photoId} mine={view.reaction} counts={social.reactions} t={t.social} canLike={Boolean(user?.perms.includes("comment"))} lang={lang} />
         {user && authorId && !isAuthor && <FollowButton type="spotter" id={authorId} following={view.followsAuthor} t={t.social} />}
         {col?.ready && <SaveButton photoId={photoId} saved={col.saved} t={t.collect} />}
         {isAuthor && col?.ready && <CoverButton photoId={photoId} isCover={col.isCover} t={t.collect} />}
