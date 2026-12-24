@@ -22,6 +22,7 @@ import {
 } from "@/lib/social-actions";
 import { Avatar } from "./Avatar";
 import { SpotterName } from "./Cosmetics";
+import { LikeHeart } from "./LikeHeart";
 import { FormError, FormOk } from "./ui";
 
 type S = Dictionary["social"];
@@ -91,6 +92,7 @@ export function RateForm({ fleet, initial, t }: { fleet: string; initial: { look
 export function LikeButton({ photoId, liked: initialLiked, count: initialCount, t, canLike }: { photoId: string; liked: boolean; count: number; t: S; canLike: boolean }) {
   const [liked, setLiked] = useState(initialLiked);
   const [count, setCount] = useState(initialCount);
+  const [burst, setBurst] = useState(0);
   const [pending, start] = useTransition();
   return (
     <button
@@ -102,6 +104,7 @@ export function LikeButton({ photoId, liked: initialLiked, count: initialCount, 
         // Сменя се веднага (не чака сървъра); при грешка се връща обратно
         const was = liked;
         setLiked(!was);
+        if (!was) setBurst((b) => b + 1);
         setCount((c) => c + (was ? -1 : 1));
         start(async () => {
           const r = await toggleLikeAction(photoId);
@@ -115,8 +118,8 @@ export function LikeButton({ photoId, liked: initialLiked, count: initialCount, 
         liked ? "border-scrapped/30 bg-scrapped/10 text-scrapped" : "border-line bg-surface hover:border-scrapped/40"
       }`}
     >
-      <span className="text-lg" aria-hidden="true">{liked ? "♥" : "♡"}</span>
-      {count} <span className="sr-only">{t.likes}</span>
+      <LikeHeart on={liked} burst={burst} />
+      <span className="tabular-nums">{count}</span> <span className="sr-only">{t.likes}</span>
     </button>
   );
 }

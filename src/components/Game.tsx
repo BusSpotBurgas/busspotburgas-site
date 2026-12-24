@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import type { Model } from "@/lib/fleet";
 import { fmt } from "@/lib/fmt";
 import { nextRank, type Badge, type BoardRow, type Rank } from "@/lib/game";
@@ -110,7 +111,7 @@ export function StickerAlbum({ models, numbers, collected, lang, t }: { models: 
 }
 
 /** Подиум за топ 3 + списък. */
-export function Board({ rows, unit, lang, t }: { rows: BoardRow[]; unit: string; lang: string; t: G }) {
+export function Board({ rows, unit, lang, t, between }: { rows: BoardRow[]; unit: string; lang: string; t: G; /** нещо между стълбичката и списъка */ between?: ReactNode }) {
   if (!rows.length) return <p className="rounded-card border border-line bg-surface p-6 text-center text-muted">{t.empty}</p>;
   const podium = [rows[1], rows[0], rows[2]].filter(Boolean);
   const steps = ["h-20 bg-[#AEBBC7]", "h-28 bg-[#E8A72B]", "h-14 bg-[#C98A5B]"];
@@ -131,6 +132,7 @@ export function Board({ rows, unit, lang, t }: { rows: BoardRow[]; unit: string;
           );
         })}
       </div>
+      {between}
       {rows.length > 3 && (
         <ol start={4} className="divide-y divide-line border-y border-line">
           {rows.slice(3).map((r, i) => (

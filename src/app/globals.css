@@ -142,6 +142,50 @@ button, [role="button"], summary { -webkit-user-select: none; user-select: none;
 @keyframes rise { from { opacity: 0; transform: translateY(28px); } }
 @keyframes reveal { from { opacity: 0.25; transform: translateY(22px) scale(0.975); } }
 
+/* Сърцето: пълни се от средата, „пука“ и пръска искри (LikeHeart.tsx, по примера на beUI) */
+.heart { position: relative; display: inline-grid; place-items: center; width: 22px; height: 22px; }
+.heart[data-on] { color: #E11D48; }
+html.dark .heart[data-on] { color: #FB4B6E; }
+.heart svg { width: 100%; height: 100%; }
+.heart-fill { clip-path: circle(0% at 50% 55%); transition: clip-path 180ms ease-out; }
+.heart[data-on] .heart-fill { clip-path: circle(75% at 50% 55%); transition-duration: 320ms; }
+.heart-pop { animation: heart-pop 420ms var(--ease-out); }
+.heart-burst { position: absolute; inset: 0; pointer-events: none; }
+.heart-burst::before { content: ""; position: absolute; inset: 0; border: 2px solid currentColor; border-radius: 50%; animation: heart-ring 420ms var(--ease-out) both; }
+.heart-burst i { position: absolute; left: 50%; top: 50%; width: 5px; height: 5px; margin: -2.5px; }
+.heart-burst i::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: currentColor; animation: heart-spark 520ms var(--ease-out) both; }
+.heart-burst i:nth-child(even)::before { background: #F2A600; animation-delay: 40ms; }
+@keyframes heart-pop { 0% { transform: scale(0.6); } 55% { transform: scale(1.22); } 100% { transform: scale(1); } }
+@keyframes heart-ring { from { opacity: 0.8; transform: scale(0.3); } to { opacity: 0; transform: scale(2.1); } }
+@keyframes heart-spark { 0% { opacity: 0; transform: translateY(-4px); } 30% { opacity: 1; } 100% { opacity: 0; transform: translateY(-25px) scale(0.4); } }
+
+/* Картите: накланят се под пръста, а редките блестят (Cards.tsx) */
+.tilt { transform: perspective(700px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform 420ms var(--ease-out); touch-action: pan-y pinch-zoom; -webkit-touch-callout: none; }
+.tilt[data-on] { transition-duration: 90ms; z-index: 1; position: relative; }
+.tilt-glare, .tilt-holo { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 250ms ease-out; }
+.tilt-glare { background: radial-gradient(circle at var(--gx, 50%) var(--gy, 50%), rgb(255 255 255 / 0.55), transparent 55%); }
+[data-on] .tilt-glare { opacity: 1; }
+.tilt-holo { background: repeating-linear-gradient(115deg, #a78bfa 0%, #f0abfc 12%, #67e8f9 24%, #a78bfa 36%); background-size: 260% 260%; background-position: var(--gx, 50%) var(--gy, 50%); mix-blend-mode: color; }
+.tilt-rainbow { background-image: repeating-linear-gradient(115deg, #ff6b6b 0%, #ffd93d 9%, #6bff95 18%, #4dd8ff 27%, #b18cff 36%, #ff6b6b 45%); }
+[data-on] .tilt-holo { opacity: 0.55; }
+/* на телефон: блясък, който минава през редките карти, докато превърташ */
+.tilt-shine { position: absolute; inset: 0; pointer-events: none; opacity: 0; background: linear-gradient(115deg, transparent 38%, rgb(255 255 255 / 0.6) 50%, transparent 62%); }
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .tilt-shine { opacity: 1; animation: shine linear both; animation-timeline: view(); animation-range: entry 60% exit 40%; }
+  }
+}
+html.dark .tilt .text-amber-700 { color: #FBBF24; }
+html.dark .tilt .text-violet-700 { color: #C4B5FD; }
+html.dark .tilt .text-slate-600 { color: #A3B3C2; }
+@keyframes shine { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+
+/* „Кой кого изпреварва“ (RaceChart.tsx) – цветовете са проверени и за далтонисти */
+:root { --race-1: #257de0; --race-2: #f47230; --race-3: #00b894; --race-4: #f2a600; --race-5: #ee7fac; --race-6: #008a17; }
+html.dark { --race-1: #338ced; --race-2: #e76624; --race-3: #00a888; --race-4: #d28e05; --race-5: #e24d8b; --race-6: #0aac23; }
+@media (prefers-reduced-motion: no-preference) { .race-in { animation: race-in 1100ms var(--ease-out) both; } }
+@keyframes race-in { from { clip-path: inset(-12px 100% -12px -12px); } to { clip-path: inset(-12px -12px -12px -12px); } }
+
 /* Снимката „прелита“ от списъка до голямата страница (ViewTransition в PhotoCard и photo/[id]) */
 ::view-transition { pointer-events: none; }
 ::view-transition-group(root), ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 140ms; }

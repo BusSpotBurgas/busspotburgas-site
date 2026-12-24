@@ -3,8 +3,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Board } from "@/components/Game";
+import { RaceChart } from "@/components/RaceChart";
+import { getCurrentUser } from "@/lib/auth";
 import { getFleet } from "@/lib/fleet";
 import { getLeaderboard, type BoardKind } from "@/lib/game";
+import { getRace } from "@/lib/race";
 import { TopVehicles } from "@/components/TopVehicles";
 import { TOP_PERIODS, type TopPeriod } from "@/lib/photos";
 import { getDictionary, hasLocale, type Locale } from "@/lib/i18n";
@@ -58,6 +61,12 @@ async function TopBuses({ lang, searchParams }: { lang: Locale; searchParams: Pa
   return <TopVehicles lang={lang} t={t.top} period={period} />;
 }
 
+// „Кой кого изпреварва“ – под стълбичката, при класациите с точки
+async function RaceBlock({ lang }: { lang: Locale }) {
+  const [race, user] = await Promise.all([getRace(), getCurrentUser()]);
+  return <RaceChart race={race} me={user?.id ?? null} lang={lang} />;
+}
+
 async function Rankings({ lang, searchParams }: { lang: Locale; searchParams: PageProps<"/[lang]/rankings">["searchParams"] }) {
   const [t, sp, fleet] = await Promise.all([getDictionary(lang), searchParams, getFleet()]);
   const kind = (KINDS.includes(sp.tab as BoardKind) ? sp.tab : "month") as BoardKind;
@@ -95,7 +104,13 @@ async function Rankings({ lang, searchParams }: { lang: Locale; searchParams: Pa
           ))}
         </nav>
       )}
-      <Board rows={rows} unit={unit} lang={lang} t={t.game} />
+      <Board
+        rows={rows}
+        unit={unit}
+        lang={lang}
+        t={t.game}
+        between={(kind === "month" || kind === "all") && <Suspense fallback={<div className="h-96 animate-pulse" />}><RaceBlock lang={lang} /></Suspense>}
+      />
     </div>
   );
 }
