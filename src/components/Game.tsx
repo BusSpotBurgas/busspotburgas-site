@@ -64,7 +64,7 @@ export function RankProgress({ total, rank, t, ranks }: { total: number; rank: R
         <span className="num font-bold">{total} <span className="font-sans text-xs font-normal text-muted">{t.points}</span></span>
       </div>
       <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-line">
-        <div className="h-full rounded-full bg-gradient-to-r from-sea-400 to-sea-600" style={{ width: `${pct}%` }} />
+        <div className="h-full rounded-full bg-sea-500" style={{ width: `${pct}%` }} />
       </div>
       <p className="mt-1 text-xs text-muted">{next ? fmt(t.nextRank, { rank: ranks[next.id], n: next.min - total }) : t.maxRank}</p>
     </div>

@@ -358,7 +358,7 @@ export function LegalPage({ kind, lang, title, updatedLabel }: { kind: "rules" |
   const sections = (kind === "rules" ? RULES : PRIVACY)[lang];
   return (
     <div className="mx-auto max-w-2xl px-4 py-10">
-      <h1 className="font-display text-3xl font-extrabold">{title}</h1>
+      <h1 className="font-display text-[clamp(1.9rem,8.5vw,3.2rem)] leading-[1.1]">{title}</h1>
       <p className="mt-2 text-sm text-muted">
         {updatedLabel}: {UPDATED[lang]}
       </p>

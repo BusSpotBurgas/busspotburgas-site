@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { addSeenCards, useSeenCards } from "@/lib/seen-cards";
-import { CardFace, TIER, type CardItem } from "./Cards";
+import { TIER, type CardItem } from "@/lib/card-tiers";
+import { CardFace } from "./Cards";
 
 const AT_ONCE = 10;
 const ORDER = { common: 0, rare: 1, legendary: 2 } as const;

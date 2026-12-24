@@ -282,19 +282,19 @@ export default async function UpdatesPage({ params }: PageProps<"/[lang]/updates
   return (
     <div className="mx-auto max-w-3xl space-y-8 px-4 py-8">
       <div>
-        <h1 className="font-display text-3xl font-extrabold">✨ {bg ? "Какво ново" : "What's new"}</h1>
+        <h1 className="font-display text-[clamp(1.9rem,8.5vw,3.2rem)] leading-[1.1]">{bg ? "Какво ново" : "What's new"}</h1>
         <p className="mt-1 text-muted">{bg ? "Какво се промени в сайта при всяко обновяване." : "What changed on the site in each update."}</p>
       </div>
       {RELEASES.map((r) => (
-        <section key={`${r.date}-${r.titleBg}`} className="space-y-4">
-          <div className="rounded-card bg-gradient-to-r from-sea-500 to-sea-700 p-5 text-white shadow-card">
-            <p className="text-sm font-semibold opacity-80">🗓 {r.date}</p>
-            <h2 className="font-display text-xl font-extrabold">{bg ? r.titleBg : r.titleEn}</h2>
+        <section key={`${r.date}-${r.titleBg}`}>
+          <div className="border-b-2 border-ink pb-3">
+            <p className="num text-sm text-sea-600">{r.date}</p>
+            <h2 className="mt-1 font-display text-2xl leading-tight">{bg ? r.titleBg : r.titleEn}</h2>
           </div>
-          <ul className="space-y-4">
+          <ul className="divide-y divide-line">
             {r.items.map((it) => (
-              <li key={it.bg} className="overflow-hidden rounded-card border border-line bg-surface shadow-card">
-                <div className="p-5">
+              <li key={it.bg} className="py-6">
+                <div>
                   <h3 className="font-display text-lg font-bold">
                     {it.icon} {bg ? it.bg : it.en}
                   </h3>
@@ -307,7 +307,7 @@ export default async function UpdatesPage({ params }: PageProps<"/[lang]/updates
                 </div>
                 {it.img && (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={it.img} alt="" loading="lazy" className="mx-auto block max-h-[28rem] w-auto max-w-full border-t border-line bg-canvas object-contain" />
+                  <img src={it.img} alt="" loading="lazy" className="mt-4 block max-h-[28rem] w-auto max-w-full rounded-2xl border border-line bg-canvas object-contain" />
                 )}
               </li>
             ))}

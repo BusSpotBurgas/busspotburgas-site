@@ -19,7 +19,7 @@ export default async function SpottersPage({ params }: PageProps<"/[lang]/spotte
   const s = t.spotters;
   return (
     <div className="mx-auto max-w-5xl space-y-5 px-4 py-8 sm:py-10">
-      <h1 className="font-display text-3xl font-extrabold tracking-tight sm:text-4xl">👥 {s.title}</h1>
+      <h1 className="font-display text-[clamp(1.9rem,8.5vw,3.2rem)] leading-[1.1]">{s.title}</h1>
       <p className="text-muted">{s.lead}</p>
       <SpotterDirectory
         spotters={spotters}

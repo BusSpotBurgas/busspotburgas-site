@@ -120,13 +120,13 @@ export function NoticeModal({
   return (
     <div className={`${inline ? "absolute" : "fixed"} inset-0 z-[60] grid place-items-center bg-black/40 p-4 print:hidden`} role={inline ? undefined : "dialog"} aria-modal={inline ? undefined : true} onClick={onClose}>
       <div className="w-full max-w-sm overflow-hidden rounded-card bg-surface text-center shadow-lift" onClick={(e) => e.stopPropagation()}>
-        <div className={`px-6 py-5 text-white ${n.kind === "maintenance" ? "bg-gradient-to-r from-amber-500 to-orange-600" : "bg-gradient-to-r from-sea-500 to-sea-700"}`}>
-          <h2 className="font-display text-xl font-extrabold">{n.title}</h2>
+        <div className={`border-t-8 px-6 pt-6 ${n.kind === "maintenance" ? "border-[#E8A72B]" : "border-sea-500"}`}>
+          <h2 className="font-display text-2xl leading-tight">{n.title}</h2>
         </div>
-        <div className="p-6">
+        <div className="p-6 pt-3">
           {n.body && <p className="whitespace-pre-line text-sm">{n.body}</p>}
           {n.block_uploads && (
-            <p className="mt-2 text-sm font-semibold text-amber-800">
+            <p className="notice-warn mt-2 text-sm font-semibold text-amber-800">
               🚫 {lang === "en" ? "Photo uploads are paused until" : "Качването на снимки е спряно до"} {timeOf(n.ends_at, lang)}
             </p>
           )}

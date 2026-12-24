@@ -16,7 +16,7 @@ export async function Showcase({ ids, lang, former, mine = false }: { ids: strin
   const rows = ((data ?? []) as unknown as PhotoRow[]).sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id));
   if (!rows.length) return null;
   return (
-    <section className="rounded-card border border-amber-200 bg-gradient-to-br from-amber-50 to-surface p-4 shadow-card">
+    <section className="rounded-card bg-canvas p-4">
       <h2 className="mb-3 font-display text-lg font-bold">📌 {bg ? "Витрина" : "Showcase"}</h2>
       <div className={`grid gap-3 ${rows.length === 1 ? "sm:grid-cols-1" : rows.length === 2 ? "sm:grid-cols-2" : "sm:grid-cols-3"}`}>
         {rows.map((p) => (

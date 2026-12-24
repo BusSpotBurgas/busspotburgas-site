@@ -175,6 +175,7 @@ html.dark .heart[data-on] { color: #FB4B6E; }
     .tilt-shine { opacity: 1; animation: shine linear both; animation-timeline: view(); animation-range: entry 60% exit 40%; }
   }
 }
+html.dark .notice-warn { color: #FBBF24; }
 html.dark :is(.tilt, .flip) .text-amber-700 { color: #FBBF24; }
 html.dark :is(.tilt, .flip) .text-violet-700 { color: #C4B5FD; }
 html.dark :is(.tilt, .flip) .text-slate-600 { color: #A3B3C2; }

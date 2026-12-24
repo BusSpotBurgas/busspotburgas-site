@@ -20,7 +20,7 @@ export default async function IdeasPage({ params }: PageProps<"/[lang]/ideas">) 
   const t = await getDictionary(lang);
   return (
     <div className="mx-auto max-w-3xl space-y-5 px-4 py-8 sm:py-10">
-      <h1 className="font-display text-3xl font-extrabold tracking-tight sm:text-4xl">💡 {t.ideas.title}</h1>
+      <h1 className="font-display text-[clamp(1.9rem,8.5vw,3.2rem)] leading-[1.1]">{t.ideas.title}</h1>
       <p className="text-muted">{t.ideas.lead}</p>
       <Suspense fallback={<div className="h-48 animate-pulse rounded-card bg-surface" />}>
         <MembersOnly lang={lang} t={t} next={`/${lang}/ideas`} show="card" cardTitle={t.ideas.guestTitle} cardLead={t.ideas.guestLead}>

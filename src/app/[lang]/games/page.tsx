@@ -22,7 +22,7 @@ export default async function GamesPage({ params }: PageProps<"/[lang]/games">) 
   const t = await getDictionary(lang);
   return (
     <div className="mx-auto max-w-4xl space-y-5 px-4 py-8 sm:py-10">
-      <h1 className="font-display text-3xl font-extrabold tracking-tight sm:text-4xl">🎮 {t.games.title}</h1>
+      <h1 className="font-display text-[clamp(1.9rem,8.5vw,3.2rem)] leading-[1.1]">{t.games.title}</h1>
       <p className="text-muted">{t.games.lead}</p>
       <Suspense fallback={<div className="h-96 animate-pulse rounded-card bg-surface" />}>
         <MembersOnly lang={lang} t={t} next={`/${lang}/games`} show="card" cardTitle={t.games.guestTitle} cardLead={t.games.guestLead}>

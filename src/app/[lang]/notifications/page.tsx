@@ -27,7 +27,7 @@ async function Notifications({ lang }: { lang: Locale }) {
   return (
     <div className="mx-auto max-w-2xl space-y-5 px-4 py-8">
       <MarkRead />
-      <h1 className="font-display text-3xl font-extrabold">{t.notif.title}</h1>
+      <h1 className="font-display text-[clamp(1.9rem,8.5vw,3.2rem)] leading-[1.1]">{t.notif.title}</h1>
       <section className="rounded-card border border-line bg-surface p-5 shadow-card">
         <h2 className="mb-2 font-display text-lg font-bold">{t.notif.pushTitle}</h2>
         <PushToggle t={t.notif} />

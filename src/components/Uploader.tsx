@@ -402,7 +402,7 @@ export function Uploader({
 
   return (
     <div className="mx-auto max-w-2xl px-4 py-8">
-      <h1 className="font-display text-3xl font-extrabold">{u.title}</h1>
+      <h1 className="font-display text-[clamp(1.9rem,8.5vw,3.2rem)] leading-[1.1]">{u.title}</h1>
       <p className="mt-2 text-muted">{u.lead}</p>
 
       {pausedUntil && (
@@ -804,7 +804,7 @@ export function Uploader({
               </div>
             )}
 
-            <div className="flex items-center justify-between gap-3 rounded-xl bg-gradient-to-r from-run/10 to-sea-50 px-4 py-3">
+            <div className="flex items-center justify-between gap-3 rounded-xl bg-canvas px-4 py-3">
               <span className="text-xs text-muted">
                 {pointsParts.map((x) => `+${x.n} ${x.l}`).join(" · ")}
               </span>

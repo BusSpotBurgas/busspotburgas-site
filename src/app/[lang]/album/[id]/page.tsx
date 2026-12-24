@@ -27,7 +27,7 @@ async function AlbumView({ params }: { params: PageProps<"/[lang]/album/[id]">["
   return (
     <div className="mx-auto max-w-6xl px-4 py-8">
       <Link href={`/${lang}/spotter/${album.user_id}`} className="text-sm font-semibold text-sea-600 hover:underline">← {fmt(t.collect.albumBy, { name })}</Link>
-      <h1 className="mt-2 font-display text-3xl font-extrabold">📁 {album.title}</h1>
+      <h1 className="mt-2 font-display text-[clamp(1.9rem,8.5vw,3.2rem)] leading-[1.1]">{album.title}</h1>
       <p className="mt-1 text-sm text-muted">{fmt(t.collect.photosCount, { n: photos.length })}</p>
       {photos.length === 0 ? (
         <p className="mt-6 rounded-card border border-line bg-surface p-6 text-center text-muted">{t.collect.albumEmpty}</p>

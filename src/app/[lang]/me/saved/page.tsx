@@ -25,7 +25,7 @@ async function Saved({ lang }: { lang: Locale }) {
   return (
     <div className="mx-auto max-w-6xl px-4 py-8">
       <Link href={`/${lang}/me`} className="text-sm font-semibold text-sea-600 hover:underline">← {t.me.title}</Link>
-      <h1 className="mt-2 font-display text-3xl font-extrabold">{t.collect.savedTitle}</h1>
+      <h1 className="mt-2 font-display text-[clamp(1.9rem,8.5vw,3.2rem)] leading-[1.1]">{t.collect.savedTitle}</h1>
       <p className="mt-2 text-muted">{t.collect.savedLead}</p>
       {photos.length === 0 ? (
         <p className="mt-6 rounded-card border border-line bg-surface p-6 text-center text-muted">{t.collect.savedEmpty}</p>

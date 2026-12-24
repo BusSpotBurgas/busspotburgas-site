@@ -2,10 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { CardDeck, TIER, type CardItem, type Tier } from "@/components/Cards";
+import { CardDeck } from "@/components/Cards";
 import { NewCards } from "@/components/NewCards";
 import { allRows } from "@/lib/all-rows";
 import { requireUser } from "@/lib/auth";
+import { TIER, type CardItem, type Tier } from "@/lib/card-tiers";
 import { ACTIVE_STATUSES, getFleet } from "@/lib/fleet";
 import { hasLocale, type Locale } from "@/lib/i18n";
 import { publicPhotoUrl } from "@/lib/photo-shared";
@@ -79,42 +80,39 @@ async function Cards({ lang }: { lang: Locale }) {
 
   return (
     <div className="mx-auto max-w-6xl space-y-6 px-4 py-8">
-      <Link href={`/${lang}/me`} className="text-sm font-semibold text-sea-600 hover:underline">
+      <Link href={`/${lang}/me`} className="mb-3 inline-block text-sm font-semibold text-sea-600 hover:underline">
         ← {bg ? "Моят профил" : "My profile"}
       </Link>
-      <div className="rounded-card bg-gradient-to-br from-ink via-sea-700 to-sea-500 p-6 text-white shadow-card">
-        <h1 className="font-display text-3xl font-extrabold">🃏 {bg ? "Моите колекционерски карти" : "My collectible cards"}</h1>
-        <p className="mt-1 text-white/80">
+      <div>
+        <h1 className="font-display text-[clamp(1.9rem,8.5vw,3.2rem)] leading-[1.1]">{bg ? "Моите колекционерски карти" : "My collectible cards"}</h1>
+        <p className="mt-2 max-w-2xl text-muted">
           {bg
             ? "Всяка кола е карта. Снимаш я и одобрят снимката – картата е твоя. Колкото по-рядко се снима една кола, толкова по-ценна е картата."
             : "Every bus is a card. Photograph it and get it approved – the card is yours. The rarer a bus is photographed, the more valuable its card."}
         </p>
-        <div className="mt-4 flex flex-wrap items-end gap-6">
-          <div>
-            <p className="font-display text-4xl font-extrabold">
-              {have}
-              <span className="text-xl text-white/60"> / {cards.length}</span>
-            </p>
-            <div className="mt-1 h-2 w-48 overflow-hidden rounded-full bg-white/20">
-              <div className="h-full rounded-full bg-amber-300" style={{ width: `${pct}%` }} />
-            </div>
-            <p className="mt-1 text-xs text-white/70">{pct}% {bg ? "от тестето" : "of the deck"}</p>
-          </div>
+      </div>
+      <div>
+        <p className="num text-5xl leading-none">
+          {have}
+          <span className="text-2xl text-muted"> / {cards.length}</span>
+        </p>
+        <div className="mt-4 h-2.5 overflow-hidden rounded-full bg-canvas" role="img" aria-label={`${pct}% ${bg ? "от тестето" : "of the deck"}`}>
+          <div className="h-full rounded-full bg-sea-500" style={{ width: `${pct}%` }} />
+        </div>
+        <dl className="mt-4 grid grid-cols-3 gap-4">
           {(Object.keys(TIER) as Tier[]).map((t) => {
             const [a, b] = count(t);
             return (
-              <div key={t} className="rounded-xl bg-white/10 px-3 py-2">
-                <p className="text-sm font-semibold">
-                  {TIER[t].icon} {bg ? TIER[t].bg : TIER[t].en}
-                </p>
-                <p className="font-display text-xl font-extrabold">
+              <div key={t}>
+                <dt className="text-sm text-muted">{bg ? TIER[t].bg : TIER[t].en}</dt>
+                <dd className="num text-xl">
                   {a}
-                  <span className="text-sm text-white/60"> / {b}</span>
-                </p>
+                  <span className="text-sm text-muted"> / {b}</span>
+                </dd>
               </div>
             );
           })}
-        </div>
+        </dl>
       </div>
       <NewCards uid={user.id} cards={cards} lang={lang} />
       <CardDeck cards={cards} lang={lang} />

@@ -28,7 +28,7 @@ async function MyPhotos({ lang }: { lang: Locale }) {
         ← {t.me.title}
       </Link>
       <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="font-display text-3xl font-extrabold">{t.myPhotos.title}</h1>
+        <h1 className="font-display text-[clamp(1.9rem,8.5vw,3.2rem)] leading-[1.1]">{t.myPhotos.title}</h1>
         <Link href={`/${lang}/upload`} className="rounded-xl bg-sea-500 px-4 py-2.5 font-semibold text-white hover:bg-sea-600">
           + {t.upload.title}
         </Link>

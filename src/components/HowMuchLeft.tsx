@@ -15,7 +15,7 @@ function Row({ icon, title, sub, pct, href }: { icon: string; title: string; sub
           <span className="shrink-0 text-xs font-semibold text-muted">{sub}</span>
         </span>
         <span className="mt-1 block h-2 overflow-hidden rounded-full bg-line">
-          <span className="block h-full rounded-full bg-gradient-to-r from-sea-400 to-sea-600" style={{ width: `${Math.max(3, Math.min(100, pct))}%` }} />
+          <span className="block h-full rounded-full bg-sea-500" style={{ width: `${Math.max(3, Math.min(100, pct))}%` }} />
         </span>
       </span>
     </>

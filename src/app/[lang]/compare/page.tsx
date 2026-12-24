@@ -23,7 +23,7 @@ export default async function ComparePage({ params, searchParams }: PageProps<"/
   const t = await getDictionary(lang);
   return (
     <div className="mx-auto max-w-5xl px-4 py-8 sm:py-10">
-      <h1 className="font-display text-3xl font-extrabold tracking-tight sm:text-4xl">⚖️ {t.compare.title}</h1>
+      <h1 className="font-display text-[clamp(1.9rem,8.5vw,3.2rem)] leading-[1.1]">{t.compare.title}</h1>
       <p className="mt-2 max-w-2xl text-muted">{t.compare.lead}</p>
       <Suspense fallback={<div className="mt-6 h-64 animate-pulse rounded-card bg-surface" />}>
         <Compare lang={lang} t={t} searchParams={searchParams} />

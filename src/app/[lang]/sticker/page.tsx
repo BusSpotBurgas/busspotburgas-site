@@ -91,7 +91,7 @@ async function Sticker({ lang, searchParams }: { lang: Locale; searchParams: Pro
   return (
     <div className="mx-auto max-w-4xl space-y-6 px-4 py-8 print:max-w-none print:p-0">
       <div className="space-y-3 print:hidden">
-        <h1 className="font-display text-3xl font-extrabold">🏷 {bg ? "Стикер с QR код" : "Sticker with QR code"}</h1>
+        <h1 className="font-display text-[clamp(1.9rem,8.5vw,3.2rem)] leading-[1.1]">{bg ? "Стикер с QR код" : "Sticker with QR code"}</h1>
         <p className="text-muted">
           {bg
             ? "Направи си стикер по свой вкус и го разпечатай. Който сканира кода, отива направо в сайта – или на страницата на колата, ако напишеш номер."

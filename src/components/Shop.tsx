@@ -150,26 +150,24 @@ export function ShopClient({
       {boom > 0 && <Confetti key={boom} fire />}
 
       {/* Горе: магазин + монети */}
-      <div className="relative overflow-hidden rounded-[1.8rem] bg-gradient-to-br from-ink via-sea-800 to-sea-600 p-6 text-white shadow-lift sm:p-8">
-        <div className="pointer-events-none absolute -right-10 -top-10 size-56 rounded-full bg-amber-300/20 blur-3xl" />
-        <div className="pointer-events-none absolute bottom-0 right-6 w-64 opacity-20">
+      <div className="relative overflow-hidden rounded-card bg-sea-500 p-6 text-white sm:p-8">
+        <div className="pointer-events-none absolute bottom-0 right-72 hidden w-64 opacity-20 lg:block">
           <BusSilhouette kind="18m" color="#ADD8F0" className="w-full" />
         </div>
         <div className="relative flex flex-wrap items-end justify-between gap-6">
           <div>
-            <p className="text-xs font-bold uppercase tracking-[0.2em] text-amber-300">busspotburgas</p>
-            <h1 className="mt-1 font-display text-3xl font-extrabold sm:text-4xl">🛍 {bg ? "Магазин" : "Shop"}</h1>
-            <p className="mt-2 max-w-md text-sm text-white/75">
+            <h1 className="font-display text-[clamp(1.9rem,8.5vw,3.2rem)] leading-[1.1]">{bg ? "Магазин" : "Shop"}</h1>
+            <p className="mt-2 max-w-md text-white/90">
               {bg
                 ? "Направи профила си уникален. Монетите идват от точките ти – като харчиш, рангът и мястото ти в класациите НЕ падат."
                 : "Make your profile unique. Coins come from your points – spending them does NOT lower your rank."}
             </p>
           </div>
-          <div className="flex flex-col items-end gap-2">
-          <div className="rounded-2xl bg-white/10 px-5 py-3 text-right ring-1 ring-white/20 backdrop-blur">
-            <p className="text-xs font-semibold uppercase tracking-wider text-white/70">{bg ? "Твоите монети" : "Your coins"}</p>
-            <p className="font-display text-4xl font-extrabold text-amber-300">
-              🪙 <Coins value={coins} />
+          <div className="flex flex-col items-start gap-3 sm:items-end">
+          <div className="sm:text-right">
+            <p className="text-sm text-white/85">{bg ? "Твоите монети" : "Your coins"}</p>
+            <p className="num text-5xl leading-none text-amber-300">
+              <Coins value={coins} />
             </p>
           </div>
           <DailyChest
@@ -191,7 +189,7 @@ export function ShopClient({
       </div>
 
       {isAdmin && (
-        <p className="rounded-card border border-amber-300 bg-gradient-to-r from-amber-50 to-orange-50 p-4 text-sm font-semibold text-amber-900">
+        <p className="rounded-card bg-sand p-4 text-sm font-semibold text-amber-900">
           👑 {bg ? "Ти си админ – всичко в магазина е безплатно за теб. Натисни „Сложи“ на каквото искаш." : "You are an admin – everything in the shop is free for you. Just press “Equip”."}
         </p>
       )}
@@ -270,7 +268,7 @@ export function ShopClient({
 
           {/* Заслужени титли */}
           {tab === "title" && (
-            <div className="rounded-card border border-amber-200 bg-gradient-to-br from-amber-50 to-surface p-4">
+            <div className="rounded-card bg-canvas p-4">
               <p className="font-display text-lg font-bold">🏅 {bg ? "Заслужени титли" : "Earned titles"}</p>
               <p className="text-xs text-muted">{bg ? "Не се купуват – отключваш ги с това, което правиш. Безплатни са." : "Not for sale – you unlock them by what you do. Free."}</p>
               <ul className="mt-3 grid gap-2 sm:grid-cols-2">
@@ -368,7 +366,7 @@ export function ShopClient({
       {confirm && (
         <div className="fixed inset-0 z-[70] grid place-items-center bg-black/50 p-4" role="dialog" aria-modal="true" onClick={() => !pending && setConfirm(null)}>
           <div className="w-full max-w-sm overflow-hidden rounded-[1.6rem] bg-surface text-center shadow-lift" onClick={(e) => e.stopPropagation()}>
-            <div className="bg-gradient-to-br from-ink to-sea-600 px-6 py-6 text-white">
+            <div className="bg-sea-500 px-6 py-6 text-white">
               <p className="text-xs font-bold uppercase tracking-[0.2em] text-amber-300">{bg ? RARITY_UI[confirm.rarity].bg : RARITY_UI[confirm.rarity].en}</p>
               <div className="my-3 grid place-items-center">
                 <ItemVisual it={confirm} me={me} />
@@ -380,7 +378,7 @@ export function ShopClient({
                 {bg ? "Ще похарчиш" : "You will spend"} <b className="text-amber-700">🪙 {confirm.price}</b>. {bg ? "Остават ти" : "You will have"} <b>🪙 {coins - confirm.price}</b>.
               </p>
               <p className="mt-1 text-xs text-muted">{bg ? "Остава твое завинаги. Рангът ти не се променя." : "Yours forever. Your rank does not change."}</p>
-              <button type="button" disabled={pending} onClick={() => doBuy(confirm)} className="mt-4 w-full rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 py-3 font-bold text-white disabled:opacity-60">
+              <button type="button" disabled={pending} onClick={() => doBuy(confirm)} className="mt-4 w-full rounded-xl bg-[#E8A72B] py-3 font-bold text-[#0F1B26] disabled:opacity-60">
                 {pending ? "…" : bg ? "Купи и сложи" : "Buy and equip"}
               </button>
               <button type="button" disabled={pending} onClick={() => setConfirm(null)} className="mt-2 w-full rounded-xl py-2 text-sm font-semibold text-muted hover:bg-canvas">
@@ -427,7 +425,7 @@ function Guide({ lang, onClose }: { lang: string; onClose: () => void }) {
   return (
     <div className="fixed inset-0 z-[75] grid place-items-center bg-black/50 p-3 sm:p-6" role="dialog" aria-modal="true" onClick={onClose}>
       <div className="flex max-h-[90dvh] w-full max-w-2xl flex-col overflow-hidden rounded-[1.6rem] bg-surface shadow-lift" onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-center justify-between gap-3 bg-gradient-to-r from-ink to-sea-600 px-5 py-4 text-white">
+        <div className="flex items-center justify-between gap-3 bg-sea-500 px-5 py-4 text-white">
           <h2 className="font-display text-xl font-extrabold">📖 {L === "bg" ? "Как работи магазинът" : "How the shop works"}</h2>
           <button type="button" onClick={onClose} className="grid size-9 place-items-center rounded-full bg-white/15 text-lg hover:bg-white/25" aria-label={L === "bg" ? "Затвори" : "Close"}>
             ✕

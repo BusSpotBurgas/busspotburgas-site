@@ -18,7 +18,7 @@ export default async function RequestsPage({ params, searchParams }: PageProps<"
   const bg = lang !== "en";
   return (
     <div className="mx-auto max-w-3xl space-y-6 px-4 py-8">
-      <h1 className="font-display text-3xl font-extrabold">📣 {bg ? "Заявки за снимки" : "Photo requests"}</h1>
+      <h1 className="font-display text-[clamp(1.9rem,8.5vw,3.2rem)] leading-[1.1]">{bg ? "Заявки за снимки" : "Photo requests"}</h1>
       <p className="text-muted">
         {bg
           ? "Искаш снимка на някоя кола – с нова реклама, отвътре, нощем? Пусни заявка. Първият, който качи одобрена снимка на колата след заявката, взима +15 бонус точки."

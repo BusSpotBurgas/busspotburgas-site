@@ -27,7 +27,7 @@ async function MyAlbums({ lang }: { lang: Locale }) {
     <div className="mx-auto max-w-6xl space-y-5 px-4 py-8">
       <Link href={`/${lang}/me`} className="text-sm font-semibold text-sea-600 hover:underline">← {t.me.title}</Link>
       <div>
-        <h1 className="font-display text-3xl font-extrabold">{t.collect.myAlbumsTitle}</h1>
+        <h1 className="font-display text-[clamp(1.9rem,8.5vw,3.2rem)] leading-[1.1]">{t.collect.myAlbumsTitle}</h1>
         <p className="mt-2 text-muted">{t.collect.albumsLead}</p>
       </div>
       <div className="max-w-lg">

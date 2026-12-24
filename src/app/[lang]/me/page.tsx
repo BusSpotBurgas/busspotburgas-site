@@ -95,7 +95,7 @@ async function Me({ lang }: { lang: Locale }) {
       />
 
       {days > 0 && (
-        <div className="flex flex-wrap items-center gap-3 rounded-card border border-orange-200 bg-gradient-to-r from-orange-50 to-amber-50 p-4">
+        <div className="flex flex-wrap items-center gap-3 rounded-card bg-canvas p-4">
           <span className="text-3xl" aria-hidden="true">🔥</span>
           <div className="min-w-0 flex-1">
             <p className="font-display text-lg font-extrabold">
@@ -107,7 +107,7 @@ async function Me({ lang }: { lang: Locale }) {
           </div>
           <div className="flex gap-1" aria-hidden="true">
             {Array.from({ length: 7 }, (_, i) => (
-              <span key={i} className={`size-3 rounded-full ${i < days % 7 || (days % 7 === 0 && days > 0) ? "bg-orange-500" : "bg-orange-200"}`} />
+              <span key={i} className={`size-3 rounded-full ${i < days % 7 || (days % 7 === 0 && days > 0) ? "bg-orange-500" : "bg-line"}`} />
             ))}
           </div>
         </div>

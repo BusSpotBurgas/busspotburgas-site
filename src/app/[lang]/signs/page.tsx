@@ -19,7 +19,7 @@ export default async function SignsPage({ params }: PageProps<"/[lang]/signs">) 
   const dests = SIGN_CODES;
   return (
     <div className="mx-auto max-w-4xl px-4 py-8 sm:py-10">
-      <h1 className="font-display text-3xl font-extrabold tracking-tight sm:text-4xl">{t.signs.title}</h1>
+      <h1 className="font-display text-[clamp(1.9rem,8.5vw,3.2rem)] leading-[1.1]">{t.signs.title}</h1>
       <p className="mt-2 max-w-2xl text-muted">{t.signs.lead}</p>
       <div className="mt-6">
         <SignSimulator dests={dests} l={t.signs} />

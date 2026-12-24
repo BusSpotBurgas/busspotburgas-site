@@ -45,7 +45,7 @@ export default async function ModelsPage({ params }: PageProps<"/[lang]/models">
   const t = await getDictionary(lang);
   return (
     <div className="mx-auto max-w-5xl space-y-5 px-4 py-8 sm:py-10">
-      <h1 className="font-display text-3xl font-extrabold tracking-tight sm:text-4xl">⚖️ {t.models.title}</h1>
+      <h1 className="font-display text-[clamp(1.9rem,8.5vw,3.2rem)] leading-[1.1]">{t.models.title}</h1>
       <p className="text-muted">{t.models.lead}</p>
       <Suspense fallback={<div className="h-96 animate-pulse rounded-card bg-surface" />}>
         <Inner lang={lang} />

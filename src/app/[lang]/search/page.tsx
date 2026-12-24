@@ -22,7 +22,7 @@ export default async function SearchPage({ params, searchParams }: PageProps<"/[
   const t = await getDictionary(lang);
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:py-10">
-      <h1 className="font-display text-3xl font-extrabold tracking-tight sm:text-4xl">{t.search.title}</h1>
+      <h1 className="font-display text-[clamp(1.9rem,8.5vw,3.2rem)] leading-[1.1]">{t.search.title}</h1>
       <Suspense fallback={<SearchBox lang={lang} t={t} q="" />}>
         <Results lang={lang} t={t} searchParams={searchParams} />
       </Suspense>
