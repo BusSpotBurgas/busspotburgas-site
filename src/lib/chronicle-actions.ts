@@ -32,7 +32,7 @@ export async function addEventAction(fleet: string, input: { date: string; kind:
     const { data: admins } = await createAdminClient().from("profiles").select("id").eq("role", "admin");
     await notifyUsers((admins ?? []).map((a) => a.id as string), "chronicle_new", { fleet, author: user.profile.display_name ?? "spotter", text: text.slice(0, 100) });
   }
-  revalidatePath(`/[lang]/bus/${fleet}`, "page");
+  revalidatePath("/[lang]/bus/[number]", "page");
   return { ok: true, pending };
 }
 
@@ -53,7 +53,7 @@ export async function reviewEventAction(id: number, approve: boolean): Promise<{
     await notifyUsers([data.user_id as string], approve ? "chronicle_ok" : "chronicle_no", { fleet, text: String(data.text).slice(0, 80) });
   }
   revalidatePath("/[lang]/admin/chronicle", "page");
-  if (fleet) revalidatePath(`/[lang]/bus/${fleet}`, "page");
+  if (fleet) revalidatePath("/[lang]/bus/[number]", "page");
   return { ok: true };
 }
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 
 /**
  * Лека коледна украса: сняг + лампички под горната лента (класът `xmas` на <html>, виж globals.css).
@@ -73,79 +73,7 @@ export function XmasToggle({ label, variant = "icon" }: { label: { on: string; o
   );
 }
 
-/** Снегът – малко снежинки, бавно; спира, когато разделът не се гледа или човек иска по-малко движение. */
+/** Снегът – само два слоя, които видеокартата мести (globals.css, .snow); не товари телефона. */
 export function Snow() {
-  const on = useXmas();
-  const ref = useRef<HTMLCanvasElement>(null);
-
-  useEffect(() => {
-    if (!on) return;
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const cv = ref.current;
-    if (!cv) return;
-    const ctx = cv.getContext("2d");
-    if (!ctx) return;
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
-    let w = 0;
-    let h = 0;
-    const resize = () => {
-      w = window.innerWidth;
-      h = window.innerHeight;
-      cv.width = w * dpr;
-      cv.height = h * dpr;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    };
-    resize();
-    const count = Math.round(Math.min(60, Math.max(20, w / 25)));
-    const flakes = Array.from({ length: count }, () => ({
-      x: Math.random() * w,
-      y: Math.random() * h,
-      r: 1 + Math.random() * 2.2,
-      s: 0.25 + Math.random() * 0.6,
-      d: Math.random() * Math.PI * 2,
-    }));
-    let raf = 0;
-    let last = performance.now();
-    const frame = (now: number) => {
-      const dt = Math.min(50, now - last) / 16.7;
-      last = now;
-      ctx.clearRect(0, 0, w, h);
-      // на светлата тема белият сняг не се вижда – там е леко синкав
-      const dark = document.documentElement.classList.contains("dark");
-      ctx.fillStyle = dark ? "rgba(255,255,255,0.85)" : "rgba(140,185,225,0.75)";
-      ctx.shadowColor = dark ? "rgba(120,160,200,0.6)" : "rgba(60,120,180,0.35)";
-      ctx.shadowBlur = 2;
-      for (const f of flakes) {
-        f.y += f.s * dt;
-        f.d += 0.01 * dt;
-        f.x += Math.sin(f.d) * 0.3 * dt;
-        if (f.y > h + 5) {
-          f.y = -5;
-          f.x = Math.random() * w;
-        }
-        ctx.beginPath();
-        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      raf = requestAnimationFrame(frame);
-    };
-    const start = () => {
-      cancelAnimationFrame(raf);
-      last = performance.now();
-      raf = requestAnimationFrame(frame);
-    };
-    const vis = () => (document.hidden ? cancelAnimationFrame(raf) : start());
-    start();
-    window.addEventListener("resize", resize);
-    document.addEventListener("visibilitychange", vis);
-    return () => {
-      cancelAnimationFrame(raf);
-      window.removeEventListener("resize", resize);
-      document.removeEventListener("visibilitychange", vis);
-      ctx.clearRect(0, 0, w, h);
-    };
-  }, [on]);
-
-  if (!on) return null;
-  return <canvas ref={ref} aria-hidden="true" className="pointer-events-none fixed inset-0 z-30 h-full w-full" />;
+  return useXmas() ? <div aria-hidden="true" className="snow" /> : null;
 }

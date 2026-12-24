@@ -1,6 +1,7 @@
 import "server-only";
 
 import { cacheLife, cacheTag } from "next/cache";
+import { allRows } from "./all-rows";
 import { hasSupabase } from "./supabase/env";
 import { createPublicClient, createSessionClient } from "./supabase/server";
 
@@ -31,10 +32,12 @@ export async function getSpotterGame(uid: string) {
   const [pts, badges, photos] = await Promise.all([
     db.from("user_points").select("total,month_total,rank").eq("user_id", uid).maybeSingle(),
     db.from("user_badges").select("badge,ref,created_at").eq("user_id", uid).order("created_at"),
-    db.from("photos").select("created_at,vehicles(fleet_number)").eq("user_id", uid).eq("status", "approved"),
+    allRows<{ created_at: string; vehicles: { fleet_number: string } | null }>((a, b) =>
+      db.from("photos").select("created_at,vehicles(fleet_number)").eq("user_id", uid).eq("status", "approved").order("id").range(a, b)
+    ),
   ]);
   const collected = [
-    ...new Set(((photos.data ?? []) as unknown as { vehicles: { fleet_number: string } | null }[]).map((p) => p.vehicles?.fleet_number).filter(Boolean) as string[]),
+    ...new Set(photos.map((p) => p.vehicles?.fleet_number).filter(Boolean) as string[]),
   ];
   return {
     total: Number(pts.data?.total ?? 0),
@@ -42,8 +45,8 @@ export async function getSpotterGame(uid: string) {
     rank: (pts.data?.rank as Rank) ?? "rookie",
     badges: (badges.data ?? []) as Badge[],
     collected,
-    photos: (photos.data ?? []).length,
-    streak: weekStreak(((photos.data ?? []) as { created_at: string }[]).map((p) => p.created_at)),
+    photos: photos.length,
+    streak: weekStreak(photos.map((p) => p.created_at)),
   };
 }
 

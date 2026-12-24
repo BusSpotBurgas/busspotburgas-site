@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { IconSearch } from "@/components/icons";
 import { PhotoCard } from "@/components/PhotoCard";
-import { Avatar } from "@/components/ProfileForm";
+import { Avatar } from "@/components/Avatar";
 import { getDictionary, hasLocale } from "@/lib/i18n";
 import { cleanQuery, search } from "@/lib/search";
 
@@ -22,7 +22,7 @@ export default async function SearchPage({ params, searchParams }: PageProps<"/[
   const t = await getDictionary(lang);
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:py-10">
-      <h1 className="font-display text-3xl font-extrabold tracking-tight sm:text-4xl">{t.search.title}</h1>
+      <h1 className="font-display text-[clamp(1.9rem,8.5vw,3.2rem)] leading-[1.1]">{t.search.title}</h1>
       <Suspense fallback={<SearchBox lang={lang} t={t} q="" />}>
         <Results lang={lang} t={t} searchParams={searchParams} />
       </Suspense>
@@ -112,7 +112,7 @@ async function Results({
               <h2 className={h2}>{t.search.line.replace("{line}", g.line)}</h2>
               <div className="mt-3 grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
                 {g.photos.map((p) => (
-                  <PhotoCard key={p.id} p={p} lang={lang} former={t.photo.formerSpotter} />
+                  <PhotoCard key={p.id} p={p} lang={lang} former={t.photo.formerSpotter} morph={false} />
                 ))}
               </div>
             </section>
@@ -122,7 +122,7 @@ async function Results({
               <h2 className={h2}>{t.search.ads}</h2>
               <div className="mt-3 grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
                 {r.ads.map((p) => (
-                  <PhotoCard key={p.id} p={p} lang={lang} former={t.photo.formerSpotter} />
+                  <PhotoCard key={p.id} p={p} lang={lang} former={t.photo.formerSpotter} morph={false} />
                 ))}
               </div>
             </section>

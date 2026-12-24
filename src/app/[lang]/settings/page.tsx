@@ -45,7 +45,7 @@ async function Settings({ lang }: { lang: Locale }) {
   const emailPrefs = (prefs?.email_prefs as Record<string, boolean>) ?? {};
   return (
     <div className="mx-auto max-w-2xl space-y-5 px-4 py-8">
-      <h1 className="font-display text-3xl font-extrabold">{t.settings.title}</h1>
+      <h1 className="font-display text-[clamp(1.9rem,8.5vw,3.2rem)] leading-[1.1]">{t.settings.title}</h1>
 
       <Section title={t.settings.profileSection}>
         <ProfileForm

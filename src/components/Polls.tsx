@@ -78,6 +78,7 @@ export function PollCard({ poll, lang, canVote }: { poll: PollView; lang: string
         {total} {bg ? (total === 1 ? "глас" : "гласа") : total === 1 ? "vote" : "votes"}
         {mine !== null && poll.open && (bg ? " · можеш да смениш гласа си" : " · you can change your vote")}
         {!canVote && poll.open && (bg ? " · влез, за да гласуваш" : " · log in to vote")}
+        {poll.open && (bg ? " · админите виждат кой как е гласувал" : " · admins can see who voted for what")}
       </p>
       {err && <p className="mt-1 text-sm text-scrapped">{err}</p>}
     </div>

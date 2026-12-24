@@ -37,7 +37,7 @@ export function GiftModal({
   return (
     <div className="fixed inset-0 z-[72] grid place-items-center bg-black/50 p-4" role="dialog" aria-modal="true" onClick={() => !pending && onClose()}>
       <div className="w-full max-w-md overflow-hidden rounded-[1.6rem] bg-surface shadow-lift" onClick={(e) => e.stopPropagation()}>
-        <div className="bg-gradient-to-r from-pink-500 to-rose-500 px-5 py-4 text-white">
+        <div className="bg-[#C2305F] px-5 py-4 text-white">
           <p className="text-xs font-bold uppercase tracking-[0.2em] text-white/80">🎁 {bg ? "Подарък" : "Gift"}</p>
           <h2 className="font-display text-xl font-extrabold">{item.name}</h2>
           <p className="text-sm text-white/85">🪙 {item.price} · {bg ? "плащаш ти" : "you pay"}</p>
@@ -83,7 +83,7 @@ export function GiftModal({
                 onDone(r.coins, to.name);
               })
             }
-            className="w-full rounded-xl bg-gradient-to-r from-pink-500 to-rose-500 py-3 font-bold text-white disabled:opacity-50"
+            className="w-full rounded-xl bg-[#C2305F] py-3 font-bold text-white disabled:opacity-50"
           >
             {pending ? "…" : coins < item.price ? (bg ? `Липсват ${item.price - coins} монети` : `${item.price - coins} coins short`) : bg ? `Подари за 🪙 ${item.price}` : `Gift for 🪙 ${item.price}`}
           </button>

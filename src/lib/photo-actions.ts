@@ -6,6 +6,7 @@ import { getCurrentUser } from "./auth";
 import { layout, sendMail, SITE } from "./mail";
 import { deliver, notifyUsers, pingAdmins } from "./notify";
 import {
+  BONUSES,
   BONUS_KEYS,
   DAY_RE,
   FILE_LIMITS,
@@ -17,6 +18,8 @@ import {
   REJECT_REASONS,
   UUID_RE,
   publicPhotoUrl,
+  saysNoAd,
+  type BonusKey,
   type PhotoKind,
   type RejectReason,
 } from "./photo-shared";
@@ -27,6 +30,14 @@ import { createAdminClient, createSessionClient } from "./supabase/server";
 export type ActionResult = { ok?: boolean; error?: string; id?: string; status?: string };
 
 const clean = (v: unknown, max: number) => String(v ?? "").trim().replace(/\s+/g, " ").slice(0, max);
+
+/** Реклама при поправка на снимка: написана или отметката „Без реклама“ – както при качване. */
+function adFields(v: unknown, noAd: unknown): { ad: string | null; no_ad: boolean; new_ad?: boolean } | { error: "ad" | "adNone" } {
+  if (noAd === true) return { ad: null, no_ad: true, new_ad: false };
+  const ad = clean(v, 80);
+  if (!ad) return { error: "ad" };
+  return saysNoAd(ad) ? { error: "adNone" } : { ad, no_ad: false };
+}
 
 /** Датата на снимане: празно → null; иначе ГГГГ-ММ-ДД между 2000 г. и днес; невалидна → "bad". */
 function parseDay(v: unknown): string | null | "bad" {
@@ -213,6 +224,7 @@ export async function submitPhotoAction(input: {
   // Реклама: задължително – или написана, или изрично „Без реклама“
   const ad = input.noAd ? null : clean(input.ad, 80) || null;
   if (!ad && !input.noAd) return { error: "ad" };
+  if (ad && saysNoAd(ad)) return { error: "adNone" }; // „няма реклама“ се отбелязва с отметката
   if (!/^[0-9a-f]{16}$/.test(input.dhash)) return { error: "generic" };
 
   const db = await createSessionClient();
@@ -266,9 +278,20 @@ export async function submitPhotoAction(input: {
   await db.from("photo_private").insert({ photo_id: row.id, taken_at: taken });
 
   if (row.status === "approved") {
-    await publish(user.id, row.id); // снимка на админа – веднага
+    // снимка на админа – веднага; ако файловете не станат публични, не оставяме запис със счупена снимка
+    try {
+      await publish(user.id, row.id);
+    } catch (e) {
+      console.error("publish:", e);
+      await db.from("photos").delete().eq("id", row.id);
+      return { error: "generic" };
+    }
     refresh();
-    after(() => fanOutApproved(row.id));
+    after(async () => {
+      await fanOutApproved(row.id);
+      await notifyNewAd(row.id);
+      await pushFulfilledRequests(row.id);
+    });
   } else {
     after(() => pingAdmins()); // push до админите: ново за одобрение
   }
@@ -276,7 +299,7 @@ export async function submitPhotoAction(input: {
 }
 
 /** Авторът поправя отказана/чакаща снимка → отива отново за одобрение. */
-export async function editPhotoAction(id: string, input: { fleet: string; kind: string; line: string; place: string; ad?: string; description?: string; shotOn?: string; also?: string; lat?: number | null; lon?: number | null }): Promise<ActionResult> {
+export async function editPhotoAction(id: string, input: { fleet: string; kind: string; line: string; place: string; ad?: string; noAd?: boolean; description?: string; shotOn?: string; also?: string; lat?: number | null; lon?: number | null }): Promise<ActionResult> {
   if (!UUID_RE.test(id)) return { error: "generic" };
   const db = await createSessionClient();
   const kind = input.kind as PhotoKind;
@@ -293,9 +316,11 @@ export async function editPhotoAction(id: string, input: { fleet: string; kind: 
   if (!also) return { error: "also" };
   const point = parsePoint(input.lat, input.lon);
   if (point === "bad") return { error: "generic" };
+  const adv = adFields(input.ad, input.noAd);
+  if ("error" in adv) return adv;
   const { error } = await db
     .from("photos")
-    .update({ vehicle_id: v.id, kind, line, place, ad: clean(input.ad, 80) || null, ...(clean(input.ad, 80) ? { no_ad: false } : {}), description: clean(input.description, 500) || null, shot_on: shotOn, also_fleet: also, lat: point.lat, lon: point.lon })
+    .update({ vehicle_id: v.id, kind, line, place, ...adv, description: clean(input.description, 500) || null, shot_on: shotOn, also_fleet: also, lat: point.lat, lon: point.lon })
     .eq("id", id);
   if (error) return { error: "generic" };
   await pingAdmins();
@@ -308,7 +333,7 @@ export async function editPhotoAction(id: string, input: { fleet: string; kind: 
  */
 export async function completeApprovedPhotoAction(
   id: string,
-  input: { place: string; ad?: string; description?: string; shotOn?: string; also?: string; lat?: number | null; lon?: number | null }
+  input: { place: string; ad?: string; noAd?: boolean; description?: string; shotOn?: string; also?: string; lat?: number | null; lon?: number | null }
 ): Promise<ActionResult> {
   if (!UUID_RE.test(id)) return { error: "generic" };
   const user = await getCurrentUser();
@@ -325,9 +350,11 @@ export async function completeApprovedPhotoAction(
   if (!also) return { error: "also" };
   const point = parsePoint(input.lat, input.lon);
   if (point === "bad") return { error: "generic" };
+  const adv = adFields(input.ad, input.noAd);
+  if ("error" in adv) return adv;
   const { error } = await db
     .from("photos")
-    .update({ place, ad: clean(input.ad, 80) || null, ...(clean(input.ad, 80) ? { no_ad: false } : {}), description: clean(input.description, 500) || null, shot_on: shotOn, also_fleet: also, lat: point.lat, lon: point.lon })
+    .update({ place, ...adv, description: clean(input.description, 500) || null, shot_on: shotOn, also_fleet: also, lat: point.lat, lon: point.lon })
     .eq("id", id);
   if (error) return { error: "generic" };
   refresh();
@@ -420,7 +447,7 @@ async function notifyAuthor(photoId: string, kind: "approved" | "rejected" | "ed
     const lang = en ? "en" : "bg";
     const t = {
       approved: { s: en ? `Your photo of ${num} is approved` : `Снимката ти на ${num} е одобрена`, l: en ? "It is now visible to everyone." : "Вече се вижда от всички." },
-      edited: { s: en ? `The admin corrected your photo of ${num}` : `Админът поправи снимката ти на ${num}`, l: en ? `The fleet number or line was corrected (now: ${num}, line ${row.line}).` : `Номерът или линията бяха поправени (сега: ${num}, линия ${row.line}).` },
+      edited: { s: en ? `The admin corrected your photo of ${num}` : `Админът поправи снимката ти на ${num}`, l: en ? `The photo details were corrected (now: vehicle ${num}, line ${row.line}).` : `Данните на снимката бяха поправени (сега: кола ${num}, линия ${row.line}).` },
       rejected: {
         s: en ? `Your photo of ${num} was not approved` : `Снимката ти на ${num} не е одобрена`,
         l: `${en ? "Reason" : "Причина"}: ${row.reject_reason ? REASON_TEXT[row.reject_reason][lang] : "—"}${row.reject_note ? ` – ${row.reject_note}` : ""}`,
@@ -526,10 +553,11 @@ export async function adminSetBonusesAction(id: string, keys: string[]): Promise
   refresh();
   updateTag(`photo:${id}`);
   const had = new Set((before?.bonuses as string[] | null) ?? []);
-  const added = keys.filter((k) => !had.has(k));
+  const added = keys.filter((k): k is BonusKey => k in BONUSES && !had.has(k));
+  const plus = added.reduce((s, k) => s + BONUSES[k].pts, 0); // само новите – старите вече са му казани
   if (added.length && before?.user_id) {
     const fleet = (before.vehicles as unknown as { fleet_number: string } | null)?.fleet_number ?? "";
-    after(() => notifyUsers([before.user_id as string], "bonus", { fleet, photo: id, count: total }));
+    after(() => notifyUsers([before.user_id as string], "bonus", { fleet, photo: id, count: plus }));
   }
   return { ok: true };
 }
@@ -539,14 +567,25 @@ export async function approvePhotoAction(id: string, flags: { night: boolean; ra
   const admin = await requireAdmin();
   if (!UUID_RE.test(id)) return { error: "generic" };
   const db = await createSessionClient();
+  // Първо файловете стават публични, после снимката се одобрява – иначе при грешка остава одобрена, но счупена
+  const { data: cur } = await db.from("photos").select("user_id,status").eq("id", id).maybeSingle();
+  if (!cur) return { error: "generic" };
+  try {
+    await publish(cur.user_id, id);
+  } catch (e) {
+    console.error("publish:", e);
+    return { error: "generic" };
+  }
   const { data: p, error } = await db
     .from("photos")
     .update({ status: "approved", reviewed_at: new Date().toISOString(), reviewed_by: admin.id, reject_reason: null, reject_note: null, is_night: !!flags.night, is_rain: !!flags.rain })
     .eq("id", id)
     .select("user_id")
     .single();
-  if (error || !p) return { error: "generic" };
-  await publish(p.user_id, id);
+  if (error || !p) {
+    if (cur.status !== "approved") await unpublish(id).catch(() => {});
+    return { error: "generic" };
+  }
   const bonus = await setBonuses(db, id, bonuses);
   refresh();
   // Известия, push и имейл – след като админът вече е получил отговор
@@ -603,7 +642,7 @@ export async function rejectPhotoAction(id: string, reason: string, note: string
   return { ok: true };
 }
 
-export type AdminPhotoEdit = { fleet: string; line: string; kind: string; place: string; ad: string; description: string; shotOn: string; also: string; lat: number | null; lon: number | null };
+export type AdminPhotoEdit = { fleet: string; line: string; kind: string; place: string; ad: string; noAd: boolean; description: string; shotOn: string; also: string; lat: number | null; lon: number | null };
 
 /**
  * Админът поправя данните на снимка – в опашката или вече публикувана
@@ -628,11 +667,13 @@ export async function adminEditPhotoAction(id: string, input: AdminPhotoEdit): P
   if (!also) return { error: "also" };
   const point = parsePoint(input.lat, input.lon);
   if (point === "bad") return { error: "generic" };
+  const adv = adFields(input.ad, input.noAd);
+  if ("error" in adv) return adv;
   const { data: before } = await db.from("photos").select("user_id,status,also_fleet,vehicles(fleet_number)").eq("id", id).maybeSingle();
   if (!before) return { error: "generic" };
   const { error } = await db
     .from("photos")
-    .update({ vehicle_id: v.id, line, kind, place, ad: clean(input.ad, 80) || null, ...(clean(input.ad, 80) ? { no_ad: false } : {}), description: clean(input.description, 500) || null, shot_on: shotOn, also_fleet: also, lat: point.lat, lon: point.lon, edited_by_admin: true })
+    .update({ vehicle_id: v.id, line, kind, place, ...adv, description: clean(input.description, 500) || null, shot_on: shotOn, also_fleet: also, lat: point.lat, lon: point.lon, edited_by_admin: true })
     .eq("id", id);
   if (error) return { error: "generic" };
   if (before.status === "approved") {

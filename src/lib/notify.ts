@@ -81,8 +81,8 @@ export async function pingAdmins() {
   const db = createAdminClient();
   const [{ data: admins }, { count: photos }, { count: comments }] = await Promise.all([
     db.from("profiles").select("id").eq("role", "admin"),
-    db.from("photos").select("id", { count: "exact", head: true }).eq("status", "pending"),
-    db.from("photo_comments").select("id", { count: "exact", head: true }).eq("status", "pending"),
+    db.from("photos").select("id", { count: "exact" }).eq("status", "pending").limit(1),
+    db.from("photo_comments").select("id", { count: "exact" }).eq("status", "pending").limit(1),
   ]);
   const ids = (admins ?? []).map((a) => a.id as string);
   if (ids.length) await deliver(ids, "admin_pending", { count: (photos ?? 0) + (comments ?? 0) });

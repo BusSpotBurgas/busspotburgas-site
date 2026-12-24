@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import type { Model } from "@/lib/fleet";
 import { BusSilhouette } from "./BusSilhouette";
 import { CoverFx, SpotterName, TitleLine } from "./Cosmetics";
-import { Avatar } from "./ProfileForm";
+import { Avatar } from "./Avatar";
 
 /** Корица + снимка + име. Използва се в „Моят профил“ и в публичния профил. */
 export function ProfileHeader({
@@ -40,8 +40,8 @@ export function ProfileHeader({
   lang?: string;
 }) {
   return (
-    <div className="overflow-hidden rounded-card border border-line bg-surface shadow-card">
-      <div className="relative h-28 overflow-hidden bg-gradient-to-r from-sea-500 to-sea-700 sm:h-44">
+    <div>
+      <div className="relative h-40 overflow-hidden rounded-3xl bg-sea-500 sm:h-64">
         {cover ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={cover} alt="" className="absolute inset-0 size-full object-cover" />
@@ -52,12 +52,12 @@ export function ProfileHeader({
         )}
         <CoverFx uid={uid} />
       </div>
-      <div className="flex flex-wrap items-end gap-4 px-5 pb-5">
+      <div className="flex flex-wrap items-start gap-4 px-2 pb-1 sm:px-5">
         <div className="relative z-10 -mt-12">
           <Avatar url={avatar} name={name} size="size-24" frame={frame} uid={uid} />
         </div>
-        <div className="min-w-0 flex-1">
-          <h1 className="flex items-center gap-2 font-display text-2xl font-extrabold">
+        <div className="min-w-0 flex-1 pt-3">
+          <h1 className="flex items-center gap-2 font-display text-[1.6rem] leading-tight sm:text-4xl">
             <span className="truncate">
               <SpotterName uid={uid} name={name} lang={lang} />
             </span>

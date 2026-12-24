@@ -57,6 +57,7 @@ export function TitleLine({ uid, lang = "bg" }: { uid: string | null | undefined
 
 /** Фонът на профилната страница (купен от магазина) – слой зад цялото съдържание */
 export function ProfileBg({ uid, override }: { uid: string | null | undefined; override?: string | null }) {
-  const id = override !== undefined ? override : useEquip(uid).bg;
+  const own = useEquip(uid).bg;
+  const id = override !== undefined ? override : own;
   return id ? <div className={`${bgClass(id)} pointer-events-none fixed inset-0 -z-10`} aria-hidden="true" /> : null;
 }

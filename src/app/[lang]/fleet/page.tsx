@@ -17,12 +17,12 @@ export default async function FleetPage({ params }: PageProps<"/[lang]/fleet">) 
   const [t, fleet] = await Promise.all([getDictionary(lang), getFleet()]);
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8 sm:py-10">
-      <h1 className="font-display text-3xl font-extrabold tracking-tight sm:text-4xl">{t.fleet.title}</h1>
+    <div className="mx-auto max-w-6xl px-5 py-7 sm:py-10 lg:px-4">
+      <h1 className="font-display text-[clamp(1.9rem,8.5vw,3.2rem)] leading-[1.1]">{t.fleet.title}</h1>
       <p className="mt-2 max-w-xl text-muted">{t.fleet.lead}</p>
       <div className="mt-4 flex flex-wrap gap-2">
-        <Link href={`/${lang}/missing`} className="rounded-full bg-sand px-4 py-1.5 text-sm font-semibold hover:bg-sand/70">📷 {t.missing.link} →</Link>
-        <Link href={`/${lang}/map`} className="rounded-full bg-sand px-4 py-1.5 text-sm font-semibold hover:bg-sand/70">🗺️ {t.map.link} →</Link>
+        <Link href={`/${lang}/missing`} className="rounded-xl bg-canvas px-4 py-2.5 text-sm font-semibold hover:bg-line">{t.missing.link} →</Link>
+        <Link href={`/${lang}/map`} className="rounded-xl bg-canvas px-4 py-2.5 text-sm font-semibold hover:bg-line">{t.map.link} →</Link>
       </div>
       <div className="mt-6">
         {fleet.ok ? (

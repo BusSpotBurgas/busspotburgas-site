@@ -346,6 +346,7 @@
       "also": "No such fleet number (or it is the main bus).",
       "noneUsable": "None of the selected photos can be used. Check the format (JPG, PNG, WebP), size (up to 25 MB) and that they are at least 800 px.",
       "ad": "Write the bus advert or tick “No advert”.",
+      "adNone": "No advert on the bus? Don’t type it here – tick “No advert” below.",
       "uploads_paused": "The site is updating – uploads are paused. Try again in a few minutes."
     },
     "adHint": "Pick an ad that was already entered, or type a new one.",

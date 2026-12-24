@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { allRows } from "@/lib/all-rows";
 import { requireUser } from "@/lib/auth";
 import { getDictionary, hasLocale, type Locale } from "@/lib/i18n";
 import { RARITY_UI, titleText, type Rarity } from "@/lib/shop";
@@ -39,19 +40,21 @@ async function Stats({ lang }: { lang: Locale }) {
     return <p className="mx-auto max-w-3xl px-4 py-16 text-center text-muted">{t.admin.notAdmin}</p>;
   }
   const db = await createSessionClient();
-  const [itemsQ, ownedQ, giftsQ, chestQ, equipQ, peopleQ] = await Promise.all([
+  const [itemsQ, owned, giftsQ, chests, equipQ, peopleQ] = await Promise.all([
     db.from("shop_items").select("id,kind,name_bg,price,rarity"),
-    db.from("shop_owned").select("user_id,item_id,price,bought_at").order("bought_at", { ascending: false }).limit(5000),
+    allRows<{ user_id: string; item_id: string; price: number; bought_at: string }>((a, b) =>
+      db.from("shop_owned").select("user_id,item_id,price,bought_at").order("bought_at", { ascending: false }).order("user_id").order("item_id").range(a, b)
+    ),
     db.from("shop_gifts").select("from_user,to_user,item_id,price,note,created_at").order("created_at", { ascending: false }).limit(1000),
-    db.from("coin_bonus").select("user_id,amount,item_id,created_at").like("ref", "chest:%").limit(20000),
+    allRows<{ user_id: string; amount: number; item_id: string | null; created_at: string }>((a, b) =>
+      db.from("coin_bonus").select("user_id,amount,item_id,created_at").like("ref", "chest:%").order("created_at", { ascending: false }).order("user_id").order("ref").range(a, b)
+    ),
     db.from("profiles").select("equip_frame,equip_name,equip_cover,equip_title,equip_badge,equip_bg").limit(5000),
     db.from("profiles").select("id,display_name").not("display_name", "is", null).limit(5000),
   ]);
   const items = new Map(((itemsQ.data ?? []) as { id: string; kind: string; name_bg: string; price: number; rarity: Rarity }[]).map((i) => [i.id, i]));
   const name = new Map(((peopleQ.data ?? []) as { id: string; display_name: string }[]).map((p) => [p.id, p.display_name]));
-  const owned = (ownedQ.data ?? []) as { user_id: string; item_id: string; price: number; bought_at: string }[];
   const gifts = (giftsQ.data ?? []) as { from_user: string | null; to_user: string; item_id: string; price: number; note: string | null; created_at: string }[];
-  const chests = (chestQ.data ?? []) as { user_id: string; amount: number; item_id: string | null; created_at: string }[];
   const label = (id: string) => (items.get(id)?.kind === "title" ? titleText(id, "bg") : items.get(id)?.name_bg ?? id);
 
   const bought = owned.filter((o) => o.price > 0);

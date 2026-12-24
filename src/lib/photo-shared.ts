@@ -28,6 +28,19 @@ const AD_SAME: Record<string, string> = {
   ramus: "рамус",
 };
 
+/** Отделни думи, които значат „няма реклама“ (и написани на латиница) */
+const NO_AD_WORDS = new Set(["", "няма", "нямa", "нема", "няма такава", "няма никаква", "без", "не", "нищо", "никаква", "липсва", "nqma", "niama", "nyama", "nema", "nqma takava", "bez", "ne", "nishto", "nikakva", "no", "none", "nothing", "n a", "na", "x", "х", "0"]);
+/** „без реклама“, „няма никаква реклама“, „колата е без рекл.“, „nqma reklama“, „реклама няма“, „no advertisement“ … в началото на текста */
+const NO_AD_RE =
+  /^(?:(?:колата|автобусът|автобуса|рейсът|рейса|тролеят|тролея|тя|той|е|няма си|kolata|avtobusa|reisa|e) )*(?:(?:без|няма|нема|не е с|не е със|не носи|bez|nqma|niama|nyama|nema|ne e s)(?: (?:никаква|никакви|такава|друга|nikakva|nikakvi))? ?(?:рекл|rekl)\p{L}*|(?:рекл|rekl)\p{L}* ?(?:няма|нема|липсва|nqma|niama|nyama|nema|lipsva)|(?:no|without|w o|zero) ?(?:any )?(?:ads?(?= |$)|adv\p{L}*|reclam\p{L}*|rekl\p{L}*))/u;
+
+/** Написал ли е човекът в полето за реклама, че реклама НЯМА? (тогава трябва отметката „Без реклама“) */
+export const saysNoAd = (s: string) => {
+  if (!s.trim()) return false;
+  const k = s.toLocaleLowerCase("bg").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  return NO_AD_WORDS.has(k) || NO_AD_RE.test(k);
+};
+
 /** Бонус точки, които админът дава при одобрение (същите суми са и в базата – admin_set_bonuses). */
 export const BONUSES = {
   golden: { pts: 5, icon: "🌅" },

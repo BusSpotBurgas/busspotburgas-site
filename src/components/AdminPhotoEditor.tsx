@@ -5,7 +5,7 @@ import { useState, useTransition } from "react";
 import type { Dictionary } from "@/lib/i18n";
 import { adminEditPhotoAction, type AdminPhotoEdit } from "@/lib/photo-actions";
 import { PHOTO_KINDS, sofiaDay } from "@/lib/photo-shared";
-import { AdInput } from "./AdInput";
+import { AdField } from "./AdInput";
 import { MapPicker } from "./MapPicker";
 import { FormError } from "./ui";
 
@@ -61,7 +61,17 @@ export function AdminPhotoEditor({ id, initial, t, ads = [], onDone }: { id: str
         )}
         {label(t.upload.place, <input value={v.place} maxLength={80} onChange={set("place")} className={field} />)}
       </div>
-      {label(`📢 ${t.upload.ad}`, <AdInput value={v.ad} onChange={(ad) => setV((x) => ({ ...x, ad }))} ads={ads} placeholder={t.upload.adPlaceholder} className={field} />)}
+      <AdField
+        ad={v.ad}
+        noAd={v.noAd}
+        onChange={(a) => {
+          setOk(false);
+          setV((x) => ({ ...x, ...a }));
+        }}
+        ads={ads}
+        t={t.upload}
+        className={field}
+      />
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         {label(`📅 ${t.upload.shotOn}`, <input type="date" value={v.shotOn} min="2000-01-01" max={sofiaDay()} onChange={set("shotOn")} className={field} />)}
         {label(`🚌 ${t.upload.alsoEdit}`, <input value={v.also} inputMode="numeric" onChange={(e) => set("also")({ target: { value: e.target.value.replace(/[^\d,\s]/g, "") } })} className={`${field} num`} />)}

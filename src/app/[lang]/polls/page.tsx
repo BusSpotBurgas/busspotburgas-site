@@ -16,7 +16,7 @@ export default async function PollsPage({ params }: PageProps<"/[lang]/polls">) 
   if (!hasLocale(lang)) notFound();
   return (
     <div className="mx-auto max-w-3xl space-y-5 px-4 py-8">
-      <h1 className="font-display text-3xl font-extrabold">📊 {lang === "en" ? "Polls" : "Анкети"}</h1>
+      <h1 className="font-display text-[clamp(1.9rem,8.5vw,3.2rem)] leading-[1.1]">{lang === "en" ? "Polls" : "Анкети"}</h1>
       <p className="text-muted">{lang === "en" ? "Vote and see what the other spotters think." : "Гласувай и виж какво мислят другите спотъри."}</p>
       <Suspense fallback={<div className="h-64 animate-pulse rounded-card bg-surface" />}>
         <List lang={lang} />

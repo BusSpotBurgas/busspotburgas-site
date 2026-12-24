@@ -7,7 +7,7 @@ import { publicPhotoUrl } from "@/lib/photo-shared";
 import { getPhoto } from "@/lib/photos";
 import { BusSilhouette } from "./BusSilhouette";
 import { PotmVoteButton } from "./GameClient";
-import { Avatar } from "./ProfileForm";
+import { Avatar } from "./Avatar";
 
 /**
  * Картата вдясно в началото на сайта: снимката на месеца; докато още няма избрана –
@@ -32,14 +32,17 @@ export async function HeroMonthCard({ lang, t }: { lang: string; t: Dictionary }
   const month = new Date(winner ? m.award!.month : (m.window?.month ?? new Date().toISOString())).toLocaleDateString(lang === "bg" ? "bg-BG" : "en-GB", { month: "long", year: "numeric", timeZone: "Europe/Sofia" });
   return (
     <Link href={`/${lang}/photo/${p.id}`} className="group relative block size-full">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={publicPhotoUrl(p.id, "display")} alt={`№ ${p.vehicles?.fleet_number ?? ""}`} className="size-full object-cover transition duration-500 group-hover:scale-[1.03]" />
-      <span className="num absolute right-4 top-4 rounded-lg bg-white/90 px-3 py-1 text-2xl font-bold text-sea-600 shadow">{p.vehicles?.fleet_number}</span>
-      <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent px-5 pb-4 pt-14 text-white">
-        <p className="text-xs font-semibold uppercase tracking-widest text-sea-200">
-          🏆 {winner ? t.game.potmTitle : t.game.potmLeading} · {month}
+      <picture className="contents">
+        <source media="(max-width: 640px)" srcSet={publicPhotoUrl(p.id, "thumb")} />
+        { }
+        <img src={publicPhotoUrl(p.id, "display")} fetchPriority="high" alt={`№ ${p.vehicles?.fleet_number ?? ""}`} className="size-full object-cover transition duration-500 group-hover:scale-[1.03]" />
+      </picture>
+      <span className="num absolute right-4 top-4 rounded-xl bg-white/95 px-3 py-1 text-2xl text-[#0F1B26]">{p.vehicles?.fleet_number}</span>
+      <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent px-5 pb-12 pt-16 text-white lg:pb-5">
+        <p className="text-sm text-white/85">
+          {winner ? t.game.potmTitle : t.game.potmLeading} · {month}
         </p>
-        <p className="font-display text-xl font-extrabold">{fmt(t.game.potmBy, { author: p.author_name ?? t.photo.formerSpotter })}</p>
+        <p className="font-display text-lg">{fmt(t.game.potmBy, { author: p.author_name ?? t.photo.formerSpotter })}</p>
       </div>
     </Link>
   );
@@ -78,7 +81,7 @@ export async function MonthlyBlock({ lang, t }: { lang: string; t: Dictionary })
   const myVote = voting && user && m.window ? await getMyPotmVote(user.id, m.window.month) : null;
 
   return (
-    <section className="mx-auto grid max-w-6xl gap-4 px-4 pt-8 lg:grid-cols-[2fr_1fr]">
+    <section className="mx-auto grid max-w-6xl gap-4 px-5 pt-10 lg:px-4 lg:grid-cols-[2fr_1fr]">
       <div className="rounded-card border border-line bg-surface p-5 shadow-card">
         <h2 className="font-display text-xl font-bold">🗳 {t.game.potmVote}</h2>
         <p className="mt-1 text-sm text-muted">{voting ? t.game.potmVoteLead : t.game.potmSoon}</p>

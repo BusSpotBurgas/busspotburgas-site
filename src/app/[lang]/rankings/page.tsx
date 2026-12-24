@@ -3,8 +3,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Board } from "@/components/Game";
+import { RaceChart } from "@/components/RaceChart";
+import { getCurrentUser } from "@/lib/auth";
 import { getFleet } from "@/lib/fleet";
 import { getLeaderboard, type BoardKind } from "@/lib/game";
+import { getRace } from "@/lib/race";
 import { TopVehicles } from "@/components/TopVehicles";
 import { TOP_PERIODS, type TopPeriod } from "@/lib/photos";
 import { getDictionary, hasLocale, type Locale } from "@/lib/i18n";
@@ -22,11 +25,11 @@ export default async function RankingsPage({ params, searchParams }: PageProps<"
   return (
     <div className="mx-auto max-w-3xl space-y-6 px-4 py-8">
       <div>
-        <h1 className="font-display text-3xl font-extrabold">🏆 {t.game.rankingsTitle}</h1>
+        <h1 className="font-display text-[clamp(1.9rem,8.5vw,3.2rem)] leading-[1.1]">{t.game.rankingsTitle}</h1>
         <p className="mt-2 text-muted">{t.game.rankingsLead}</p>
-        <Link href={`/${lang}/challenges`} className="mr-2 mt-3 inline-block rounded-full bg-sea-500 px-4 py-1.5 text-sm font-semibold text-white hover:bg-sea-600">🎯 {t.challenges.title} →</Link>
-        <Link href={`/${lang}/compare`} className="mr-2 mt-3 inline-block rounded-full bg-sand px-4 py-1.5 text-sm font-semibold hover:bg-sand/70">⚖️ {t.compare.title} →</Link>
-        <Link href={`/${lang}/spotters`} className="mt-3 inline-block rounded-full bg-sand px-4 py-1.5 text-sm font-semibold hover:bg-sand/70">👥 {t.spotters.title} →</Link>
+        <Link href={`/${lang}/challenges`} className="mr-2 mt-3 inline-block rounded-xl bg-canvas px-4 py-2.5 text-sm font-semibold hover:bg-line">{t.challenges.title} →</Link>
+        <Link href={`/${lang}/compare`} className="mr-2 mt-3 inline-block rounded-xl bg-canvas px-4 py-2.5 text-sm font-semibold hover:bg-line">{t.compare.title} →</Link>
+        <Link href={`/${lang}/spotters`} className="mt-3 inline-block rounded-xl bg-canvas px-4 py-2.5 text-sm font-semibold hover:bg-line">{t.spotters.title} →</Link>
       </div>
       <Suspense fallback={<div className="h-96 animate-pulse" />}>
         <Rankings lang={lang} searchParams={searchParams} />
@@ -56,6 +59,12 @@ async function TopBuses({ lang, searchParams }: { lang: Locale; searchParams: Pa
   const [t, sp] = await Promise.all([getDictionary(lang), searchParams]);
   const period = (TOP_PERIODS.includes(sp.top as TopPeriod) ? sp.top : "week") as TopPeriod;
   return <TopVehicles lang={lang} t={t.top} period={period} />;
+}
+
+// „Кой кого изпреварва“ – под стълбичката, при класациите с точки
+async function RaceBlock({ lang }: { lang: Locale }) {
+  const [race, user] = await Promise.all([getRace(), getCurrentUser()]);
+  return <RaceChart race={race} me={user?.id ?? null} lang={lang} />;
 }
 
 async function Rankings({ lang, searchParams }: { lang: Locale; searchParams: PageProps<"/[lang]/rankings">["searchParams"] }) {
@@ -95,7 +104,13 @@ async function Rankings({ lang, searchParams }: { lang: Locale; searchParams: Pa
           ))}
         </nav>
       )}
-      <Board rows={rows} unit={unit} lang={lang} t={t.game} />
+      <Board
+        rows={rows}
+        unit={unit}
+        lang={lang}
+        t={t.game}
+        between={(kind === "month" || kind === "all") && <Suspense fallback={<div className="h-96 animate-pulse" />}><RaceBlock lang={lang} /></Suspense>}
+      />
     </div>
   );
 }

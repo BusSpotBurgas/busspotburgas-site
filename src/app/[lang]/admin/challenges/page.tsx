@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { AdminChallenges } from "@/components/AdminChallenges";
+import { allRows } from "@/lib/all-rows";
 import { requireUser } from "@/lib/auth";
 import { challengeText } from "@/lib/challenge-text";
 import { getChallenges, sofiaToday } from "@/lib/challenges";
@@ -32,14 +33,16 @@ async function Admin({ lang }: { lang: Locale }) {
   // Участници: кой е отбелязал снимка за предизвикателството и кой вече е взел точките
   const ids = list.map((x) => x.id);
   const sdb = await createSessionClient();
-  const [{ data: entries }, { data: paid }] = ids.length
+  const [entries, { data: paid }] = ids.length
     ? await Promise.all([
-        sdb.from("photos").select("user_id,status,challenge_ids,profiles:user_id(display_name)").overlaps("challenge_ids", ids).limit(5000),
+        allRows<{ user_id: string | null; status: string; challenge_ids: number[]; profiles: { display_name: string | null } | null }>((a, b) =>
+          sdb.from("photos").select("user_id,status,challenge_ids,profiles:user_id(display_name)").overlaps("challenge_ids", ids).order("id").range(a, b)
+        ),
         sdb.from("points_ledger").select("user_id,ref").eq("reason", "challenge").in("ref", ids.map(String)),
       ])
-    : [{ data: [] }, { data: [] }];
+    : [[], { data: [] }];
   const people = new Map<number, Map<string, { name: string; approved: number; pending: number; rejected: number; done: boolean }>>();
-  for (const e of (entries ?? []) as unknown as { user_id: string | null; status: string; challenge_ids: number[]; profiles: { display_name: string | null } | null }[]) {
+  for (const e of entries) {
     if (!e.user_id) continue;
     for (const cid of e.challenge_ids) {
       if (!ids.includes(cid)) continue;

@@ -27,7 +27,7 @@ async function Holders({ lang }: { lang: Locale }) {
       <Link href={`/${lang}/me`} className="text-sm font-semibold text-sea-600 hover:underline">
         ← {t.me.title}
       </Link>
-      <h1 className="mt-2 font-display text-3xl font-extrabold">{t.onboarding.holdersTitle}</h1>
+      <h1 className="mt-2 font-display text-[clamp(1.9rem,8.5vw,3.2rem)] leading-[1.1]">{t.onboarding.holdersTitle}</h1>
       <p className="mt-2 mb-6 text-sm text-muted">{t.onboarding.holdersLead}</p>
       {!user.profile.approved && user.profile.role !== "admin" ? (
         <p className="rounded-card border border-stop/30 bg-sand p-5">⏳ {t.onboarding.pendingApproval}</p>

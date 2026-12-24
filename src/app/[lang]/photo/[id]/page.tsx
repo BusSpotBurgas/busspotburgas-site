@@ -1,14 +1,17 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
+import { Suspense, ViewTransition } from "react";
 import { AdminPhotoEditor } from "@/components/AdminPhotoEditor";
 import { AdminDeletePhoto } from "@/components/AdminDeletePhoto";
 import { BonusEditor } from "@/components/BonusEditor";
 import { ClaimButton, DownloadOriginal, SwipeNav } from "@/components/PhotoClient";
+import { PhotoWait } from "@/components/PhotoWait";
 import { MembersOnly } from "@/components/MembersOnly";
 import { ShareStory } from "@/components/ShareStory";
-import { Comments, FollowButton, LikeButton } from "@/components/Social";
+import { LikeButton } from "@/components/LikeButton";
+import { PhotoZoom } from "@/components/PhotoZoom";
+import { Comments, FollowButton } from "@/components/Social";
 import { AlbumPicker, CoverButton, SaveButton } from "@/components/Collect";
 import { getViewerCollect } from "@/lib/collect";
 import { getPhotoSocial, getViewerPhoto } from "@/lib/social";
@@ -32,8 +35,10 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/photo/[id]
 
 export default async function PhotoPage({ params }: PageProps<"/[lang]/photo/[id]">) {
   return (
-    <Suspense fallback={<div className="mx-auto aspect-video max-w-5xl animate-pulse bg-night/90" />}>
-      <Photo params={params} />
+    <Suspense fallback={<div className="mx-auto aspect-video max-w-6xl bg-night" />}>
+      <Suspense fallback={<PhotoWait />}>
+        <Photo params={params} />
+      </Suspense>
     </Suspense>
   );
 }
@@ -51,6 +56,8 @@ async function Photo({ params }: { params: PageProps<"/[lang]/photo/[id]">["para
     <div className="bg-night">
       <SwipeNav prev={href(prev)} next={href(next)}>
         <div className="relative mx-auto max-w-6xl">
+          <PhotoZoom src={publicPhotoUrl(p.id, "display")} alt={`№ ${num}`} lang={lang}>
+          <ViewTransition name={`photo-${p.id}`} share="shot" default="none">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={publicPhotoUrl(p.id, "display")}
@@ -58,7 +65,10 @@ async function Photo({ params }: { params: PageProps<"/[lang]/photo/[id]">["para
             width={p.width ?? undefined}
             height={p.height ?? undefined}
             className="mx-auto max-h-[78dvh] w-auto object-contain"
+            style={{ background: `url(${publicPhotoUrl(p.id, "thumb")}) center / cover` }}
           />
+          </ViewTransition>
+          </PhotoZoom>
           {prev && (
             <Link href={href(prev)!} aria-label={t.photo.prev} className="absolute left-2 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-full bg-black/40 text-2xl text-white hover:bg-black/60">
               ‹
@@ -72,14 +82,14 @@ async function Photo({ params }: { params: PageProps<"/[lang]/photo/[id]">["para
         </div>
       </SwipeNav>
 
-      <div className="bg-canvas">
-        <div className="mx-auto max-w-3xl space-y-4 px-4 py-6">
+      <div className="bg-page">
+        <div className="mx-auto max-w-3xl space-y-5 px-5 py-6">
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
-              <Link href={`/${lang}/bus/${num}`} className="num text-3xl font-extrabold hover:text-sea-600">
+              <Link href={`/${lang}/bus/${num}`} className="num text-[clamp(3rem,15vw,4.5rem)] leading-none hover:text-sea-600">
                 {num}
               </Link>
-              <p className="text-sm text-muted">
+              <p className="mt-2 text-muted">
                 {t.kinds[p.kind]} ·{" "}
                 {p.user_id ? (
                   <Link href={`/${lang}/spotter/${p.user_id}`} className="font-semibold text-ink hover:underline">
@@ -104,7 +114,7 @@ async function Photo({ params }: { params: PageProps<"/[lang]/photo/[id]">["para
             </div>
           </div>
 
-          <dl className="grid grid-cols-2 gap-3 rounded-card border border-line bg-surface p-4 text-sm shadow-card sm:grid-cols-4">
+          <dl className="grid grid-cols-2 gap-x-4 gap-y-4 border-y border-line py-4 text-[15px] sm:grid-cols-4">
             <div><dt className="text-muted">{t.photo.line}</dt><dd className="font-semibold">{p.line}{p.detour && <span className="ml-1.5 rounded bg-amber-100 px-1.5 py-0.5 text-xs font-bold text-amber-800" title={p.detour_note ?? ""}>🚧 {lang === "en" ? "changed route" : "променен маршрут"}{p.detour_note ? `: ${p.detour_note}` : ""}</span>}</dd></div>
             <div><dt className="text-muted">{t.photo.place}</dt><dd className="font-semibold">{p.place}</dd></div>
             <div><dt className="text-muted">{t.photo.ad}</dt><dd className="font-semibold">{p.ad ?? (p.no_ad ? `🚫 ${t.upload.noAd}` : "—")}</dd></div>
@@ -122,7 +132,7 @@ async function Photo({ params }: { params: PageProps<"/[lang]/photo/[id]">["para
           )}
           {p.also_fleet?.length > 0 && (
             <p className="flex flex-wrap items-center gap-2 rounded-card border border-line bg-surface p-4 text-sm shadow-card">
-              <span className="text-muted">🚌 {t.photo.also}:</span>
+              <span className="text-muted">{t.photo.also}:</span>
               {p.also_fleet.map((n) => (
                 <Link key={n} href={`/${lang}/bus/${n}`} className="num rounded-md bg-sea-500 px-2 py-0.5 font-bold text-white hover:bg-sea-600">
                   {n}
@@ -151,7 +161,7 @@ async function Photo({ params }: { params: PageProps<"/[lang]/photo/[id]">["para
                 t={t}
                 lang={lang}
                 bonuses={p.bonuses ?? []}
-                edit={{ fleet: num, line: p.line, kind: p.kind, place: p.place, ad: p.ad ?? "", description: p.description ?? "", shotOn: p.shot_on ?? "", also: (p.also_fleet ?? []).join(", "), lat: p.lat, lon: p.lon }}
+                edit={{ fleet: num, line: p.line, kind: p.kind, place: p.place, ad: p.ad ?? "", noAd: !p.ad && Boolean(p.no_ad), description: p.description ?? "", shotOn: p.shot_on ?? "", also: (p.also_fleet ?? []).join(", "), lat: p.lat, lon: p.lon }}
               />
             </MembersOnly>
           </Suspense>
@@ -164,7 +174,7 @@ async function Photo({ params }: { params: PageProps<"/[lang]/photo/[id]">["para
 /** Харесване, коментари и бутони според това кой гледа. */
 async function Viewer({ photoId, authorId, t, lang, edit, bonuses }: { photoId: string; authorId: string | null; t: Dictionary; lang: string; edit: AdminPhotoEdit; bonuses: string[] }) {
   const [user, social] = await Promise.all([getCurrentUser(), getPhotoSocial(photoId)]);
-  const view = user ? await getViewerPhoto(user.id, photoId) : { liked: false, pending: [], followsAuthor: false };
+  const view = user ? await getViewerPhoto(user.id, photoId) : { reaction: null, pending: [], followsAuthor: false };
   const isAuthor = Boolean(user && user.id === authorId);
   const col = user ? await getViewerCollect(user.id, photoId, isAuthor).catch(() => null) : null;
   // 📌 витрина и 🏅 снимка на седмицата
@@ -206,13 +216,13 @@ async function Viewer({ photoId, authorId, t, lang, edit, bonuses }: { photoId: 
         </details>
       )}
       <div className="flex flex-wrap items-center gap-3">
-        <LikeButton photoId={photoId} liked={view.liked} count={social.likes} t={t.social} canLike={Boolean(user?.perms.includes("comment"))} />
+        <LikeButton photoId={photoId} mine={view.reaction} counts={social.reactions} t={t.social} canLike={Boolean(user?.perms.includes("comment"))} lang={lang} />
         {user && authorId && !isAuthor && <FollowButton type="spotter" id={authorId} following={view.followsAuthor} t={t.social} />}
         {col?.ready && <SaveButton photoId={photoId} saved={col.saved} t={t.collect} />}
         {isAuthor && col?.ready && <CoverButton photoId={photoId} isCover={col.isCover} t={t.collect} />}
         {isAuthor && <DownloadOriginal id={photoId} label={t.photo.download} />}
         {isAuthor && approved && !(pins as { error?: unknown }).error && <PinButton photoId={photoId} pinned={pinned} lang={lang} />}
-        {user && !isAuthor && candidate && !wvotes.error && <WeekVoteButton photoId={photoId} voted={weekVotes.some((v) => v.user_id === user.id)} votes={weekVotes.length} lang={lang} />}
+        {user && !isAuthor && candidate && !wvotes.error && <WeekVoteButton key={`${weekVotes.some((v) => v.user_id === user.id)}-${weekVotes.length}`} photoId={photoId} voted={weekVotes.some((v) => v.user_id === user.id)} votes={weekVotes.length} lang={lang} />}
         {user && !isAuthor && <ClaimButton id={photoId} t={t.photo} />}
       </div>
       {isAuthor && col?.ready && <AlbumPicker photoId={photoId} albums={col.albums} t={t.collect} />}

@@ -1,5 +1,6 @@
 import "server-only";
 
+import { allRows } from "./all-rows";
 import { createSessionClient } from "./supabase/server";
 
 export type CollectionItem = { fleet: string; model: string; photo: string; count: number; first: string };
@@ -7,15 +8,18 @@ export type CollectionItem = { fleet: string; model: string; photo: string; coun
 /** Всички коли, които спотърът е снимал (одобрени снимки): последна снимка, брой снимки и кога е първата. */
 export async function getMyCollection(uid: string): Promise<CollectionItem[]> {
   const db = await createSessionClient();
-  const { data } = await db
-    .from("photos")
-    .select("id,created_at,vehicles(fleet_number,model_id)")
-    .eq("user_id", uid)
-    .eq("status", "approved")
-    .order("created_at", { ascending: false })
-    .limit(5000);
+  const data = await allRows<{ id: string; created_at: string; vehicles: { fleet_number: string; model_id: string } | null }>((a, b) =>
+    db
+      .from("photos")
+      .select("id,created_at,vehicles(fleet_number,model_id)")
+      .eq("user_id", uid)
+      .eq("status", "approved")
+      .order("created_at", { ascending: false })
+      .order("id")
+      .range(a, b)
+  );
   const map = new Map<string, CollectionItem>();
-  for (const p of (data ?? []) as unknown as { id: string; created_at: string; vehicles: { fleet_number: string; model_id: string } | null }[]) {
+  for (const p of data) {
     if (!p.vehicles) continue;
     const cur = map.get(p.vehicles.fleet_number);
     if (cur) {

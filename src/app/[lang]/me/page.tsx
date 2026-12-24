@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
+import { NewCardsBadge } from "@/components/NewCards";
 import { HoldersList, ProfileHeader } from "@/components/ProfileCard";
 import { BadgeList, RankProgress, StickerAlbum } from "@/components/Game";
 import { Confetti } from "@/components/GameClient";
@@ -43,7 +44,7 @@ async function Me({ lang }: { lang: Locale }) {
     getHoldersActivity(user.id),
     getSpotterGame(user.id),
     getFleet(),
-    db.from("notifications").select("id", { count: "exact", head: true }).eq("user_id", user.id).in("type", ["badge", "rank"]).is("read_at", null),
+    db.from("notifications").select("id", { count: "exact" }).eq("user_id", user.id).in("type", ["badge", "rank"]).is("read_at", null).limit(1),
     db.from("favorites").select("created_at,vehicles(fleet_number)").eq("user_id", user.id).order("created_at", { ascending: false }),
     db.from("profiles").select("cover_url,pinned_photos").eq("id", user.id).maybeSingle(),
     db.rpc("login_streak", { p_user: user.id }),
@@ -86,12 +87,15 @@ async function Me({ lang }: { lang: Locale }) {
         total={game.total}
         ranks={t.ranks}
         earned={(earnedQ.data ?? []) as { id: string; progress: number; goal: number }[]}
-        cards={{ have: game.collected.length, all: fleet.vehicles.filter((v) => ["run", "new", "stop", "service"].includes(v.status)).length }}
+        cards={{
+          have: fleet.vehicles.filter((v) => game.collected.includes(v.fleet_number)).length,
+          all: fleet.vehicles.filter((v) => ["run", "new", "stop", "service"].includes(v.status) || game.collected.includes(v.fleet_number)).length,
+        }}
         days={days}
       />
 
       {days > 0 && (
-        <div className="flex flex-wrap items-center gap-3 rounded-card border border-orange-200 bg-gradient-to-r from-orange-50 to-amber-50 p-4">
+        <div className="flex flex-wrap items-center gap-3 rounded-card bg-canvas p-4">
           <span className="text-3xl" aria-hidden="true">🔥</span>
           <div className="min-w-0 flex-1">
             <p className="font-display text-lg font-extrabold">
@@ -103,21 +107,22 @@ async function Me({ lang }: { lang: Locale }) {
           </div>
           <div className="flex gap-1" aria-hidden="true">
             {Array.from({ length: 7 }, (_, i) => (
-              <span key={i} className={`size-3 rounded-full ${i < days % 7 || (days % 7 === 0 && days > 0) ? "bg-orange-500" : "bg-orange-200"}`} />
+              <span key={i} className={`size-3 rounded-full ${i < days % 7 || (days % 7 === 0 && days > 0) ? "bg-orange-500" : "bg-line"}`} />
             ))}
           </div>
         </div>
       )}
 
-      <div className="flex flex-wrap gap-2">
+      <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
         <Link href={`/${lang}/settings`} className="rounded-xl border border-line bg-surface px-4 py-2.5 text-sm font-semibold hover:border-sea-300">
           ⚙ {t.me.settings}
         </Link>
-        <Link href={`/${lang}/shop`} className="rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 px-4 py-2.5 text-sm font-semibold text-white shadow-card hover:brightness-105">
+        <Link href={`/${lang}/shop`} className="rounded-xl bg-sea-500 px-4 py-2.5 text-sm font-semibold text-white hover:bg-sea-600">
           🛍 {lang === "en" ? "Shop" : "Магазин"}
         </Link>
-        <Link href={`/${lang}/me/cards`} className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-2.5 text-sm font-semibold hover:border-amber-400">
+        <Link href={`/${lang}/me/cards`} className="rounded-xl border border-line bg-surface px-4 py-2.5 text-sm font-semibold hover:border-sea-300">
           🃏 {lang === "en" ? "My cards" : "Моите карти"}
+          <NewCardsBadge uid={user.id} collected={game.collected} lang={lang} />
         </Link>
         <Link href={`/${lang}/messages`} className="rounded-xl border border-line bg-surface px-4 py-2.5 text-sm font-semibold hover:border-sea-300">
           💬 {t.threads.myTitle}

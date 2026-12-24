@@ -14,6 +14,111 @@ type Release = { date: string; titleBg: string; titleEn: string; items: Item[] }
 // Най-новото обновяване е първо. За ново: добави отгоре.
 const RELEASES: Release[] = [
   {
+    date: "24.12.2026",
+    titleBg: "✨ Нов дизайн, реакции и снимки на цял екран",
+    titleEn: "✨ New design, reactions and full-screen photos",
+    items: [
+      {
+        icon: "✨",
+        bg: "Нов дизайн и по-бърз сайт",
+        en: "New look, faster site",
+        textBg: "Сайтът е изчистен и по-светъл: по-големи снимки, ясни заглавия и светеща табела с последно снимани коли на началната страница. На телефона менюто долу реагира веднага, а страниците се отварят по-бързо.",
+        textEn: "A cleaner, lighter design with bigger photos and a glowing sign with the latest buses on the home page. The phone menu responds instantly and pages open faster.",
+        img: "/updates/new-design.jpg",
+        href: "/",
+      },
+      {
+        icon: "🔍",
+        bg: "Снимка на цял екран",
+        en: "Full-screen photos",
+        textBg: "Докосни снимка в нейната страница и тя се отваря голяма. Приближаваш с два пръста или с двойно докосване, а затваряш с дърпане надолу, с ✕ или с „назад“.",
+        textEn: "Tap a photo on its page to open it full screen. Pinch or double-tap to zoom; drag down, ✕ or Back to close.",
+      },
+      {
+        icon: "😍",
+        bg: "Реакции под снимките",
+        en: "Photo reactions",
+        textBg: "Освен ❤️ вече можеш да дадеш и 🔥 😮 😂 👏. Задръж сърцето или натисни 🙂 и избери. Всяка реакция се брои за едно харесване.",
+        textEn: "Besides ❤️ you can now react with 🔥 😮 😂 👏. Hold the heart or press 🙂 to choose. Each reaction counts as one like.",
+        img: "/updates/reactions.jpg",
+      },
+      {
+        icon: "🎁",
+        bg: "Отвори новата си карта",
+        en: "Open your new card",
+        textBg: "Когато ти одобрят снимка на нова кола, картата ѝ те чака обърната в „Моите карти“. Докосни я и виж дали е обикновена, рядка или легендарна.",
+        textEn: "When a photo of a new bus is approved, its card waits face down in “My cards”. Tap it to see how rare it is.",
+        img: "/updates/open-card.jpg",
+        href: "/me/cards",
+      },
+      {
+        icon: "📈",
+        bg: "Кой кого изпреварва",
+        en: "Who is overtaking whom",
+        textBg: "В класациите има нова графика: мястото на най-активните спотъри по брой снимки, седмица по седмица. Докосни линия или име, за да видиш подробности.",
+        textEn: "A new chart in the rankings shows the most active spotters' places week by week. Tap a line or a name for details.",
+        img: "/updates/race.jpg",
+        href: "/rankings",
+      },
+      {
+        icon: "🛠",
+        bg: "Поправки",
+        en: "Fixes",
+        textBg: "„Качвам“ вече спира след качването, при редакция на снимка можеш да отметнеш „Без реклама“, а в „Моите карти“ се вижда колко карти имаш от всяка рядкост.",
+        textEn: "The upload spinner now stops when done, you can tick “No advert” when editing a photo, and “My cards” shows how many you have of each rarity.",
+      },
+    ],
+  },
+  {
+    date: "16.12.2026",
+    titleBg: "🚧 Обходи, нови реклами, аварии и снимка на седмицата",
+    titleEn: "🚧 Detours, new adverts, breakdowns and photo of the week",
+    items: [
+      {
+        icon: "🚧",
+        bg: "Линия по променен маршрут и 🛠 авария",
+        en: "Detour and breakdown ticks",
+        textBg: "При качване, до линията, има две нови отметки: „🚧 Линията е по променен маршрут“ (обход заради ремонт, затворена улица, събитие) и „🛠 Колата е повредена / на буксир“. Можеш да добавиш и кратка бележка. Админът веднага вижда какво е станало.",
+        textEn: "Two new ticks when uploading: the line is on a detour, or the bus is broken down / towed – with an optional note.",
+        img: "/updates/detour.jpg",
+        href: "/upload",
+      },
+      {
+        icon: "🎨",
+        bg: "Нова реклама",
+        en: "New advert",
+        textBg: "Ако колата е с реклама, която не си виждал досега, отметни „🎨 Тази реклама е нова“. Получаваш бонус точки за първа снимка с нова реклама, а титулярите на колата получават известие. Сайтът сам забелязва и смяна на рекламата и я записва в хрониката на колата.",
+        textEn: "Tick “This advert is new” – you get the new-advert bonus and the bus holders get notified. Advert changes go into the bus chronicle.",
+        img: "/updates/new-ad.jpg",
+      },
+      {
+        icon: "⚠️",
+        bg: "Има грешка в данните?",
+        en: "Wrong data?",
+        textBg: "На страницата на всяка кола, под „Данни“, има копче „⚠️ Има грешка в данните?“. Избираш какво е грешно (година, модел, рег. номер, гараж…) и пишеш кое е правилното. Админите го оправят и ти получаваш известие.",
+        textEn: "Every bus page has a “Wrong data?” button. Tell us what is wrong – the admins fix it and you get notified.",
+        img: "/updates/data-report.jpg",
+        href: "/fleet",
+      },
+      {
+        icon: "🏅",
+        bg: "Снимка на седмицата",
+        en: "Photo of the week",
+        textBg: "Гласувай за най-хубавата снимка, одобрена тази седмица (с 1 глас, който можеш да смениш). В понеделник победителят получава +20 точки и известие.",
+        textEn: "Vote for the best photo approved this week. On Monday the winner gets +20 points.",
+        href: "/week",
+      },
+      {
+        icon: "📌",
+        bg: "Витрина в профила",
+        en: "Profile showcase",
+        textBg: "Закачи до 3 свои любими снимки най-отгоре в профила си – с копчето „📌 Закачи в профила“ под твоя снимка.",
+        textEn: "Pin up to 3 of your favourite photos at the top of your profile.",
+        href: "/me",
+      },
+    ],
+  },
+  {
     date: "16.12.2026",
     titleBg: "🎁 Подаръци, дневно сандъче, фонове и анкети",
     titleEn: "🎁 Gifts, daily chest, backgrounds and polls",
@@ -233,19 +338,19 @@ export default async function UpdatesPage({ params }: PageProps<"/[lang]/updates
   return (
     <div className="mx-auto max-w-3xl space-y-8 px-4 py-8">
       <div>
-        <h1 className="font-display text-3xl font-extrabold">✨ {bg ? "Какво ново" : "What's new"}</h1>
+        <h1 className="font-display text-[clamp(1.9rem,8.5vw,3.2rem)] leading-[1.1]">{bg ? "Какво ново" : "What's new"}</h1>
         <p className="mt-1 text-muted">{bg ? "Какво се промени в сайта при всяко обновяване." : "What changed on the site in each update."}</p>
       </div>
       {RELEASES.map((r) => (
-        <section key={`${r.date}-${r.titleBg}`} className="space-y-4">
-          <div className="rounded-card bg-gradient-to-r from-sea-500 to-sea-700 p-5 text-white shadow-card">
-            <p className="text-sm font-semibold opacity-80">🗓 {r.date}</p>
-            <h2 className="font-display text-xl font-extrabold">{bg ? r.titleBg : r.titleEn}</h2>
+        <section key={`${r.date}-${r.titleBg}`}>
+          <div className="border-b-2 border-ink pb-3">
+            <p className="num text-sm text-sea-600">{r.date}</p>
+            <h2 className="mt-1 font-display text-2xl leading-tight">{bg ? r.titleBg : r.titleEn}</h2>
           </div>
-          <ul className="space-y-4">
+          <ul className="divide-y divide-line">
             {r.items.map((it) => (
-              <li key={it.bg} className="overflow-hidden rounded-card border border-line bg-surface shadow-card">
-                <div className="p-5">
+              <li key={it.bg} className="py-6">
+                <div>
                   <h3 className="font-display text-lg font-bold">
                     {it.icon} {bg ? it.bg : it.en}
                   </h3>
@@ -258,7 +363,7 @@ export default async function UpdatesPage({ params }: PageProps<"/[lang]/updates
                 </div>
                 {it.img && (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={it.img} alt="" loading="lazy" className="mx-auto block max-h-[28rem] w-auto max-w-full border-t border-line bg-canvas object-contain" />
+                  <img src={it.img} alt="" loading="lazy" className="mt-4 block max-h-[28rem] w-auto max-w-full rounded-2xl border border-line bg-canvas object-contain" />
                 )}
               </li>
             ))}

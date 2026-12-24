@@ -21,7 +21,7 @@ export default async function MissingPage({ params }: PageProps<"/[lang]/missing
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:py-10">
-      <h1 className="font-display text-3xl font-extrabold tracking-tight sm:text-4xl">📷 {t.missing.title}</h1>
+      <h1 className="font-display text-[clamp(1.9rem,8.5vw,3.2rem)] leading-[1.1]">{t.missing.title}</h1>
       <p className="mt-2 max-w-2xl text-muted">{t.missing.lead}</p>
       <p className="mt-4 inline-flex items-center gap-2 rounded-full bg-sand px-4 py-1.5 text-sm font-semibold">
         {missing.length} / {fleet.vehicles.filter((v) => ACTIVE_STATUSES.includes(v.status)).length} {t.missing.count}

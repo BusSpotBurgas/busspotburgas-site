@@ -21,7 +21,7 @@ export default async function MapPage({ params }: PageProps<"/[lang]/map">) {
   const [t, data] = await Promise.all([getDictionary(lang), getPhotoMap()]);
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:py-10">
-      <h1 className="font-display text-3xl font-extrabold tracking-tight sm:text-4xl">🗺️ {t.map.title}</h1>
+      <h1 className="font-display text-[clamp(1.9rem,8.5vw,3.2rem)] leading-[1.1]">{t.map.title}</h1>
       <p className="mt-2 max-w-2xl text-muted">{t.map.lead}</p>
       <div className="mt-6">
         <PhotoMap markers={data.markers} lang={lang} thumbBase={photosBase} photosLabel={t.map.photos} />

@@ -2,9 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { Avatar } from "@/components/ProfileForm";
+import { Avatar } from "@/components/Avatar";
 import { RoleSelect } from "@/components/AdminRoles";
 import { ApproveUser, DeleteUser, UploadBan } from "@/components/AdminHolders";
+import { allRows } from "@/lib/all-rows";
 import { banActive } from "@/lib/photo-shared";
 import { requireUser } from "@/lib/auth";
 import { getDictionary, hasLocale, type Locale } from "@/lib/i18n";
@@ -54,25 +55,25 @@ async function Users({ lang }: { lang: Locale }) {
   }
 
   const admin = createAdminClient();
-  const [auth, profiles, photos, points, roles, holders, noHolder, models] = await Promise.all([
+  const [auth, profiles, photos, points, roles, holders, noHolder, models, { data: bans }] = await Promise.all([
     admin.auth.admin.listUsers({ perPage: 1000 }),
     admin.from("profiles").select("id,display_name,avatar_url,role,onboarding_step,role_id,city,bio,approved"),
-    admin.from("photos").select("user_id,status"),
+    allRows<{ user_id: string | null; status: string }>((a, b) => admin.from("photos").select("user_id,status").order("id").range(a, b)),
     admin.from("user_points").select("user_id,total"),
     admin.from("roles").select("id,name").order("id"),
     admin.from("vehicle_holders").select("user_id,role,vehicles(fleet_number,model_id)"),
     admin.from("model_no_holder").select("user_id,model_id"),
     admin.from("models").select("id,name,sort_order").order("sort_order"),
+    // Спрените за качване
+    admin.from("profiles").select("id,upload_banned_until").not("upload_banned_until", "is", null),
   ]);
-  // Спрените за качване (отделно – ако колоната още я няма, никой не е спрян)
-  const { data: bans } = await admin.from("profiles").select("id,upload_banned_until").not("upload_banned_until", "is", null);
   const banMap = new Map(((bans ?? []) as { id: string; upload_banned_until: string }[]).filter((b) => banActive(b.upload_banned_until)).map((b) => [b.id, b.upload_banned_until]));
   const modelName = new Map((models.data ?? []).map((m) => [m.id as string, m.name as string]));
   const holderRows = (holders.data ?? []) as unknown as { user_id: string; role: "owner" | "partner"; vehicles: { fleet_number: string; model_id: string } | null }[];
   const roleList = (roles.data ?? []) as { id: number; name: string }[];
   const prof = new Map((profiles.data ?? []).map((p) => [p.id as string, p]));
   const pts = new Map((points.data ?? []).map((p) => [p.user_id as string, Number(p.total)]));
-  const count = (uid: string, status: string) => (photos.data ?? []).filter((p) => p.user_id === uid && p.status === status).length;
+  const count = (uid: string, status: string) => photos.filter((p) => p.user_id === uid && p.status === status).length;
 
   const rows: Row[] = (auth.data?.users ?? [])
     .map((u) => {

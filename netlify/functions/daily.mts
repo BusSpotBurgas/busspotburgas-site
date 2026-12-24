@@ -7,10 +7,47 @@
 // Работи със секретния ключ на Supabase и Gmail паролата (само в Netlify).
 import type { Config } from "@netlify/functions";
 import { createClient } from "@supabase/supabase-js";
+import { AwsClient } from "aws4fetch";
 import nodemailer from "nodemailer";
 
 const SITE = process.env.URL ?? "https://busspotburgas.netlify.app";
 const GB = 1024 ** 3;
+
+// Файловете на снимките са в Cloudflare R2 (същите настройки като в src/lib/r2.ts); без тях – в Supabase Storage
+const R2 = { account: process.env.R2_ACCOUNT_ID, key: process.env.R2_ACCESS_KEY_ID, secret: process.env.R2_SECRET_ACCESS_KEY, pub: process.env.R2_PUBLIC_BUCKET ?? "busspot-photos", priv: process.env.R2_PRIVATE_BUCKET ?? "busspot-private" };
+const r2 = R2.account && R2.key && R2.secret ? new AwsClient({ accessKeyId: R2.key, secretAccessKey: R2.secret, service: "s3", region: "auto" }) : null;
+const r2Url = (bucket: string, path = "") => `https://${R2.account}.r2.cloudflarestorage.com/${bucket}${path ? `/${path}` : ""}`;
+
+/** Трие файл от R2 (липсващ файл не е грешка). */
+async function r2Delete(bucket: string, path: string) {
+  const res = await r2!.fetch(r2Url(bucket, path), { method: "DELETE" });
+  if (!res.ok && res.status !== 404) throw new Error(`r2_delete_${res.status}`);
+}
+
+/** Колко байта има в кофата. */
+async function r2Size(bucket: string) {
+  let total = 0;
+  let token: string | null = null;
+  for (let i = 0; i < 100; i++) {
+    const u = new URL(r2Url(bucket));
+    u.searchParams.set("list-type", "2");
+    if (token) u.searchParams.set("continuation-token", token);
+    const res = await r2!.fetch(u.toString());
+    if (!res.ok) throw new Error(`r2_list_${res.status}`);
+    const xml = await res.text();
+    for (const m of xml.matchAll(/<Size>(\d+)<\/Size>/g)) total += Number(m[1]);
+    token = /<IsTruncated>true</.test(xml) ? (xml.match(/<NextContinuationToken>([^<]+)</)?.[1] ?? null) : null;
+    if (!token) break;
+  }
+  return total;
+}
+
+/** Полунощ в София за даден ден като ISO (лятото е +03:00, зимата +02:00) – същото като в src/lib/week.ts */
+function sofiaMidnight(day: string) {
+  const summer = new Date(`${day}T00:00:00+03:00`);
+  const ok = summer.toLocaleDateString("en-CA", { timeZone: "Europe/Sofia" }) === day;
+  return (ok ? summer : new Date(`${day}T00:00:00+02:00`)).toISOString();
+}
 
 const daily = async () => {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -21,10 +58,23 @@ const daily = async () => {
   // 2) Почистване
   const cutoff = new Date(Date.now() - 30 * 24 * 3600 * 1000).toISOString();
   const { data: old } = await db.from("photos").select("id,user_id").eq("status", "rejected").lt("reviewed_at", cutoff).limit(200);
+  let removed = 0;
   for (const p of old ?? []) {
+    if (r2) {
+      try {
+        await Promise.all([
+          ...(p.user_id ? ["original", "display", "thumb"].map((f) => r2Delete(R2.priv, `${p.user_id}/${p.id}/${f}`)) : []),
+          ...["display", "thumb"].map((f) => r2Delete(R2.pub, `${p.id}/${f}`)),
+        ]);
+      } catch (e) {
+        console.error("cleanup:", p.id, e); // файловете останаха → снимката също, опитваме пак утре
+        continue;
+      }
+    }
     if (p.user_id) await db.storage.from("photos-private").remove(["original", "display", "thumb"].map((f) => `${p.user_id}/${p.id}/${f}`));
     await db.storage.from("photos-public").remove([`${p.id}/display`, `${p.id}/thumb`]);
-    await db.from("photos").delete().eq("id", p.id);
+    const { error } = await db.from("photos").delete().eq("id", p.id);
+    if (!error) removed++;
   }
 
   // 4) Покани за ортак: напомняне след 3 дни, отказ след 7 дни без отговор
@@ -66,10 +116,19 @@ ${SITE}/bg/me#holders-activity` });
     // Подаръци за топ 3 спотъри на месеца (най-много одобрени снимки, качени през месеца): точки + известие.
     // Короната и рамката на снимката сайтът показва сам. award() е веднъж на месец (уникален ref).
     const next = new Date(prev.getFullYear(), prev.getMonth() + 1, 1);
-    const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-01T00:00:00+02:00`;
-    const { data: shots } = await db.from("photos").select("user_id").eq("status", "approved").gte("created_at", iso(prev)).lt("created_at", iso(next)).limit(20000);
+    const iso = (d: Date) => sofiaMidnight(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-01`);
     const n = new Map<string, number>();
-    for (const p of shots ?? []) if (p.user_id) n.set(p.user_id, (n.get(p.user_id) ?? 0) + 1);
+    // Базата връща най-много 1000 реда наведнъж → на части
+    for (let from = 0; ; from += 1000) {
+      const { data: shots, error: e1 } = await db.from("photos").select("user_id").eq("status", "approved").gte("created_at", iso(prev)).lt("created_at", iso(next)).order("id").range(from, from + 999);
+      if (e1) {
+        console.error("top_month:", e1.message);
+        n.clear(); // по-добре без подаръци, отколкото на грешните хора
+        break;
+      }
+      for (const p of shots ?? []) if (p.user_id) n.set(p.user_id, (n.get(p.user_id) ?? 0) + 1);
+      if ((shots ?? []).length < 1000) break;
+    }
     const GIFT = [100, 60, 30];
     const MONTHS = ["януари", "февруари", "март", "април", "май", "юни", "юли", "август", "септември", "октомври", "ноември", "декември"];
     const ref = month.slice(0, 7);
@@ -129,7 +188,16 @@ ${SITE}/bg/me#holders-activity` });
     db.from("reports").select("id", { count: "exact", head: true }).eq("resolved", false),
     db.from("videos").select("id", { count: "exact", head: true }).eq("status", "pending"),
   ]);
-  const used = ((usage.data ?? []) as { bytes: number }[]).reduce((s, u) => s + Number(u.bytes), 0);
+  let used = ((usage.data ?? []) as { bytes: number }[]).reduce((s, u) => s + Number(u.bytes), 0);
+  let space = GB;
+  if (r2) {
+    try {
+      used = (await r2Size(R2.pub)) + (await r2Size(R2.priv));
+      space = 10 * GB; // безплатното място в Cloudflare R2
+    } catch (e) {
+      console.error("r2 size:", e);
+    }
+  }
 
   // 8) Напомняне: снимки, които чакат одобрение повече от 24 часа → известие до всеки админ
   const { count: waiting } = await db.from("photos").select("id", { count: "exact", head: true }).eq("status", "pending").lt("created_at", since);
@@ -137,7 +205,7 @@ ${SITE}/bg/me#holders-activity` });
     const { data: adminIds } = await db.from("profiles").select("id").eq("role", "admin");
     if (adminIds?.length) await db.from("notifications").insert(adminIds.map((a) => ({ user_id: a.id, type: "queue_waiting", data: { count: waiting } })));
   }
-  const pct = Math.round((used / GB) * 100);
+  const pct = Math.round((used / space) * 100);
   const lowSpace = pct >= 85;
 
   const pass = process.env.GMAIL_APP_PASSWORD;
@@ -162,8 +230,8 @@ ${SITE}/bg/me#holders-activity` });
         `Докладвания: ${reports ?? 0}`,
         `Видео връзки за одобрение: ${videos ?? 0}`,
         `Нови спотъри за 24 ч: ${newUsers ?? 0}`,
-        `Място за снимки: ${(used / 1024 ** 2).toFixed(0)} MB от 1 GB (${pct}%)${lowSpace ? " – СВЪРШВА!" : ""}`,
-        `Изтрити стари отказани снимки: ${old?.length ?? 0}`,
+        `Място за снимки: ${(used / 1024 ** 2).toFixed(0)} MB от ${space / GB} GB (${pct}%)${lowSpace ? " – СВЪРШВА!" : ""}`,
+        `Изтрити стари отказани снимки: ${removed}`,
       ];
       await transport!.sendMail({
         from: `"busspotburgas" <${process.env.GMAIL_USER ?? "busspotburgas@gmail.com"}>`,

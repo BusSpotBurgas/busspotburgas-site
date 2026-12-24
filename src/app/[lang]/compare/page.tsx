@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { allRows } from "@/lib/all-rows";
 import { getCurrentUser } from "@/lib/auth";
 import { getFleet } from "@/lib/fleet";
 import { getDictionary, hasLocale } from "@/lib/i18n";
@@ -22,7 +23,7 @@ export default async function ComparePage({ params, searchParams }: PageProps<"/
   const t = await getDictionary(lang);
   return (
     <div className="mx-auto max-w-5xl px-4 py-8 sm:py-10">
-      <h1 className="font-display text-3xl font-extrabold tracking-tight sm:text-4xl">⚖️ {t.compare.title}</h1>
+      <h1 className="font-display text-[clamp(1.9rem,8.5vw,3.2rem)] leading-[1.1]">{t.compare.title}</h1>
       <p className="mt-2 max-w-2xl text-muted">{t.compare.lead}</p>
       <Suspense fallback={<div className="mt-6 h-64 animate-pulse rounded-card bg-surface" />}>
         <Compare lang={lang} t={t} searchParams={searchParams} />
@@ -35,8 +36,9 @@ async function Compare({ lang, t, searchParams }: { lang: string; t: Dict; searc
   const [sp, me, fleet] = await Promise.all([searchParams, getCurrentUser(), getFleet()]);
   const db = createPublicClient();
   // Само спотъри със снимки – иначе няма какво да сравняваме
-  const { data: shots } = await db.from("photos").select("user_id,vehicles(fleet_number,model_id)").eq("status", "approved").not("user_id", "is", null);
-  const rows = (shots ?? []) as unknown as { user_id: string; vehicles: { fleet_number: string; model_id: string } | null }[];
+  const rows = await allRows<{ user_id: string; vehicles: { fleet_number: string; model_id: string } | null }>((a, b) =>
+    db.from("photos").select("user_id,vehicles(fleet_number,model_id)").eq("status", "approved").not("user_id", "is", null).order("id").range(a, b)
+  );
   const ids = [...new Set(rows.map((r) => r.user_id))];
   const { data: people } = ids.length ? await db.from("profiles").select("id,display_name").in("id", ids) : { data: [] };
   const spotters = ((people ?? []) as { id: string; display_name: string | null }[])

@@ -11,7 +11,7 @@ export async function pinPhotoAction(id: string, on: boolean): Promise<{ ok: tru
   const db = await createSessionClient();
   const { error } = await db.rpc("pin_photo", { p_photo: id, p_on: on });
   if (error) return { error: error.message.includes("full") ? "full" : error.message.includes("not_yours") ? "not_yours" : "generic" };
-  revalidatePath(`/[lang]/spotter/${user.id}`, "page");
+  revalidatePath("/[lang]/spotter/[id]", "page");
   revalidatePath("/[lang]/me", "page");
   return { ok: true };
 }

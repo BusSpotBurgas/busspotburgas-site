@@ -24,7 +24,7 @@ async function Inner({ lang }: { lang: Locale }) {
   const [t, messages] = await Promise.all([getDictionary(lang), getThread(user.id)]);
   return (
     <div className="mx-auto max-w-2xl space-y-4 px-4 py-8">
-      <h1 className="font-display text-3xl font-extrabold">💬 {t.threads.myTitle}</h1>
+      <h1 className="font-display text-[clamp(1.9rem,8.5vw,3.2rem)] leading-[1.1]">{t.threads.myTitle}</h1>
       <p className="text-muted">{t.threads.myLead}</p>
       <Thread messages={messages} userId={user.id} asAdmin={false} lang={lang} t={t.threads.ui} />
     </div>

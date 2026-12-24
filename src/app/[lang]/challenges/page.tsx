@@ -21,7 +21,7 @@ export default async function ChallengesPage({ params }: PageProps<"/[lang]/chal
   const t = await getDictionary(lang);
   return (
     <div className="mx-auto max-w-3xl px-4 py-8 sm:py-10">
-      <h1 className="font-display text-[26px] font-extrabold tracking-tight min-[400px]:text-3xl sm:text-4xl">🎯 {t.challenges.title}</h1>
+      <h1 className="font-display text-[clamp(1.9rem,8.5vw,3.2rem)] leading-[1.1]">{t.challenges.title}</h1>
       <p className="mt-2 text-muted">{t.challenges.lead}</p>
       <details className="mt-4 rounded-card border border-line bg-surface p-4 shadow-card">
         <summary className="cursor-pointer font-semibold">ℹ️ {t.challenges.howTitle}</summary>

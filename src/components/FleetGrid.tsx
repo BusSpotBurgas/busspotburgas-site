@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { startTransition, useEffect, useState } from "react";
 import { publicPhotoUrl } from "@/lib/photo-shared";
 import type { Model, Vehicle, VehicleStatus } from "@/lib/fleet";
 import { BusSilhouette } from "./BusSilhouette";
@@ -23,7 +23,13 @@ const STATUS_DOT: Record<VehicleStatus, string> = {
   scrapped: "bg-scrapped",
 };
 
-/** Карти на колите с филтър по модел. */
+const FIRST = 24;
+const STEP = 48;
+
+/**
+ * Карти на колите с филтър по модел.
+ * Първо се рисуват 24 карти, а останалите се добавят сами на части – иначе телефонът „замръзва“ при отваряне.
+ */
 export function FleetGrid({
   models,
   vehicles,
@@ -37,11 +43,28 @@ export function FleetGrid({
 }) {
   const [filter, setFilter] = useState<string>("all");
   const byId = Object.fromEntries(models.map((m) => [m.id, m]));
+  const [limit, setLimit] = useState(FIRST);
   const shown = filter === "all" ? vehicles : vehicles.filter((v) => v.model_id === filter);
+  const total = vehicles.length;
+
+  useEffect(() => {
+    if (limit >= total) return;
+    // като преход – докосванията са с предимство пред рисуването
+    const id = setTimeout(() => startTransition(() => setLimit((n) => n + STEP)), 80);
+    return () => clearTimeout(id);
+  }, [limit, total]);
 
   return (
     <div>
-      <div className="-mx-4 mb-6 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
+      {/* По един силует на модел; картите го показват с <use> */}
+      <svg width="0" height="0" className="absolute" aria-hidden="true">
+        {models.map((m) => (
+          <symbol key={m.id} id={`bus-${m.id}`} viewBox="0 0 220 80">
+            <BusSilhouette kind={m.silhouette} color={m.color} />
+          </symbol>
+        ))}
+      </svg>
+      <div className="-mx-5 mb-6 flex gap-2 overflow-x-auto px-5 lg:mx-0 lg:px-0 pb-1 [scrollbar-width:none]">
         <Chip active={filter === "all"} onClick={() => setFilter("all")}>
           {labels.all} <span className="opacity-60">{vehicles.length}</span>
         </Chip>
@@ -53,41 +76,43 @@ export function FleetGrid({
         ))}
       </div>
 
-      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-        {shown.map((v) => {
+      <ul className="grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 lg:grid-cols-4 lg:gap-x-5 lg:gap-y-8">
+        {shown.slice(0, limit).map((v) => {
           const m = byId[v.model_id];
           return (
-            <li key={v.fleet_number}>
+            <li key={v.fleet_number} className="max-lg:[contain-intrinsic-size:auto_210px] max-lg:[content-visibility:auto]">
               <Link
                 href={`/${lang}/bus/${v.fleet_number}`}
-                className="group block overflow-hidden rounded-card border border-line bg-surface shadow-card transition hover:-translate-y-0.5 hover:shadow-lift"
+                className="group block rounded-card"
               >
               {v.cover ? (
-                <div className="aspect-video bg-canvas">
+                <div className="aspect-[4/3] overflow-hidden rounded-2xl bg-canvas ring-1 ring-black/10 transition group-hover:ring-2 group-hover:ring-sea-500 dark:ring-white/10">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={publicPhotoUrl(v.cover, "thumb")} alt="" loading="lazy" className="size-full object-cover" />
                 </div>
               ) : (
               <div
-                className="relative grid aspect-video place-items-center"
+                className="relative grid aspect-[4/3] place-items-center overflow-hidden rounded-2xl"
                 style={{ background: `linear-gradient(160deg, ${m.color}14, ${m.color}29)` }}
               >
-                <BusSilhouette kind={m.silhouette} color={m.color} className="w-3/4 opacity-90" />
+                <svg viewBox="0 0 220 80" className="w-3/4 opacity-90" aria-hidden="true">
+                  <use href={`#bus-${m.id}`} />
+                </svg>
                 <span className="absolute bottom-1.5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-surface/90 px-2 py-0.5 text-[10px] font-semibold text-sea-600 shadow-sm sm:text-[11px]">
                   {labels.beFirst}
                 </span>
               </div>
               )}
-              <div className="p-3">
+              <div className="px-0.5 pt-2.5">
                 <div className="flex items-baseline justify-between gap-2">
-                  <span className="num text-xl font-bold">{v.fleet_number}</span>
+                  <span className="num text-xl leading-tight">{v.fleet_number}</span>
                   <span className="size-2.5 shrink-0 rounded-full" style={{ background: m.color }} title={m.name} />
                 </div>
-                <p className="truncate text-xs text-muted">{m.name}</p>
-                <p className="mt-2 flex items-center gap-1.5 text-xs font-medium text-ink/80">
+                <p className="truncate text-[13px] text-muted">{m.name}</p>
+                <p className="mt-1 flex items-center gap-1.5 text-[13px] text-ink/80">
                   <span className={`size-2 rounded-full ${STATUS_DOT[v.status]}`} />
                   {labels.status[v.status]}
-                  {v.photos > 0 && <span className="ml-auto text-muted">📷 {v.photos}</span>}
+                  {v.photos > 0 && <span className="ml-auto num text-muted">{v.photos}</span>}
                 </p>
                 {v.owner && <p className="mt-1 truncate text-xs text-muted">👤 {v.owner}</p>}
                 {v.photos > 0 && v.lastDays !== null && v.lastDays >= 30 && ["run", "new", "stop", "service"].includes(v.status) && (

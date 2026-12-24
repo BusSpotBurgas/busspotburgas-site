@@ -15,6 +15,7 @@ self.addEventListener("activate", (event) => {
     caches
       .keys()
       .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then(() => self.registration.navigationPreload?.enable())
       .then(() => self.clients.claim())
   );
 });
@@ -26,7 +27,8 @@ self.addEventListener("fetch", (event) => {
   // Страници: първо мрежата, без интернет – последната запазена версия или офлайн страницата
   if (req.mode === "navigate") {
     event.respondWith(
-      fetch(req)
+      Promise.resolve(event.preloadResponse)
+        .then((early) => early || fetch(req))
         .then((res) => {
           const copy = res.clone();
           if (res.ok) caches.open(CACHE).then((c) => c.put(req, copy));

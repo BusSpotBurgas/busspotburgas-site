@@ -21,10 +21,11 @@
   /* Неутрални (леко хладни) */
   --color-ink:     #0F1B26;  /* основен текст */
   --color-night:   #0F1B26;  /* винаги тъмно – фон зад снимки (и в тъмен режим) */
-  --color-muted:   #5B6B78;  /* второстепенен текст */
+  --color-muted:   #4F5F6D;  /* второстепенен текст */
   --color-line:    #E3EAF0;  /* линии и рамки */
   --color-surface: #FFFFFF;  /* карти */
-  --color-canvas:  #F6F9FB;  /* фон на страницата */
+  --color-canvas:  #F2F5F8;  /* мек фон за полета и бутони */
+  --color-page:    #FFFFFF;  /* фон на страницата */
   --color-sand:    #FFF6E5;  /* топъл акцент за бележки */
 
   /* Статуси */
@@ -42,9 +43,10 @@
   --font-display: var(--font-unbounded), "Arial Black", sans-serif;
   --font-sans:    var(--font-inter), system-ui, sans-serif;
 
-  --radius-card: 14px;
-  --shadow-card: 0 1px 2px rgb(15 27 38 / 0.05), 0 4px 16px rgb(15 27 38 / 0.05);
-  --shadow-lift: 0 2px 4px rgb(15 27 38 / 0.06), 0 12px 28px rgb(11 111 164 / 0.12);
+  --radius-card: 18px;
+  --shadow-card: 0 1px 2px rgb(15 27 38 / 0.04);
+  --shadow-lift: 0 1px 2px rgb(15 27 38 / 0.06), 0 10px 28px rgb(15 27 38 / 0.10);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 
   --animate-pulse-dot: pulse-dot 1.8s ease-out infinite;
   --animate-drive: drive 1.4s ease-in-out infinite;
@@ -73,7 +75,8 @@ html.dark {
   --color-muted:   #93A4B3;
   --color-line:    #263342;
   --color-surface: #131C26;
-  --color-canvas:  #0B121A;
+  --color-canvas:  #1A2632;
+  --color-page:    #0B121A;
   --color-sand:    #2B2314;
   --color-sea-50:  #0E2433;
   --color-sea-100: #12324A;
@@ -81,15 +84,16 @@ html.dark {
   --color-sea-600: #3B98D0;
 }
 /* Тъмните бутони (bg-ink) остават четими */
-html.dark .bg-ink { color: var(--color-canvas); }
+html.dark .bg-ink { color: var(--color-page); }
 html.dark .bg-ink.text-white { color: #0B121A; }
 
 html {
   -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent; /* вместо сивото проблясване – собствено „натискане“ (долу) */
 }
 
 body {
-  background: var(--color-canvas);
+  background: var(--color-page);
   color: var(--color-ink);
   font-family: var(--font-sans);
   font-feature-settings: "cv11", "ss01";
@@ -106,6 +110,111 @@ h1, h2, h3 {
   font-family: var(--font-display);
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.01em;
+}
+
+/* Едно тегло за всички заглавия и номера – по-спокойно и по-малко за теглене */
+.font-display, .num { font-weight: 600; }
+.font-display { letter-spacing: -0.022em; text-wrap: balance; }
+
+/* ── Усещане като приложение ── */
+button, a, [role="button"], summary, label { touch-action: manipulation; }
+button, [role="button"], summary { -webkit-user-select: none; user-select: none; }
+@media (pointer: coarse) {
+  input, textarea, select { font-size: 16px; } /* под 16 px iPhone приближава страницата */
+}
+@media (prefers-reduced-motion: no-preference) {
+  button, [role="button"], a[class*="rounded-"] { transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate, scale, rotate; transition-duration: 150ms; transition-timing-function: ease-out; }
+  button:not(:disabled):active, [role="button"]:active, a[class*="rounded-xl"]:active, a[class*="rounded-full"]:active { scale: 0.96; }
+  a[class*="rounded-card"]:active { scale: 0.985; }
+
+  /* нова страница – меко появяване (PageIn.tsx) */
+  .page-in { animation: page-in 180ms ease-out; }
+  .menu-in { animation: menu-in 220ms var(--ease-out); }
+  .rise { animation: rise 520ms var(--ease-out) both; }
+
+  /* снимките изплуват при превъртане – само с CSS, без скрипт */
+  @supports (animation-timeline: view()) {
+    .reveal { animation: reveal linear both; animation-timeline: view(); animation-range: entry 0% entry 45%; }
+  }
+}
+@keyframes page-in { from { opacity: 0; } }
+@keyframes menu-in { from { opacity: 0; transform: translateY(-8px); } }
+@keyframes rise { from { opacity: 0; transform: translateY(28px); } }
+@keyframes reveal { from { opacity: 0.25; transform: translateY(22px) scale(0.975); } }
+
+/* Сърцето: пълни се от средата, „пука“ и пръска искри (LikeHeart.tsx, по примера на beUI) */
+.heart { position: relative; display: inline-grid; place-items: center; width: 22px; height: 22px; }
+.heart[data-on] { color: #E11D48; }
+html.dark .heart[data-on] { color: #FB4B6E; }
+.heart svg { width: 100%; height: 100%; }
+.heart-fill { clip-path: circle(0% at 50% 55%); transition: clip-path 180ms ease-out; }
+.heart[data-on] .heart-fill { clip-path: circle(75% at 50% 55%); transition-duration: 320ms; }
+.heart-pop { animation: heart-pop 420ms var(--ease-out); }
+.heart-burst { position: absolute; inset: 0; pointer-events: none; }
+.heart-burst::before { content: ""; position: absolute; inset: 0; border: 2px solid currentColor; border-radius: 50%; animation: heart-ring 420ms var(--ease-out) both; }
+.heart-burst i { position: absolute; left: 50%; top: 50%; width: 5px; height: 5px; margin: -2.5px; }
+.heart-burst i::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: currentColor; animation: heart-spark 520ms var(--ease-out) both; }
+.heart-burst i:nth-child(even)::before { background: #F2A600; animation-delay: 40ms; }
+@keyframes heart-pop { 0% { transform: scale(0.6); } 55% { transform: scale(1.22); } 100% { transform: scale(1); } }
+@keyframes heart-ring { from { opacity: 0.8; transform: scale(0.3); } to { opacity: 0; transform: scale(2.1); } }
+@keyframes heart-spark { 0% { opacity: 0; transform: translateY(-4px); } 30% { opacity: 1; } 100% { opacity: 0; transform: translateY(-25px) scale(0.4); } }
+
+/* Картите: накланят се под пръста, а редките блестят (Cards.tsx) */
+.tilt { transform: perspective(700px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform 420ms var(--ease-out); touch-action: pan-y pinch-zoom; -webkit-touch-callout: none; }
+.tilt[data-on] { transition-duration: 90ms; z-index: 1; position: relative; }
+.tilt-glare, .tilt-holo { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 250ms ease-out; }
+.tilt-glare { background: radial-gradient(circle at var(--gx, 50%) var(--gy, 50%), rgb(255 255 255 / 0.55), transparent 55%); }
+[data-on] .tilt-glare { opacity: 1; }
+.tilt-holo { background: repeating-linear-gradient(115deg, #a78bfa 0%, #f0abfc 12%, #67e8f9 24%, #a78bfa 36%); background-size: 260% 260%; background-position: var(--gx, 50%) var(--gy, 50%); mix-blend-mode: color; }
+.tilt-rainbow { background-image: repeating-linear-gradient(115deg, #ff6b6b 0%, #ffd93d 9%, #6bff95 18%, #4dd8ff 27%, #b18cff 36%, #ff6b6b 45%); }
+[data-on] .tilt-holo { opacity: 0.55; }
+/* на телефон: блясък, който минава през редките карти, докато превърташ */
+.tilt-shine { position: absolute; inset: 0; pointer-events: none; opacity: 0; background: linear-gradient(115deg, transparent 38%, rgb(255 255 255 / 0.6) 50%, transparent 62%); }
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .tilt-shine { opacity: 1; animation: shine linear both; animation-timeline: view(); animation-range: entry 60% exit 40%; }
+  }
+}
+html.dark .notice-warn { color: #FBBF24; }
+html.dark :is(.tilt, .flip) .text-amber-700 { color: #FBBF24; }
+html.dark :is(.tilt, .flip) .text-violet-700 { color: #C4B5FD; }
+html.dark :is(.tilt, .flip) .text-slate-600 { color: #A3B3C2; }
+@keyframes shine { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+
+/* Реакциите под снимката (LikeButton.tsx) */
+.react-item > span { transition: transform 150ms ease-out; }
+.react-item[data-over] > span { transform: translateY(-10px) scale(1.35); }
+@media (hover: hover) { .react-item:hover > span { transform: translateY(-6px) scale(1.25); } }
+@media (prefers-reduced-motion: no-preference) {
+  .react-tray { transform-origin: 28px 100%; animation: react-tray 220ms var(--ease-out); }
+  .react-item { animation: react-item 260ms var(--ease-out) both; }
+  .zoom[open] { animation: page-in 180ms ease-out; }
+}
+@keyframes react-tray { from { opacity: 0; transform: translateY(8px) scale(0.92); } }
+@keyframes react-item { from { opacity: 0; transform: translateY(14px) scale(0.6); } }
+
+/* Отваряне на нова карта (NewCards.tsx) */
+.flip { perspective: 1100px; }
+.flip-in { position: relative; transform-style: preserve-3d; transition: transform 760ms var(--ease-out); }
+.flip[data-up] .flip-in { transform: rotateY(180deg); }
+.flip-side { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.flip-back { background: repeating-linear-gradient(135deg, #0B6FA4 0 14px, #095C89 14px 28px); box-shadow: inset 0 0 0 4px #fff, inset 0 0 0 6px #0A4A6E; }
+.flip .flip-back::after { content: "🚌"; position: absolute; inset: 0; margin: auto; width: 96px; height: 96px; display: grid; place-items: center; border-radius: 50%; background: #fff; font-size: 52px; }
+@media (prefers-reduced-motion: no-preference) { .flip { animation: rise 420ms var(--ease-out) both; } }
+
+/* „Кой кого изпреварва“ (RaceChart.tsx) – цветовете са проверени и за далтонисти */
+:root { --race-1: #257de0; --race-2: #f47230; --race-3: #00b894; --race-4: #f2a600; --race-5: #ee7fac; --race-6: #008a17; }
+html.dark { --race-1: #338ced; --race-2: #e76624; --race-3: #00a888; --race-4: #d28e05; --race-5: #e24d8b; --race-6: #0aac23; }
+@media (prefers-reduced-motion: no-preference) { .race-in { animation: race-in 1100ms var(--ease-out) both; } }
+@keyframes race-in { from { clip-path: inset(-12px 100% -12px -12px); } to { clip-path: inset(-12px -12px -12px -12px); } }
+
+/* Снимката „прелита“ от списъка до голямата страница (ViewTransition в PhotoCard и photo/[id]) */
+::view-transition { pointer-events: none; }
+::view-transition-group(root), ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 140ms; }
+::view-transition-group(.shot) { animation-duration: 360ms; animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); }
+::view-transition-old(.shot), ::view-transition-new(.shot) { height: 100%; width: 100%; object-fit: cover; }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }
 
 :focus-visible {
@@ -152,6 +261,37 @@ html.xmas header::after {
   from { opacity: 0.45; }
   to { opacity: 1; }
 }
+.snow { --flake: rgb(140 185 225 / 0.8); position: fixed; inset: 0; z-index: 30; overflow: hidden; pointer-events: none; }
+html.dark .snow { --flake: rgb(255 255 255 / 0.85); }
+.snow::before, .snow::after { content: ""; position: absolute; inset: -480px 0 0; animation: snow-fall 22s linear infinite; will-change: transform; }
+.snow::before {
+  background: radial-gradient(circle at 40px 60px, var(--flake) 0 2.5px, transparent 3px), radial-gradient(circle at 210px 190px, var(--flake) 0 2px, transparent 2.5px),
+    radial-gradient(circle at 120px 330px, var(--flake) 0 3px, transparent 3.5px), radial-gradient(circle at 290px 430px, var(--flake) 0 2px, transparent 2.5px);
+  background-size: 340px 480px;
+}
+.snow::after {
+  background: radial-gradient(circle at 90px 120px, var(--flake) 0 1.5px, transparent 2px), radial-gradient(circle at 250px 270px, var(--flake) 0 1.5px, transparent 2px),
+    radial-gradient(circle at 30px 400px, var(--flake) 0 1.5px, transparent 2px);
+  background-size: 290px 480px;
+  animation-duration: 34s;
+}
+@keyframes snow-fall { to { transform: translate3d(0, 480px, 0); } }
+@media print { .snow { display: none; } }
+@media (prefers-reduced-motion: reduce) { .snow { display: none; } }
+
+/* ── Докато страницата се зарежда: сиви полета вместо празен екран (за местата без собствен фон) ── */
+.animate-pulse:empty:not([class*="bg-"]) {
+  --b: color-mix(in srgb, var(--color-line) 85%, var(--color-muted) 15%);
+  background:
+    linear-gradient(var(--b) 0 0) 0 0 / 55% 34px,
+    linear-gradient(var(--b) 0 0) 0 52px / 80% 14px,
+    linear-gradient(var(--b) 0 0) 0 90px / 100% 110px,
+    linear-gradient(var(--b) 0 0) 0 214px / 100% 110px;
+  background-repeat: no-repeat;
+  background-origin: content-box;
+  background-clip: content-box;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html.xmas header::before,
   html.xmas header::after { animation: none; }

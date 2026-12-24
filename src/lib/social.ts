@@ -4,6 +4,8 @@ import { cache } from "react";
 
 import { cacheLife, cacheTag } from "next/cache";
 import type { PhotoRow } from "./photo-shared";
+import { isReaction, type Reaction, type ReactionCounts } from "./reactions";
+import { allRows } from "./all-rows";
 import { hasSupabase } from "./supabase/env";
 import { createPublicClient, createSessionClient } from "./supabase/server";
 
@@ -75,10 +77,10 @@ export async function getPhotoSocial(photoId: string) {
   "use cache";
   cacheLife("minutes");
   cacheTag(`photo:${photoId}`);
-  if (!hasSupabase) return { likes: 0, comments: [] as Comment[] };
+  if (!hasSupabase) return { reactions: {} as ReactionCounts, comments: [] as Comment[] };
   const db = createPublicClient();
   const [likes, comments] = await Promise.all([
-    db.from("photo_likes").select("photo_id", { count: "exact", head: true }).eq("photo_id", photoId),
+    allRows<{ reaction?: string }>((a, b) => db.from("photo_likes").select("*").eq("photo_id", photoId).order("user_id").range(a, b)),
     db
       .from("photo_comments")
       .select("id,parent_id,body,status,created_at,user_id,profiles(display_name,avatar_url)")
@@ -86,13 +88,18 @@ export async function getPhotoSocial(photoId: string) {
       .eq("status", "approved")
       .order("created_at"),
   ]);
-  return { likes: likes.count ?? 0, comments: (comments.data ?? []) as unknown as Comment[] };
+  const reactions: ReactionCounts = {};
+  for (const l of likes) {
+    const k = isReaction(l.reaction) ? l.reaction : "heart";
+    reactions[k] = (reactions[k] ?? 0) + 1;
+  }
+  return { reactions, comments: (comments.data ?? []) as unknown as Comment[] };
 }
 
 export async function getViewerPhoto(uid: string, photoId: string) {
   const db = await createSessionClient();
   const [liked, mine, follow] = await Promise.all([
-    db.from("photo_likes").select("photo_id").eq("photo_id", photoId).eq("user_id", uid).maybeSingle(),
+    db.from("photo_likes").select("*").eq("photo_id", photoId).eq("user_id", uid).maybeSingle(),
     db
       .from("photo_comments")
       .select("id,parent_id,body,status,created_at,user_id,profiles(display_name,avatar_url)")
@@ -106,7 +113,9 @@ export async function getViewerPhoto(uid: string, photoId: string) {
   const followsAuthor = authorId
     ? Boolean((await db.from("follows").select("target_id").eq("user_id", uid).eq("target_type", "spotter").eq("target_id", authorId).maybeSingle()).data)
     : false;
-  return { liked: Boolean(liked.data), pending: (mine.data ?? []) as unknown as Comment[], followsAuthor };
+  const r = (liked.data as { reaction?: string } | null)?.reaction;
+  const reaction: Reaction | null = liked.data ? (isReaction(r) ? r : "heart") : null;
+  return { reaction, pending: (mine.data ?? []) as unknown as Comment[], followsAuthor };
 }
 
 /** Покани и гласувания за „Моят профил“. */
@@ -154,7 +163,7 @@ export async function getHoldersActivity(uid: string) {
 
 export const getUnreadCount = cache(async (uid: string) => {
   const db = await createSessionClient();
-  const { count } = await db.from("notifications").select("id", { count: "exact", head: true }).eq("user_id", uid).is("read_at", null);
+  const { count } = await db.from("notifications").select("id", { count: "exact" }).eq("user_id", uid).is("read_at", null).limit(1);
   return count ?? 0;
 });
 

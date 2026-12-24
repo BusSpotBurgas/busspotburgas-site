@@ -31,7 +31,7 @@ async function Collection({ lang }: { lang: Locale }) {
       <Link href={`/${lang}/me`} className="text-sm font-semibold text-sea-600 hover:underline print:hidden">← {t.me.title}</Link>
       <div className="mt-2 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="font-display text-3xl font-extrabold">{t.collect.collectionTitle}</h1>
+          <h1 className="font-display text-[clamp(1.9rem,8.5vw,3.2rem)] leading-[1.1]">{t.collect.collectionTitle}</h1>
           <p className="mt-1 text-muted">
             {user.profile.display_name} · <b className="num text-ink">{fmt(t.collect.collectionCount, { n: items.length })}</b>
           </p>

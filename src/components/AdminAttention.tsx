@@ -9,26 +9,17 @@ type Item = { icon: string; label: string; n: number; href: string };
  * Викай САМО след проверка, че е админ с код (ползва секретния ключ).
  */
 export async function AdminAttention({ lang, userId }: { lang: string; userId?: string }) {
-  const db = createAdminClient();
-  const count = async (q: PromiseLike<{ count: number | null }>) => (await q).count ?? 0;
-  const head = { count: "exact" as const, head: true };
   const bg = lang !== "en";
-  const [photos, users, messages, claims, comments, videos, reports, ideas, descriptions, elections, map, chronicle, vreports, tasks] = await Promise.all([
-    count(db.from("photos").select("id", head).eq("status", "pending")),
-    count(db.from("profiles").select("id", head).eq("approved", false).neq("role", "admin")),
-    count(db.from("admin_messages").select("id", head).eq("from_admin", false).is("read_by_admin_at", null)),
-    count(db.from("photo_claims").select("id", head).eq("resolved", false)),
-    count(db.from("photo_comments").select("id", head).eq("status", "pending")),
-    count(db.from("videos").select("id", head).eq("status", "pending")),
-    count(db.from("reports").select("id", head).eq("resolved", false)),
-    count(db.from("ideas").select("id", head).eq("status", "new")),
-    count(db.from("vehicle_descriptions").select("vehicle_id", head).not("pending", "is", null)),
-    count(db.from("owner_elections").select("id", head).eq("status", "admin")),
+  // Една заявка за всички бройки (admin_counts) – 13 отделни бавеха панела
+  const [{ data, error }, map] = await Promise.all([
+    createAdminClient().rpc("admin_counts", { p_user: userId ?? null }),
     getPhotoMap().then((m) => m.unplaced.length).catch(() => 0),
-    count(db.from("vehicle_events").select("id", head).eq("status", "pending")),
-    count(db.from("vehicle_reports").select("id", head).eq("status", "open")),
-    userId ? count(db.from("admin_tasks").select("id", head).eq("assignee_id", userId).neq("status", "done")) : Promise.resolve(0),
   ]);
+  if (error || !data) {
+    console.error("admin_counts", error?.message);
+    return <p className="rounded-card border border-amber-300 bg-amber-50 p-5 text-sm text-amber-900">{bg ? "Бройките не се заредиха – презареди страницата." : "Could not load the counts – reload the page."}</p>;
+  }
+  const { photos, users, messages, claims, comments, videos, reports, ideas, descriptions, elections, chronicle, vreports, tasks } = data as Record<string, number>;
   const q = `/${lang}/admin/queue`;
   const items: Item[] = [
     { icon: "🗂", label: bg ? "Мои задачи" : "My tasks", n: tasks, href: `/${lang}/admin/tasks` },

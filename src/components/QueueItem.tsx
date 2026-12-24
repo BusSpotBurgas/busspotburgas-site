@@ -40,7 +40,9 @@ export function QueueItem({
   const [night, setNight] = useState(false);
   const [rain, setRain] = useState(false);
   // 🎨 нова реклама → бонусът „първа снимка с нова реклама“ е отметнат предварително
-  const [bonus, setBonus] = useState<BonusKey[]>(p.new_ad ? ["new_ad"] : []);
+  const [picked, setBonus] = useState<BonusKey[]>(p.new_ad ? ["new_ad"] : []);
+  // ако при редакция стане „Без реклама“, бонусът за нова реклама отпада
+  const bonus = p.ad ? picked : picked.filter((k) => k !== "new_ad");
   const [mode, setMode] = useState<"none" | "reject" | "edit" | "comment">("none");
   const [comment, setComment] = useState("");
   const [reason, setReason] = useState<RejectReason>("blurry");
@@ -262,7 +264,7 @@ export function QueueItem({
         {mode === "edit" && (
           <AdminPhotoEditor
             id={p.id}
-            initial={{ fleet: p.vehicles?.fleet_number ?? "", line: p.line, kind: p.kind, place: p.place, ad: p.ad ?? "", description: p.description ?? "", shotOn: p.shot_on ?? "", also: (p.also_fleet ?? []).join(", "), lat: p.lat, lon: p.lon }}
+            initial={{ fleet: p.vehicles?.fleet_number ?? "", line: p.line, kind: p.kind, place: p.place, ad: p.ad ?? "", noAd: !p.ad && Boolean(p.no_ad), description: p.description ?? "", shotOn: p.shot_on ?? "", also: (p.also_fleet ?? []).join(", "), lat: p.lat, lon: p.lon }}
             t={t}
             ads={ads}
             onDone={() => setMode("none")}
@@ -298,7 +300,7 @@ function ChronicleQuick({ fleet, date, kind, text, lang }: { fleet: string; date
       disabled={state === "busy" || state === "ok" || !fleet}
       onClick={async () => {
         setState("busy");
-        const r = await addEventAction(fleet, { date, kind, text });
+        const r = await addEventAction(fleet, { date, kind, text }).catch(() => ({ error: "generic" as const }));
         setState("error" in r ? "err" : "ok");
       }}
       className="mt-1.5 rounded-lg bg-white px-3 py-1 text-xs font-bold shadow-sm ring-1 ring-black/10 hover:bg-canvas disabled:opacity-70"

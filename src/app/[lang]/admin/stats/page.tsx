@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { allRows } from "@/lib/all-rows";
 import { requireUser } from "@/lib/auth";
 import { getDictionary, hasLocale, type Locale } from "@/lib/i18n";
 import { createAdminClient } from "@/lib/supabase/server";
@@ -68,16 +69,15 @@ async function Stats({ lang }: { lang: Locale }) {
   const s = t.adminStats;
   const db = createAdminClient();
   const since = daysAgo(DAYS);
-  const [auth, photos, comments, likes, points, profiles] = await Promise.all([
+  const [auth, ph, comments, likes, points, profiles] = await Promise.all([
     db.auth.admin.listUsers({ perPage: 1000 }),
-    db.from("photos").select("status,created_at"),
-    db.from("photo_comments").select("id", { count: "exact", head: true }),
-    db.from("photo_likes").select("photo_id", { count: "exact", head: true }),
+    allRows<{ status: string; created_at: string }>((a, b) => db.from("photos").select("status,created_at").order("id").range(a, b)),
+    db.from("photo_comments").select("id", { count: "exact" }).limit(1),
+    db.from("photo_likes").select("photo_id", { count: "exact" }).limit(1),
     db.from("user_points").select("user_id,total,month_total").order("month_total", { ascending: false }).limit(5),
     db.from("profiles").select("id,display_name"),
   ]);
   const users = auth.data?.users ?? [];
-  const ph = (photos.data ?? []) as { status: string; created_at: string }[];
   const names = new Map((profiles.data ?? []).map((p) => [p.id as string, (p.display_name as string | null) ?? "—"]));
   const top = ((points.data ?? []) as { user_id: string; total: number; month_total: number }[]).filter((p) => p.month_total > 0);
   const newUsers = users.filter((u) => u.created_at >= since).length;
