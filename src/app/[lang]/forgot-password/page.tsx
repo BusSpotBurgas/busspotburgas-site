@@ -1,8 +1,13 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ForgotForm } from "@/components/AuthForms";
 import { AuthShell } from "@/components/AuthShell";
 import { getDictionary, hasLocale } from "@/lib/i18n";
+
+export async function generateMetadata({ params }: PageProps<"/[lang]/forgot-password">): Promise<Metadata> {
+  return { title: (await params).lang === "en" ? "Forgot password" : "Забравена парола" };
+}
 
 export default async function ForgotPage({ params }: PageProps<"/[lang]/forgot-password">) {
   const { lang } = await params;

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -20,6 +21,10 @@ import { Showcase } from "@/components/Showcase";
 import { fmt } from "@/lib/fmt";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export async function generateMetadata({ params }: PageProps<"/[lang]/spotter/[id]">): Promise<Metadata> {
+  return { title: (await params).lang === "en" ? "Spotter" : "Профил на спотър" };
+}
 
 // Публичен профил на спотър. Имейлът никога не се показва (не е и в таблицата profiles).
 export default async function SpotterPage({ params }: PageProps<"/[lang]/spotter/[id]">) {

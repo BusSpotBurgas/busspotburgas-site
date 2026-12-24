@@ -32,7 +32,7 @@ export function ReportVehicle({ fleet, lang }: { fleet: string; lang: string }) 
   return (
     <div className="space-y-2 rounded-xl border border-amber-300 bg-amber-50 p-3">
       <p className="text-sm font-bold">⚠️ {bg ? `Съобщи за грешка в данните на ${fleet}` : `Report wrong data for ${fleet}`}</p>
-      <select value={field} onChange={(e) => setField(e.target.value)} className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm">
+      <select aria-label={bg ? "Кое е грешно" : "What is wrong"} value={field} onChange={(e) => setField(e.target.value)} className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm">
         {FIELDS.map((f) => (
           <option key={f.k} value={f.k}>
             {bg ? f.bg : f.en}

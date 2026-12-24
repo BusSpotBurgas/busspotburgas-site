@@ -41,7 +41,9 @@ console.log(`Спирки: ${stops.length}`);
 
 // Кои дати да вземем: един делник (пон–чет), събота и неделя от следващите 7 дни
 const first = await get(`timetable/route/${encodeURIComponent(own[0][0])}`);
-const pick = (test) => first.dates.find((d) => test(dow(d)));
+// Празниците се карат по неделното разписание – не бива да минат за делник
+const HOLIDAYS = new Set(["0101", "0303", "0501", "0506", "0524", "0906", "0922", "1224", "1225", "1226"]);
+const pick = (test) => first.dates.find((d) => test(dow(d)) && !HOLIDAYS.has(d.slice(4))) ?? first.dates.find((d) => test(dow(d)));
 const DAYS = { weekday: pick((x) => x >= 1 && x <= 4), saturday: pick((x) => x === 6), sunday: pick((x) => x === 0) };
 console.log("Дати:", DAYS);
 
@@ -81,6 +83,12 @@ const order = { bus: 0, express: 1, trolley: 2 };
 const num = (id) => parseInt(id.replace(/^\D+/, ""), 10) || 999;
 lines.sort((a, b) => order[a.kind] - order[b.kind] || num(a.id) - num(b.id) || a.id.localeCompare(b.id));
 lines.forEach((l, i) => Object.assign(l, { sort_order: i, updated_at: new Date().toISOString() }));
+
+// Ако източникът върне празно или наполовина, старите разписания остават
+if (lines.length < 15 || directions.length < 25 || stops.length < 150) {
+  console.error(`Подозрително малко данни (${lines.length} линии, ${directions.length} посоки, ${stops.length} спирки) – нищо не е променено.`);
+  process.exit(1);
+}
 
 if (dry) process.exit(0);
 

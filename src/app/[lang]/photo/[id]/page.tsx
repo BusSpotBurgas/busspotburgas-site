@@ -86,9 +86,11 @@ async function Photo({ params }: { params: PageProps<"/[lang]/photo/[id]">["para
         <div className="mx-auto max-w-3xl space-y-5 px-5 py-6">
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
-              <Link href={`/${lang}/bus/${num}`} className="num text-[clamp(3rem,15vw,4.5rem)] leading-none hover:text-sea-600">
-                {num}
-              </Link>
+              <h1>
+                <Link href={`/${lang}/bus/${num}`} className="num text-[clamp(2.2rem,10vw,3.6rem)] leading-none hover:text-sea-600">
+                  {num}
+                </Link>
+              </h1>
               <p className="mt-2 text-muted">
                 {t.kinds[p.kind]} ·{" "}
                 {p.user_id ? (
