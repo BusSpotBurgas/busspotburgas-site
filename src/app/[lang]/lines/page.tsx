@@ -25,6 +25,14 @@ export default async function LinesPage({ params }: PageProps<"/[lang]/lines">) 
     <div className="mx-auto max-w-6xl px-4 py-8 sm:py-10">
       <h1 className="font-display text-[clamp(1.9rem,8.5vw,3.2rem)] leading-[1.1]">{t.lines.title}</h1>
       <p className="mt-2 max-w-xl text-muted">{t.lines.lead}</p>
+      <div className="mt-4 flex flex-wrap gap-3">
+        <Link href={`/${lang}/lines/map`} className="inline-flex min-h-11 items-center rounded-xl bg-sea-600 px-4 font-semibold text-white hover:bg-sea-700">
+          🗺️ {lang === "bg" ? "Виж ги на картата" : "See them on the map"}
+        </Link>
+        <Link href={`/${lang}/lines/old`} className="inline-flex min-h-11 items-center rounded-xl border border-line bg-surface px-4 font-semibold hover:bg-canvas">
+          🕰️ {lang === "bg" ? "Старите линии" : "Former lines"}
+        </Link>
+      </div>
 
       {lines.length === 0 ? (
         <p className="mt-6 rounded-card border border-line bg-surface p-6 text-center text-muted">{t.lines.empty}</p>

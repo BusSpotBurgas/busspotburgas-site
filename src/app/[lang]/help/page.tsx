@@ -264,7 +264,7 @@ export default async function HelpPage({ params }: PageProps<"/[lang]/help">) {
       <p className="mt-2 max-w-2xl text-muted">{t.help.lead}</p>
       <nav className="mt-6 flex flex-wrap gap-2">
         {sections.map((s, i) => (
-          <a key={i} href={`#s${i}`} className="rounded-full bg-sand px-3 py-1 text-sm font-semibold hover:bg-sand/70">
+          <a key={i} href={`#s${i}`} className="inline-flex min-h-10 items-center rounded-full bg-sand px-3.5 text-sm font-semibold hover:bg-sand/70">
             {s.icon} {s.title}
           </a>
         ))}

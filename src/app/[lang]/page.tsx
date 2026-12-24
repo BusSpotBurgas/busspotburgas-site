@@ -30,23 +30,25 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
   return (
     <>
       <section className="mx-auto grid max-w-6xl lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:grid-rows-[1fr_auto_auto_1fr] lg:gap-x-14 lg:px-4 lg:pt-10">
-        <h1 className="max-w-[13ch] px-5 pb-5 pt-7 font-display text-[clamp(2rem,9vw,3.6rem)] leading-[1.06] lg:row-start-2 lg:p-0 lg:text-[clamp(2.5rem,4.2vw,3.6rem)]">
-          {t.home.title}
+        <h1 className="px-5 pb-6 pt-8 font-display text-[clamp(1.5rem,7vw,2.6rem)] leading-[1.22] lg:row-start-2 lg:p-0 lg:text-[clamp(2.3rem,3.6vw,3.2rem)]">
+          {t.home.title.split(/(?<=\.) /).map((s) => (
+            <span key={s} className="block">{s}</span>
+          ))}
         </h1>
         {/* Снимката на месеца (или водещата в момента) */}
-        <div className="h-[min(82vw,46svh)] overflow-hidden bg-canvas lg:col-start-2 lg:row-span-4 lg:row-start-1 lg:h-[540px] lg:rounded-3xl">
+        <div className="mx-5 aspect-[16/10] overflow-hidden rounded-3xl bg-canvas lg:mx-0 lg:aspect-auto lg:col-start-2 lg:row-span-4 lg:row-start-1 lg:h-[540px]">
           <Suspense fallback={<div className="size-full animate-pulse bg-sea-50" />}>
             <HeroMonthCard lang={lang} t={t} />
           </Suspense>
         </div>
-        <div className="relative -mt-8 min-w-0 px-5 lg:col-start-1 lg:row-start-3 lg:mt-8 lg:px-0">
+        <div className="mt-7 min-w-0 px-5 lg:col-start-1 lg:row-start-3 lg:mt-8 lg:px-0">
           {sign.length > 0 && (
             <>
               <LedSign items={sign} lang={lang} />
-              <p className="mt-2.5 text-sm text-muted">{lang === "en" ? "Latest photographed buses, tap the sign to open one" : "Последно снимани коли, докосни табелата"}</p>
+              <p className="mt-3 text-sm text-muted">{lang === "en" ? "Latest photographed buses, tap the sign to open one" : "Последно снимани коли, докосни табелата"}</p>
             </>
           )}
-          <div className="mt-4 grid grid-cols-2 gap-2.5 lg:max-w-md">
+          <div className="mt-7 grid grid-cols-2 gap-3 lg:max-w-md">
             <Link href={`/${lang}/fleet`} className="grid min-h-12 place-items-center rounded-xl bg-sea-500 px-3 text-center font-semibold leading-tight text-white hover:bg-sea-600">
               {t.nav.fleet}
             </Link>
@@ -58,20 +60,20 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
       </section>
 
       {fleet.ok && (
-        <p className="mx-auto max-w-6xl px-5 pt-14 font-display text-[clamp(1.5rem,6.4vw,2.6rem)] leading-[1.28] text-muted lg:px-4 lg:pt-24">
+        <p className="mx-auto max-w-6xl px-5 pt-16 font-display text-[clamp(1.25rem,5.4vw,2.2rem)] leading-[1.4] text-muted lg:px-4 lg:pt-24">
           {lang === "en" ? (
             <>
-              <b className="text-ink">{photoTotal}</b> photos of <b className="text-ink">{fleet.vehicles.length}</b> buses, <b className="text-ink">{active}</b> of them in service today
+              <b className="font-semibold text-ink">{photoTotal}</b> photos of <b className="font-semibold text-ink">{fleet.vehicles.length}</b> buses, <b className="font-semibold text-ink">{active}</b> of them in service today
             </>
           ) : (
             <>
-              <b className="text-ink">{photoTotal}</b> снимки, <b className="text-ink">{fleet.vehicles.length}</b> коли, от които <b className="text-ink">{active}</b> са в движение
+              <b className="font-semibold text-ink">{photoTotal}</b> снимки, <b className="font-semibold text-ink">{fleet.vehicles.length}</b> коли, от които <b className="font-semibold text-ink">{active}</b> са в движение
             </>
           )}
         </p>
       )}
 
-      <section className="mx-auto max-w-6xl px-5 pt-14 lg:px-4 lg:pt-24">
+      <section className="mx-auto max-w-6xl px-5 pt-16 lg:px-4 lg:pt-24">
         <h2 className="font-display text-[1.4rem] leading-tight lg:text-3xl">{t.home.latest}</h2>
         {latest.length ? (
           <ul className="mt-5 grid grid-cols-2 gap-x-3 gap-y-6 lg:grid-cols-3 lg:gap-x-5 lg:gap-y-8">
@@ -115,7 +117,7 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
         </MembersOnly>
       </Suspense>
 
-      <section className="mx-auto max-w-6xl px-5 pt-14 lg:px-4 lg:pt-24">
+      <section className="mx-auto max-w-6xl px-5 pt-16 lg:px-4 lg:pt-24">
         <h2 className="font-display text-[1.4rem] leading-tight lg:text-3xl">{t.home.modelsTitle}</h2>
         {fleet.ok ? (
           <ul className="mt-4 grid grid-cols-1 gap-x-8 sm:grid-cols-2 lg:grid-cols-3">

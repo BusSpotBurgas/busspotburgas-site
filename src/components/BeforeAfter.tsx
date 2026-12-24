@@ -12,8 +12,9 @@ export function BeforeAfter({ photos, t }: { photos: BAPhoto[]; t: { title: stri
   const A = photos[a];
   const B = photos[b];
   const label = (p: BAPhoto) => `${p.date}${p.ad ? ` · ${p.ad}` : ""}`;
-  const pick = (value: number, set: (n: number) => void) => (
+  const pick = (value: number, set: (n: number) => void, name: string) => (
     <select
+      aria-label={name}
       value={value}
       onChange={(e) => set(Number(e.target.value))}
       className="max-w-full rounded-lg border border-line bg-surface px-2 py-1 text-xs"
@@ -32,10 +33,10 @@ export function BeforeAfter({ photos, t }: { photos: BAPhoto[]; t: { title: stri
       <p className="mt-1 text-xs text-muted">{t.hint}</p>
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs">
         <span className="flex items-center gap-1.5">
-          <b>{t.before}:</b> {pick(a, setA)}
+          <b>{t.before}:</b> {pick(a, setA, t.before)}
         </span>
         <span className="flex items-center gap-1.5">
-          <b>{t.now}:</b> {pick(b, setB)}
+          <b>{t.now}:</b> {pick(b, setB, t.now)}
         </span>
       </div>
       <div className="relative mt-3 aspect-video select-none overflow-hidden rounded-xl bg-night">

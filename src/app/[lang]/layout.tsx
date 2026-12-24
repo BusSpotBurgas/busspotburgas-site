@@ -16,7 +16,7 @@ import "../globals.css";
 
 const unbounded = Unbounded({
   variable: "--font-unbounded",
-  subsets: ["latin", "cyrillic"],
+  subsets: ["latin"],
   weight: "600",
   display: "swap",
 });
@@ -49,6 +49,8 @@ export async function generateMetadata({ params }: LayoutProps<"/[lang]">): Prom
     title: { default: t.meta.title, template: "%s · busspotburgas" },
     description: t.meta.description,
     applicationName: "busspotburgas",
+    openGraph: { siteName: "busspotburgas", type: "website", locale: lang === "bg" ? "bg_BG" : "en_GB", images: [{ url: "/og.jpg", width: 1200, height: 630 }] },
+    twitter: { card: "summary_large_image" },
     appleWebApp: { capable: true, title: "busspot", statusBarStyle: "default" },
     alternates: { languages: { bg: "/bg", en: "/en" } },
     icons: { apple: "/icons/apple-touch-icon.png" },

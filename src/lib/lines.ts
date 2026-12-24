@@ -46,3 +46,22 @@ export async function getLine(id: string) {
     .order("direction");
   return { line: line as TransitLine, directions: (dirs ?? []) as Direction[] };
 }
+
+/** Часовете на тръгване в минути от полунощ [делник, събота, неделя] – за картата на линиите. */
+export type LineTimes = Record<string, { head: string | null; days: [number[], number[], number[]] }[]>;
+
+export async function getLineTimes(): Promise<LineTimes> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("lines");
+  if (!hasSupabase) return {};
+  const { data } = await createPublicClient()
+    .from("transit_directions")
+    .select("line_id,headsign,weekday,saturday,sunday")
+    .order("line_id")
+    .order("direction");
+  const min = (list: string[] | null) => (list ?? []).map((s) => Number(s.slice(0, 2)) * 60 + Number(s.slice(3, 5)));
+  const out: LineTimes = {};
+  for (const d of data ?? []) (out[d.line_id] ??= []).push({ head: d.headsign, days: [min(d.weekday), min(d.saturday), min(d.sunday)] });
+  return out;
+}

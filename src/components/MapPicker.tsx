@@ -2,13 +2,18 @@
 
 import "leaflet/dist/leaflet.css";
 import { useEffect, useRef } from "react";
+import { addTiles } from "@/lib/map-base";
 
 export type Point = { lat: number; lon: number } | null;
+
+/** Забодено карфиче – върхът му сочи точното място */
+const pin = (L: typeof import("leaflet"), p: { lat: number; lon: number }) =>
+  L.marker([p.lat, p.lon], { icon: L.divIcon({ html: '<div class="map-pin"></div>', className: "", iconSize: [30, 38], iconAnchor: [15, 38] }), interactive: false, keyboard: false });
 
 /** Малка карта: докосваш мястото, където си снимал → точка (може да се мести или маха). */
 export function MapPicker({ value, onChange, clearLabel }: { value: Point; onChange: (p: Point) => void; clearLabel: string }) {
   const ref = useRef<HTMLDivElement>(null);
-  const marker = useRef<import("leaflet").CircleMarker | null>(null);
+  const marker = useRef<import("leaflet").Marker | null>(null);
   const mapRef = useRef<import("leaflet").Map | null>(null);
   const cb = useRef(onChange);
   useEffect(() => {
@@ -22,11 +27,8 @@ export function MapPicker({ value, onChange, clearLabel }: { value: Point; onCha
       if (cancelled || !ref.current) return;
       const map = L.map(ref.current, { scrollWheelZoom: false }).setView(value ? [value.lat, value.lon] : [42.505, 27.47], value ? 16 : 12);
       mapRef.current = map;
-      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-        maxZoom: 19,
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>',
-      }).addTo(map);
-      if (value) marker.current = L.circleMarker([value.lat, value.lon], { radius: 9, color: "#fff", weight: 3, fillColor: "#E4572E", fillOpacity: 1 }).addTo(map);
+      addTiles(L, map);
+      if (value) marker.current = pin(L, value).addTo(map);
       map.on("click", (e) => cb.current({ lat: Math.round(e.latlng.lat * 1e5) / 1e5, lon: Math.round(e.latlng.lng * 1e5) / 1e5 }));
     })();
     return () => {
@@ -50,13 +52,13 @@ export function MapPicker({ value, onChange, clearLabel }: { value: Point; onCha
         return;
       }
       if (marker.current) marker.current.setLatLng([value.lat, value.lon]);
-      else marker.current = L.circleMarker([value.lat, value.lon], { radius: 9, color: "#fff", weight: 3, fillColor: "#E4572E", fillOpacity: 1 }).addTo(map);
+      else marker.current = pin(L, value).addTo(map);
     })();
   }, [value]);
 
   return (
     <div className="space-y-1.5">
-      <div ref={ref} className="h-60 w-full overflow-hidden rounded-xl border border-line" />
+      <div ref={ref} className="site-map isolate h-60 w-full overflow-hidden rounded-xl" />
       {value && (
         <button type="button" onClick={() => onChange(null)} className="text-xs font-semibold text-scrapped hover:underline">
           ✕ {clearLabel}

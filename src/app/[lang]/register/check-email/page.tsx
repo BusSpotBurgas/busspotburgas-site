@@ -1,7 +1,12 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AuthShell } from "@/components/AuthShell";
 import { getDictionary, hasLocale } from "@/lib/i18n";
+
+export async function generateMetadata({ params }: PageProps<"/[lang]/register/check-email">): Promise<Metadata> {
+  return { title: (await params).lang === "en" ? "Check your email" : "Провери имейла си" };
+}
 
 export default async function CheckEmailPage({ params }: PageProps<"/[lang]/register/check-email">) {
   const { lang } = await params;
