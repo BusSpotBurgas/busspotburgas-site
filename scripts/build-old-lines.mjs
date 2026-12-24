@@ -2,7 +2,7 @@
 // Източник: старият сайт на Бургасбус – GPS записи (KML) от 2012 г. и страниците с разписания от Web Archive.
 // Пуска се на ръка:  npm run lines:old -- <папка с kml/ , razpisania-do-2016.txt и razpisania-2009.txt>
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { metres, road, simplify, sleep } from "./lines-geo.mjs";
+import { busRoad, metres, road, simplify, sleep } from "./lines-geo.mjs";
 
 const SRC = process.argv[2] ?? "../stari-linii";
 const today = JSON.parse(readFileSync("public/lines-map.json", "utf8"));
@@ -104,9 +104,16 @@ function stopFor(name, at, dir) {
   stops[id] ??= { bg: name, en: latin(name), soft: !own, at: id in today.stops ? today.stops[id].at : at.map((x) => +x.toFixed(5)), dir };
   return id;
 }
+/** Готов път за линия 13: „Одрин“ покрай Елкабел до „Струга“ (OSRM обикаля от отсрещното платно) и завоят към Велека по GPS записа на 211 */
+const OLD_TURNS = {
+  "277>275": [today.stops[277].at, [42.50719, 27.45736], [42.50687, 27.45785], [42.50638, 27.45898], [42.50588, 27.46012], [42.50546, 27.46107], [42.50503, 27.462], [42.50495, 27.4621]],
+  "199>44": [today.stops[199].at, [42.52327, 27.46748], [42.52331, 27.4675], [42.52339, 27.46696], [42.52358, 27.46681], today.stops[44].at],
+};
 /** Спирка, позната само от днешната мрежа */
+const OLD_NAME = { 274: "Елкабел", 275: "Елкабел" }; // по схемата от 2012 г.: последната по ул. „Одрин“ преди „Струга“
 function known(id) {
   const s = today.stops[id];
+  if (OLD_NAME[id]) stops[id] ??= { bg: OLD_NAME[id], en: latin(OLD_NAME[id]), at: s.at, soft: false };
   stops[id] ??= { bg: s.bg, en: s.en, at: s.at, soft: true };
   return id;
 }
@@ -158,10 +165,10 @@ const LINES = [
   { id: "12А", color: "#c2a064", kind: "bus", name: "Славейков – Трета поликлиника – ЖП гара – Славейков",
     dirs: [{ gps: K["12А"].tracks[0], marks: K["12А"].marks, head: "Славейков", streets: "Славейков – бул. „Проф. Яким Якимов“ – ВХТИ – сервиз „Форд“ – зала „Младост“ – МБАЛ – бул. „Демокрация“ – Трета поликлиника – бул. „Булаир“ – ЖП гара – Областна управа – НХК – бул. „Христо Ботев“ – пл. „Трапезица“ – ул. „Струга“ – МБАЛ – бул. „Янко Комитов“ – Славейков",
       times: T(330, 0, 1) }] },
-  { id: "13", color: "#8fa6b8", kind: "bus", name: "Изгрев – Елкабел", approx: "path", note: "Карала е само в делник: сутрин към Елкабел, следобед обратно.",
+  { id: "13", color: "#8fa6b8", kind: "bus", name: "Изгрев – Северна промишлена зона – Изгрев", approx: "path", note: "Карала е само в делник. По схемата от 2012 г. и разписанието от 2009 г. е кръгова. В последното разписание са дадени само часовете сутрин от Изгрев и следобед от Елкабел.",
     dirs: [
-      { via: "122 119 117 115 273 1 291 94 135 281 279 277", head: "Елкабел", streets: "Изгрев – Велека – бул. „Никола Петков“ – бул. „Стефан Стамболов“ – зала „Младост“ – сервиз „Форд“ – ВХТИ – бул. „Проф. Яким Якимов“ – автостанция Славейков – ул. „Одрин“ – Елкабел", times: T(332, 0, null) },
-      { via: "276 278 280 134 101 102 292 270 272 114 116 118 123", head: "Изгрев", streets: "Елкабел – ул. „Одрин“ – автостанция Славейков – бул. „Проф. Яким Якимов“ – ВХТИ – сервиз „Форд“ – зала „Младост“ – бул. „Стефан Стамболов“ – бул. „Никола Петков“ – Велека – Изгрев", times: T(332, 1, null) },
+      { fix: true, via: "122 120 119 48 115 40 273 1 291 94 135 281 279 277 275 112 41 199 44 118 121 123", head: "Елкабел и обратно", streets: "Изгрев – Велека – бул. „Никола Петков“ – бул. „Стефан Стамболов“ – зала „Младост“ – сервиз „Форд“ – ВХТИ – бул. „Проф. Яким Якимов“ – автостанция Славейков – ул. „Одрин“ – Елкабел – ул. „Струга“ – МБАЛ – бул. „Никола Петков“ – Велека – Изгрев", times: T(332, 0, null) },
+      { fix: true, via: "274 276 278 280 134 101 102 292 270 272 41 199 44 118 121 123", head: "Изгрев", streets: "Елкабел – ул. „Одрин“ – автостанция Славейков – бул. „Проф. Яким Якимов“ – ВХТИ – сервиз „Форд“ – зала „Младост“ – бул. „Стефан Стамболов“ – бул. „Никола Петков“ – Велека – Изгрев", times: T(332, 1, null) },
     ] },
   { id: "15", color: "#3b8f99", kind: "bus", name: "Автогара Юг – Сарафово",
     dirs: [
@@ -246,7 +253,8 @@ for (const pass of [0, 1]) // първо GPS линиите: те дават с�
       } else {
         d.ids = d.via.split(" ").map((id) => { if (!today.stops[id]) throw new Error(`${l.id}: няма спирка ${id}`); return known(id); });
         await sleep(1100);
-        const r = await road(d.ids.map((id) => today.stops[id].at));
+        const at = d.ids.map((id) => today.stops[id].at);
+        const r = d.fix ? await busRoad(at, d.ids, OLD_TURNS) : await road(at);
         Object.assign(d, { path: r.path, km: r.km });
         if (r.straight.length) console.log("  прави:", JSON.stringify(r.straight));
       }

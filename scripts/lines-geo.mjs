@@ -64,8 +64,59 @@ function cutSpurs(path, stopsAt) {
   return { path: out, cut };
 }
 
+/**
+ * Поправки там, където OSRM не знае истинския път на автобуса (по описанията на Бургасбус и транспортната схема).
+ * BAY: Терминал Юг е на еднопосочна автобусна алея – влиза се от „Иван Вазов“, излиза се на пл. „Царица Йоанна“.
+ * TURN: завоят от „Тодор Александров“ по ул. „Спортна“ към центъра – OSRM го смята за забранен.
+ * SHAPE: точка по улицата между две спирки, през която автобусът със сигурност минава.
+ */
+const BAY_IN = [[42.49127, 27.47338], [42.49114, 27.47343], [42.4909, 27.4735], [42.49072, 27.47381]];
+const BAY_OUT = [[42.49072, 27.47528], [42.49128, 27.47529], [42.49135, 27.47528]];
+const BAY = new Set(["146", "147", "339", "355"]);
+const TURN = [[42.48795, 27.44433], [42.49219, 27.44906], [42.49341, 27.45042], [42.49317, 27.45084], [42.49101, 27.45399], [42.49098, 27.45412], [42.49056, 27.45482], [42.49039, 27.455], [42.49055, 27.45557]];
+const TURNS = { "142>144": TURN, "252>144": TURN };
+const ZADGORSKI = [[42.52234, 27.46351]]; // ул. „Петко Задгорски“, не малката улица успоредно на нея
+const SHAPE = { "117>115": ZADGORSKI, "114>116": ZADGORSKI };
+
+/** Пътят по улиците с поправките по-горе; more са още завои (готов път, който минава през втората спирка); ids са номерата на спирките в същия ред като coords. */
+export async function busRoad(coords, ids, more = {}) {
+  const chunks = [[]]; // { at } = точка за OSRM, { line } = готов път между две извиквания
+  const lines = [];
+  coords.forEach((at, i) => {
+    const bay = BAY.has(String(ids[i]));
+    if (i) for (const p of SHAPE[`${ids[i - 1]}>${ids[i]}`] ?? []) chunks.at(-1).push(p);
+    const turn = i ? { ...TURNS, ...more }[`${ids[i - 1]}>${ids[i]}`] : null;
+    if (turn) {
+      chunks.at(-1).push(turn[0]);
+      lines.push(turn);
+      chunks.push([turn.at(-1)]);
+      return;
+    }
+    if (!bay) return chunks.at(-1).push(at);
+    if (i) chunks.at(-1).push(BAY_IN[0]);
+    lines.push([...(i ? BAY_IN : []), at, ...(i < coords.length - 1 ? BAY_OUT : [])]);
+    chunks.push(i < coords.length - 1 ? [BAY_OUT.at(-1)] : []);
+  });
+  const raw = [], straight = [];
+  for (const [n, c] of chunks.entries()) {
+    if (c.length > 1) {
+      if (n) await sleep(1100);
+      const r = await rawRoad(c);
+      raw.push(...r.out);
+      straight.push(...r.straight);
+    }
+    if (lines[n]) raw.push(...lines[n]);
+  }
+  return finish(raw, coords, straight);
+}
+
 /** Пътят по улиците. Ако между две спирки излиза голяма обиколка (автобусна алея, грешна страна), остава права линия. */
 export async function road(coords) {
+  const { out, straight } = await rawRoad(coords);
+  return finish(out, coords, straight);
+}
+
+async function rawRoad(coords) {
   const r = await getJson(`${OSRM}/${coords.map(([a, b]) => `${b},${a}`).join(";")}?overview=false&steps=true&geometries=geojson`);
   const out = [];
   const straight = [];
@@ -76,6 +127,10 @@ export async function road(coords) {
       out.push(coords[i], coords[i + 1]);
     } else for (const s of leg.steps) for (const [lon, lat] of s.geometry.coordinates) out.push([lat, lon]);
   });
+  return { out, straight };
+}
+
+function finish(out, coords, straight) {
   const { path, cut } = cutSpurs(out, coords);
   const km = path.reduce((n, p, i) => (i ? n + metres(path[i - 1], p) : 0), 0) / 1000;
   return { path: simplify(path, 4).map(([a, b]) => [+a.toFixed(5), +b.toFixed(5)]), km: +km.toFixed(1), straight, cut };

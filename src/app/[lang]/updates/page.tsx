@@ -27,6 +27,14 @@ const RELEASES: Release[] = [
         img: "/updates/old-fleet.jpg",
         href: "/history",
       },
+      {
+        icon: "🗺️",
+        bg: "Поправени линии на картата",
+        en: "Corrected lines on the map",
+        textBg: "Б1 и Б2 вече са по истинския си път: „Тодор Александров“, „Спортна“ и през Терминал Юг. Старата линия 13 е цялата обиколка през Елкабел и МБАЛ.",
+        textEn: "B1 and B2 now follow their real route: Todor Aleksandrov, Sportna and through Terminal Yug. The old line 13 shows its full loop via Elkabel and MBAL.",
+        href: "/lines/map",
+      },
     ],
   },
   {

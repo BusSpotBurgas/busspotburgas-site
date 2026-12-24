@@ -2,7 +2,7 @@
 // Спирките са от livetransport.eu (както в import-livetransport.mjs), пътят между тях се смята от OSRM по OpenStreetMap.
 // Пуска се на ръка, когато се смени маршрут:  npm run lines:map
 import { writeFileSync } from "node:fs";
-import { getJson, road, sleep } from "./lines-geo.mjs";
+import { busRoad, getJson, sleep } from "./lines-geo.mjs";
 
 const API = "https://next.livetransport.eu/burgas";
 const dow = (d) => new Date(`${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6)}T12:00:00Z`).getUTCDay();
@@ -41,7 +41,7 @@ for (const r of own) {
       return v.length >= d.trips.length * 0.9 ? Math.round(v[v.length >> 1] / 60) : null;
     });
     await sleep(1100); // общият сървър на OSRM: до 1 заявка в секунда
-    const { path, km, straight, cut } = await road(list.map((s) => s[5]));
+    const { path, km, straight, cut } = await busRoad(list.map((s) => s[5]), list.map((s) => s[0]));
     out.push({ to: { bg: head?.bg ?? null, en: head?.en ?? null }, stops: list.map((s) => s[0]), min, km, path });
     console.log(r[5].padEnd(4), String(list.length).padStart(3), "спирки", String(km).padStart(5), "км", String(path.length).padStart(4), "точки", cut ? `махнати връщания: ${cut}` : "", min.includes(null) ? `(${min.filter((x) => x == null).length} не винаги)` : "", straight.length ? `прави: ${JSON.stringify(straight)}` : "");
   }
