@@ -69,6 +69,14 @@ const RELEASES: Release[] = [
         href: "/map",
       },
       {
+        icon: "⏳",
+        bg: "Чакащите коли в колекцията",
+        en: "Waiting buses in your collection",
+        textBg: "Пратиш ли снимка, колата веднага се появява в „Моята колекция“ с прекъсната рамка. Щом я одобрят, рамката става нормална. Идея на спотър.",
+        textEn: "Once you send a photo, the bus shows up in “My collection” with a dashed frame until it is approved. A spotter's idea.",
+        href: "/me/collection",
+      },
+      {
         icon: "🛠",
         bg: "Поправки",
         en: "Fixes",

@@ -67,14 +67,14 @@ export async function removePrivate(uid: string, id: string): Promise<void> {
 }
 
 /** Временни адреси за чакащи снимки (опашката на админа, „Моите снимки“). */
-export async function previews(items: { uid: string; id: string }[], seconds = 3600): Promise<Map<string, string>> {
+export async function previews(items: { uid: string; id: string }[], seconds = 3600, file: "display" | "thumb" = "display"): Promise<Map<string, string>> {
   const out = new Map<string, string>();
   if (!items.length) return out;
   if (onR2()) {
-    await Promise.all(items.map(async (i) => out.set(i.id, await R2.presignGet(R2.R2_PRIVATE, `${i.uid}/${i.id}/display`, seconds))));
+    await Promise.all(items.map(async (i) => out.set(i.id, await R2.presignGet(R2.R2_PRIVATE, `${i.uid}/${i.id}/${file}`, seconds))));
     return out;
   }
-  const { data } = await createAdminClient().storage.from("photos-private").createSignedUrls(items.map((i) => `${i.uid}/${i.id}/display`), seconds);
+  const { data } = await createAdminClient().storage.from("photos-private").createSignedUrls(items.map((i) => `${i.uid}/${i.id}/${file}`), seconds);
   for (const s of data ?? []) if (s.path && s.signedUrl) out.set(s.path.split("/")[1], s.signedUrl);
   return out;
 }
