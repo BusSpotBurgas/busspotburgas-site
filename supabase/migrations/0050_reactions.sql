@@ -7,4 +7,5 @@ drop policy if exists "likes_own_upd" on public.photo_likes;
 create policy "likes_own_upd" on public.photo_likes for update to authenticated
   using (user_id = (select auth.uid()))
   with check (user_id = (select auth.uid()) and (select public.has_perm('comment')));
+revoke update on public.photo_likes from anon, authenticated;
 grant update (reaction) on public.photo_likes to authenticated;

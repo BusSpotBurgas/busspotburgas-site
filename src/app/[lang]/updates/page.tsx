@@ -14,6 +14,62 @@ type Release = { date: string; titleBg: string; titleEn: string; items: Item[] }
 // Най-новото обновяване е първо. За ново: добави отгоре.
 const RELEASES: Release[] = [
   {
+    date: "24.12.2026",
+    titleBg: "✨ Нов дизайн, реакции и снимки на цял екран",
+    titleEn: "✨ New design, reactions and full-screen photos",
+    items: [
+      {
+        icon: "✨",
+        bg: "Нов дизайн и по-бърз сайт",
+        en: "New look, faster site",
+        textBg: "Сайтът е изчистен и по-светъл: по-големи снимки, ясни заглавия и светеща табела с последно снимани коли на началната страница. На телефона менюто долу реагира веднага, а страниците се отварят по-бързо.",
+        textEn: "A cleaner, lighter design with bigger photos and a glowing sign with the latest buses on the home page. The phone menu responds instantly and pages open faster.",
+        img: "/updates/new-design.jpg",
+        href: "/",
+      },
+      {
+        icon: "🔍",
+        bg: "Снимка на цял екран",
+        en: "Full-screen photos",
+        textBg: "Докосни снимка в нейната страница и тя се отваря голяма. Приближаваш с два пръста или с двойно докосване, а затваряш с дърпане надолу, с ✕ или с „назад“.",
+        textEn: "Tap a photo on its page to open it full screen. Pinch or double-tap to zoom; drag down, ✕ or Back to close.",
+      },
+      {
+        icon: "😍",
+        bg: "Реакции под снимките",
+        en: "Photo reactions",
+        textBg: "Освен ❤️ вече можеш да дадеш и 🔥 😮 😂 👏. Задръж сърцето или натисни 🙂 и избери. Всяка реакция се брои за едно харесване.",
+        textEn: "Besides ❤️ you can now react with 🔥 😮 😂 👏. Hold the heart or press 🙂 to choose. Each reaction counts as one like.",
+        img: "/updates/reactions.jpg",
+      },
+      {
+        icon: "🎁",
+        bg: "Отвори новата си карта",
+        en: "Open your new card",
+        textBg: "Когато ти одобрят снимка на нова кола, картата ѝ те чака обърната в „Моите карти“. Докосни я и виж дали е обикновена, рядка или легендарна.",
+        textEn: "When a photo of a new bus is approved, its card waits face down in “My cards”. Tap it to see how rare it is.",
+        img: "/updates/open-card.jpg",
+        href: "/me/cards",
+      },
+      {
+        icon: "📈",
+        bg: "Кой кого изпреварва",
+        en: "Who is overtaking whom",
+        textBg: "В класациите има нова графика: мястото на най-активните спотъри по брой снимки, седмица по седмица. Докосни линия или име, за да видиш подробности.",
+        textEn: "A new chart in the rankings shows the most active spotters' places week by week. Tap a line or a name for details.",
+        img: "/updates/race.jpg",
+        href: "/rankings",
+      },
+      {
+        icon: "🛠",
+        bg: "Поправки",
+        en: "Fixes",
+        textBg: "„Качвам“ вече спира след качването, при редакция на снимка можеш да отметнеш „Без реклама“, а в „Моите карти“ се вижда колко карти имаш от всяка рядкост.",
+        textEn: "The upload spinner now stops when done, you can tick “No advert” when editing a photo, and “My cards” shows how many you have of each rarity.",
+      },
+    ],
+  },
+  {
     date: "16.12.2026",
     titleBg: "🚧 Обходи, нови реклами, аварии и снимка на седмицата",
     titleEn: "🚧 Detours, new adverts, breakdowns and photo of the week",
