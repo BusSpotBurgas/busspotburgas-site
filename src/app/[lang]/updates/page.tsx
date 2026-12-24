@@ -14,6 +14,22 @@ type Release = { date: string; titleBg: string; titleEn: string; items: Item[] }
 // Най-новото обновяване е първо. За ново: добави отгоре.
 const RELEASES: Release[] = [
   {
+    date: "25.12.2026",
+    titleBg: "📜 Старият автопарк",
+    titleEn: "📜 The former fleet",
+    items: [
+      {
+        icon: "🚌",
+        bg: "614 стари коли в „История“",
+        en: "614 former buses in “History”",
+        textBg: "Икаруси, Чавдари, Hainje, MAN и още: всяка кола с регистрацията, годините в Бургас, откъде е дошла и какво е станало с нея. Можеш да търсиш и по стар номер. По данни от busphoto.eu.",
+        textEn: "Ikarus, Chavdar, Hainje, MAN and more: each with its plate, years in Burgas, where it came from and what became of it. You can search by old number too. Data from busphoto.eu.",
+        img: "/updates/old-fleet.jpg",
+        href: "/history",
+      },
+    ],
+  },
+  {
     date: "24.12.2026",
     titleBg: "✨ Нов дизайн, реакции и снимки на цял екран",
     titleEn: "✨ New design, reactions and full-screen photos",
