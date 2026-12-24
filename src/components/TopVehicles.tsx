@@ -16,7 +16,7 @@ export async function TopVehicles({ lang, t, period }: { lang: string; t: T; per
   return (
     <section id="top-buses" className="scroll-mt-20 space-y-4">
       <div>
-        <h2 className="font-display text-2xl font-bold tracking-tight">🚌 {t.title}</h2>
+        <h2 className="font-display text-[1.4rem] leading-tight lg:text-2xl">{t.title}</h2>
         <p className="mt-1 text-sm text-muted">{t.lead}</p>
       </div>
       <nav className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
@@ -76,10 +76,10 @@ export async function TopVehicleOfWeek({ lang, t }: { lang: string; t: T }) {
   const [top] = await getTopVehicles("week", 1);
   if (!top) return null;
   return (
-    <section className="mx-auto max-w-6xl px-4 pt-8">
+    <section className="mx-auto max-w-6xl px-5 pt-10 lg:px-4">
       <Link
         href={`/${lang}/rankings?top=week#top-buses`}
-        className="flex items-center gap-4 rounded-card border border-line bg-surface p-3 shadow-card transition hover:border-sea-300 hover:shadow-lift sm:p-4"
+        className="flex items-center gap-4 rounded-card bg-canvas p-3 sm:p-4"
       >
         <span className="h-16 w-28 shrink-0 overflow-hidden rounded-xl bg-sea-50">
           {top.cover && (
@@ -88,7 +88,7 @@ export async function TopVehicleOfWeek({ lang, t }: { lang: string; t: T }) {
           )}
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block text-xs font-semibold uppercase tracking-wider text-sea-500">🚌 {t.homeTitle}</span>
+          <span className="block text-sm text-muted">{t.homeTitle}</span>
           <span className="num block text-2xl font-extrabold leading-tight">{top.fleet_number}</span>
           <span className="text-sm text-muted">
             <span className="num font-semibold text-ink">{top.photos}</span> {t.photos}

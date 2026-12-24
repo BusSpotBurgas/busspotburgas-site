@@ -21,6 +21,9 @@ export const IconBus = (p: P) => (
 export const IconPlus = (p: P) => (
   <svg {...base} strokeWidth={2.5} {...p}><path d="M12 5v14M5 12h14" /></svg>
 );
+export const IconCamera = (p: P) => (
+  <svg {...base} {...p}><path d="M3 8a2 2 0 0 1 2-2h2.5L9 3.500h6L16.500 6H19a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /><circle cx="12" cy="13" r="3.500" /></svg>
+);
 export const IconTrophy = (p: P) => (
   <svg {...base} {...p}><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z" /><path d="M17 5h3a3 3 0 0 1-3 4M7 5H4a3 3 0 0 0 3 4" /></svg>
 );

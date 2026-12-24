@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
-import { IconBus, IconHome, IconPlus, IconTrophy, IconUser } from "./icons";
+import { IconBus, IconCamera, IconHome, IconTrophy, IconUser } from "./icons";
 
 type Item = { href: string | null; label: string };
 
@@ -88,25 +88,29 @@ export function BottomNavView({ lang, labels, pathname, onTap }: { lang: string;
   const items: { href: string | null; label: string; icon: ReactNode; main?: boolean }[] = [
     { href: `/${lang}`, label: labels.home, icon: <IconHome className="size-6" /> },
     { href: `/${lang}/fleet`, label: labels.fleet, icon: <IconBus className="size-6" /> },
-    { href: `/${lang}/upload`, label: labels.upload, icon: <IconPlus className="size-6" />, main: true },
+    { href: `/${lang}/upload`, label: labels.upload, icon: <IconCamera className="size-6" />, main: true },
     { href: `/${lang}/rankings`, label: labels.live, icon: <IconTrophy className="size-6" /> },
     { href: `/${lang}/me`, label: labels.profile, icon: <IconUser className="size-6" /> },
   ];
   return (
     <nav
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface lg:hidden print:hidden"
-      style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
+      className="fixed inset-x-3 z-40 mx-auto max-w-md rounded-[28px] bg-surface px-1.5 shadow-[0_0_0_1px_rgb(15_27_38/0.07),0_4px_12px_rgb(15_27_38/0.08),0_14px_32px_rgb(15_27_38/0.14)] lg:hidden print:hidden dark:shadow-[0_0_0_1px_var(--color-line),0_14px_32px_rgb(0_0_0/0.5)]"
+      style={{ bottom: "calc(10px + env(safe-area-inset-bottom, 0px))" }}
     >
-      <ul className="mx-auto grid max-w-md grid-cols-5">
+      <ul className="grid grid-cols-5">
         {items.map((it) => {
           const active = it.href ? isActive(pathname, it.href, lang) : false;
           const inner = it.main ? (
-            <span className="-mt-5 grid size-13 place-items-center rounded-2xl bg-sea-500 text-white shadow-lift">{it.icon}</span>
+            <span className="grid h-12 w-14 place-items-center rounded-[20px] bg-sea-500 text-white">{it.icon}</span>
           ) : (
-            it.icon
+            <span className="relative grid h-7 w-12 place-items-center">
+              {/* избраният раздел – синьо петно, което се разгъва */}
+              <span className={`absolute inset-0 rounded-full bg-sea-100 transition-[opacity,scale] duration-200 ease-out ${active ? "scale-100 opacity-100" : "scale-50 opacity-0"}`} />
+              <span className="relative">{it.icon}</span>
+            </span>
           );
-          const cls = `flex h-16 touch-manipulation flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-transform duration-100 active:scale-95 ${
-            active ? "text-sea-500" : it.href ? "text-muted" : "text-muted/45"
+          const cls = `flex h-[66px] touch-manipulation flex-col items-center justify-center gap-0.5 text-[11.5px] font-semibold transition-transform duration-100 active:scale-95 ${
+            active ? "text-sea-600" : it.href ? "text-muted" : "text-muted/45"
           }`;
           return (
             <li key={it.label}>
@@ -120,7 +124,7 @@ export function BottomNavView({ lang, labels, pathname, onTap }: { lang: string;
                   }}
                 >
                   {inner}
-                  <span>{it.label}</span>
+                  <span className={it.main ? "sr-only" : undefined}>{it.label}</span>
                 </Link>
               ) : (
                 <span className={cls} aria-disabled="true">
@@ -160,7 +164,7 @@ export function MobileMenu({ items, label, extra }: { items: { href: string; lab
       {open && (
         <>
           <button type="button" aria-hidden="true" tabIndex={-1} onClick={() => setOpen(false)} className="fixed inset-0 top-16 z-40 bg-black/20" />
-          <nav className="fixed inset-x-0 top-16 z-50 max-h-[calc(100dvh-4rem)] overflow-y-auto border-b border-line bg-surface p-3 shadow-lift">
+          <nav className="menu-in fixed inset-x-0 top-16 z-50 max-h-[calc(100dvh-4rem)] overflow-y-auto border-b border-line bg-surface p-3 shadow-lift">
             <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
               {items.map((it) => (
                 <li key={it.href}>

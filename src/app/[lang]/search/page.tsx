@@ -112,7 +112,7 @@ async function Results({
               <h2 className={h2}>{t.search.line.replace("{line}", g.line)}</h2>
               <div className="mt-3 grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
                 {g.photos.map((p) => (
-                  <PhotoCard key={p.id} p={p} lang={lang} former={t.photo.formerSpotter} />
+                  <PhotoCard key={p.id} p={p} lang={lang} former={t.photo.formerSpotter} morph={false} />
                 ))}
               </div>
             </section>
@@ -122,7 +122,7 @@ async function Results({
               <h2 className={h2}>{t.search.ads}</h2>
               <div className="mt-3 grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
                 {r.ads.map((p) => (
-                  <PhotoCard key={p.id} p={p} lang={lang} former={t.photo.formerSpotter} />
+                  <PhotoCard key={p.id} p={p} lang={lang} former={t.photo.formerSpotter} morph={false} />
                 ))}
               </div>
             </section>

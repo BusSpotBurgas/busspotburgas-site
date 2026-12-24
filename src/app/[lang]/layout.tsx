@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Unbounded } from "next/font/google";
+import { Inter, Sofia_Sans_Extra_Condensed, Unbounded } from "next/font/google";
 import { notFound } from "next/navigation";
 import { Footer, Header } from "@/components/Header";
 import { BottomNav, BottomNavView } from "@/components/Nav";
@@ -17,7 +17,7 @@ import "../globals.css";
 const unbounded = Unbounded({
   variable: "--font-unbounded",
   subsets: ["latin", "cyrillic"],
-  weight: ["600", "700", "800"],
+  weight: "600",
   display: "swap",
 });
 
@@ -25,6 +25,15 @@ const inter = Inter({
   variable: "--font-inter",
   subsets: ["latin", "cyrillic"],
   display: "swap",
+});
+
+/** Само за светещата табела на началната – тегли се, когато потрябва. */
+const led = Sofia_Sans_Extra_Condensed({
+  variable: "--font-led",
+  subsets: ["latin", "cyrillic"],
+  weight: "600",
+  display: "swap",
+  preload: false,
 });
 
 export async function generateStaticParams() {
@@ -47,7 +56,10 @@ export async function generateMetadata({ params }: LayoutProps<"/[lang]">): Prom
 }
 
 export const viewport: Viewport = {
-  themeColor: "#0B6FA4",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#FFFFFF" },
+    { media: "(prefers-color-scheme: dark)", color: "#131C26" },
+  ],
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
@@ -67,7 +79,7 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
   };
 
   return (
-    <html lang={lang} className={`${unbounded.variable} ${inter.variable} antialiased`} suppressHydrationWarning>
+    <html lang={lang} className={`${unbounded.variable} ${inter.variable} ${led.variable} antialiased`} suppressHydrationWarning>
       <head>
         {/* 1) Netlify вмъква HTML коментар (и нов ред) в <head>, което чупи хидратацията на React (грешка #418) –
                махаме коментарите и празните текстове от <head>, преди React да стигне дотук.

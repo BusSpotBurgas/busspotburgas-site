@@ -64,7 +64,7 @@ export function FleetGrid({
           </symbol>
         ))}
       </svg>
-      <div className="-mx-4 mb-6 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
+      <div className="-mx-5 mb-6 flex gap-2 overflow-x-auto px-5 lg:mx-0 lg:px-0 pb-1 [scrollbar-width:none]">
         <Chip active={filter === "all"} onClick={() => setFilter("all")}>
           {labels.all} <span className="opacity-60">{vehicles.length}</span>
         </Chip>
@@ -76,23 +76,23 @@ export function FleetGrid({
         ))}
       </div>
 
-      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+      <ul className="grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 lg:grid-cols-4 lg:gap-x-5 lg:gap-y-8">
         {shown.slice(0, limit).map((v) => {
           const m = byId[v.model_id];
           return (
             <li key={v.fleet_number} className="max-lg:[contain-intrinsic-size:auto_210px] max-lg:[content-visibility:auto]">
               <Link
                 href={`/${lang}/bus/${v.fleet_number}`}
-                className="group block overflow-hidden rounded-card border border-line bg-surface shadow-card transition hover:-translate-y-0.5 hover:shadow-lift"
+                className="group block rounded-card"
               >
               {v.cover ? (
-                <div className="aspect-video bg-canvas">
+                <div className="aspect-[4/3] overflow-hidden rounded-2xl bg-canvas ring-1 ring-black/10 transition group-hover:ring-2 group-hover:ring-sea-500 dark:ring-white/10">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={publicPhotoUrl(v.cover, "thumb")} alt="" loading="lazy" className="size-full object-cover" />
                 </div>
               ) : (
               <div
-                className="relative grid aspect-video place-items-center"
+                className="relative grid aspect-[4/3] place-items-center overflow-hidden rounded-2xl"
                 style={{ background: `linear-gradient(160deg, ${m.color}14, ${m.color}29)` }}
               >
                 <svg viewBox="0 0 220 80" className="w-3/4 opacity-90" aria-hidden="true">
@@ -103,16 +103,16 @@ export function FleetGrid({
                 </span>
               </div>
               )}
-              <div className="p-3">
+              <div className="px-0.5 pt-2.5">
                 <div className="flex items-baseline justify-between gap-2">
-                  <span className="num text-xl font-bold">{v.fleet_number}</span>
+                  <span className="num text-xl leading-tight">{v.fleet_number}</span>
                   <span className="size-2.5 shrink-0 rounded-full" style={{ background: m.color }} title={m.name} />
                 </div>
-                <p className="truncate text-xs text-muted">{m.name}</p>
-                <p className="mt-2 flex items-center gap-1.5 text-xs font-medium text-ink/80">
+                <p className="truncate text-[13px] text-muted">{m.name}</p>
+                <p className="mt-1 flex items-center gap-1.5 text-[13px] text-ink/80">
                   <span className={`size-2 rounded-full ${STATUS_DOT[v.status]}`} />
                   {labels.status[v.status]}
-                  {v.photos > 0 && <span className="ml-auto text-muted">📷 {v.photos}</span>}
+                  {v.photos > 0 && <span className="ml-auto num text-muted">{v.photos}</span>}
                 </p>
                 {v.owner && <p className="mt-1 truncate text-xs text-muted">👤 {v.owner}</p>}
                 {v.photos > 0 && v.lastDays !== null && v.lastDays >= 30 && ["run", "new", "stop", "service"].includes(v.status) && (

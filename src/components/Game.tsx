@@ -113,8 +113,7 @@ export function StickerAlbum({ models, numbers, collected, lang, t }: { models: 
 export function Board({ rows, unit, lang, t }: { rows: BoardRow[]; unit: string; lang: string; t: G }) {
   if (!rows.length) return <p className="rounded-card border border-line bg-surface p-6 text-center text-muted">{t.empty}</p>;
   const podium = [rows[1], rows[0], rows[2]].filter(Boolean);
-  const heights = ["h-20", "h-28", "h-14"];
-  const medals = ["🥈", "🥇", "🥉"];
+  const steps = ["h-20 bg-[#AEBBC7]", "h-28 bg-[#E8A72B]", "h-14 bg-[#C98A5B]"];
   return (
     <div className="space-y-6">
       <div className="flex items-end justify-center gap-3">
@@ -122,21 +121,21 @@ export function Board({ rows, unit, lang, t }: { rows: BoardRow[]; unit: string;
           const idx = rows.indexOf(r); // 0,1,2
           const pos = idx === 0 ? 1 : idx === 1 ? 0 : 2;
           return (
-            <Link key={r.user_id} href={`/${lang}/spotter/${r.user_id}`} className="flex w-28 flex-col items-center text-center sm:w-36">
+            <Link key={r.user_id} href={`/${lang}/spotter/${r.user_id}`} className="rise flex w-28 flex-col items-center text-center sm:w-36" style={{ animationDelay: `${[80, 160, 0][pos]}ms` }}>
               <Avatar url={r.avatar_url} name={r.display_name} size={idx === 0 ? "size-20 text-3xl" : "size-16 text-2xl"} uid={r.user_id} />
               <span className="mt-1 line-clamp-1 text-sm font-semibold"><SpotterName uid={r.user_id} name={r.display_name} lang={lang} /></span>
               {r.role === "admin" && <span className="rounded bg-ink px-1.5 text-[10px] font-bold uppercase text-white">{t.adminBadge}</span>}
               <span className="num text-lg font-extrabold text-sea-600">{r.score} <span className="font-sans text-xs font-normal text-muted">{unit}</span></span>
-              <span className={`mt-1 grid w-full place-items-start justify-center rounded-t-xl bg-gradient-to-b from-sea-100 to-sea-50 pt-2 text-2xl ${heights[pos]}`}>{medals[pos]}</span>
+              <span className={`num mt-2 grid w-full place-items-start justify-center rounded-t-2xl pt-2 text-3xl text-[#0F1B26] ${steps[pos]}`}>{idx + 1}</span>
             </Link>
           );
         })}
       </div>
       {rows.length > 3 && (
-        <ol start={4} className="divide-y divide-line overflow-hidden rounded-card border border-line bg-surface shadow-card">
+        <ol start={4} className="divide-y divide-line border-y border-line">
           {rows.slice(3).map((r, i) => (
             <li key={r.user_id}>
-              <Link href={`/${lang}/spotter/${r.user_id}`} className="flex items-center gap-3 px-4 py-2.5 hover:bg-canvas">
+              <Link href={`/${lang}/spotter/${r.user_id}`} className="flex min-h-15 items-center gap-3 px-1 py-2 hover:bg-canvas">
                 <span className="num w-6 text-right text-sm text-muted">{i + 4}</span>
                 <Avatar url={r.avatar_url} name={r.display_name} size="size-8 text-sm" uid={r.user_id} />
                 <span className="flex-1 truncate font-semibold">

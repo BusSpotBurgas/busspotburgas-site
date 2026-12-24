@@ -111,28 +111,28 @@ async function Bus({ params }: { params: PageProps<"/[lang]/bus/[number]">["para
   const active = ["run", "new", "stop", "service"].includes(v.status);
 
   return (
-    <div className="mx-auto max-w-5xl space-y-8 px-4 py-6 sm:py-8">
-      <section className="relative overflow-hidden rounded-[22px] border border-line bg-surface shadow-card">
+    <div className="mx-auto max-w-5xl space-y-8 px-5 pb-6 sm:py-8">
+      <section className="relative">
         {hero ? (
-          <Link href={`/${lang}/photo/${hero.id}`} className="block aspect-video bg-night">
+          <Link href={`/${lang}/photo/${hero.id}`} className="-mx-5 block aspect-[4/3] overflow-hidden bg-night sm:mx-0 sm:aspect-video sm:rounded-3xl">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={publicPhotoUrl(hero.id, "display")} alt={`№ ${v.fleet_number}`} className="size-full object-cover" />
           </Link>
         ) : (
-          <div className="grid aspect-video place-items-center" style={{ background: `linear-gradient(160deg, ${color}14, ${color}33)` }}>
+          <div className="-mx-5 grid aspect-video place-items-center overflow-hidden sm:mx-0 sm:rounded-3xl" style={{ background: `linear-gradient(160deg, ${color}14, ${color}33)` }}>
             {model && <BusSilhouette kind={model.silhouette} color={color} className="w-2/3 max-w-md" />}
           </div>
         )}
-        <div className="flex flex-wrap items-end justify-between gap-3 p-5">
+        <div className="flex flex-wrap items-end justify-between gap-5 pt-5">
           <div>
-            <h1 className="num text-4xl font-extrabold sm:text-5xl">{v.fleet_number}</h1>
-            <p className="mt-1 flex flex-wrap items-center gap-2 text-muted">
-              <span className="size-2.5 rounded-full" style={{ background: color }} />
+            <h1 className="num text-[clamp(3.75rem,19vw,7rem)] leading-none">{v.fleet_number}</h1>
+            <p className="mt-3 text-muted">
+              <span className="mr-2 inline-block size-2.5 rounded-full" style={{ background: color }} />
               {model?.name} · {t.status[v.status]}
-              {v.old_numbers.length > 0 && <span>· {t.bus.formerly} {v.old_numbers.join(", ")}</span>}
+              {v.old_numbers.length > 0 && <span> · {t.bus.formerly} {v.old_numbers.join(", ")}</span>}
             </p>
             {active && (
-              <p className="mt-2 inline-flex flex-wrap items-center gap-x-2 rounded-full bg-canvas px-3 py-1 text-sm" title={t.rarity.hint}>
+              <p className="mt-2 inline-flex flex-wrap items-center gap-x-2 rounded-xl bg-canvas px-3 py-2 text-sm" title={t.rarity.hint}>
                 <b>
                   {RARITY_ICON[rar.level]} {t.rarity[rar.level]}
                 </b>
@@ -150,19 +150,19 @@ async function Bus({ params }: { params: PageProps<"/[lang]/bus/[number]">["para
               </Link>
             )}
           </div>
-          <div className="flex flex-wrap gap-2">
+          <div className="grid w-full grid-cols-2 gap-2 text-center sm:flex sm:w-auto sm:flex-wrap">
             <Suspense>
               <ViewerFollow fleet={v.fleet_number} t={t} />
               <ViewerFavorite fleet={v.fleet_number} t={t} />
             </Suspense>
             <Link href={`/${lang}/upload?bus=${v.fleet_number}`} className="rounded-xl bg-sea-500 px-4 py-2.5 font-semibold text-white hover:bg-sea-600">
-              📷 {photos.length ? t.bus.upload : t.bus.beFirst}
+              {photos.length ? t.bus.upload : t.bus.beFirst}
             </Link>
-            <Link href={`/${lang}/requests?fleet=${v.fleet_number}`} className="rounded-xl border border-line bg-surface px-4 py-2.5 font-semibold hover:border-sea-300">
-              📣 {lang === "en" ? "Request a photo" : "Поискай снимка"}
+            <Link href={`/${lang}/requests?fleet=${v.fleet_number}`} className="rounded-xl border border-line bg-canvas px-4 py-2.5 font-semibold hover:border-sea-300">
+              {lang === "en" ? "Request a photo" : "Поискай снимка"}
             </Link>
-            <Link href={`/${lang}/sticker?bus=${v.fleet_number}`} className="rounded-xl border border-line bg-surface px-4 py-2.5 font-semibold hover:border-sea-300">
-              🏷 {lang === "en" ? "QR sticker" : "Стикер"}
+            <Link href={`/${lang}/sticker?bus=${v.fleet_number}`} className="rounded-xl border border-line bg-canvas px-4 py-2.5 font-semibold hover:border-sea-300">
+              {lang === "en" ? "QR sticker" : "Стикер"}
             </Link>
           </div>
         </div>
@@ -295,7 +295,7 @@ async function Bus({ params }: { params: PageProps<"/[lang]/bus/[number]">["para
                     label: t.kinds[k],
                     count: list.length,
                     content: list.length ? (
-                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      <div className="grid grid-cols-1 gap-x-4 gap-y-6 sm:grid-cols-2">
                         {list.map((p) => (
                           <PhotoCard key={p.id} p={p} lang={lang} showNumber={false} former={t.photo.formerSpotter} />
                         ))}

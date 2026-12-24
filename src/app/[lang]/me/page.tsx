@@ -112,14 +112,14 @@ async function Me({ lang }: { lang: Locale }) {
         </div>
       )}
 
-      <div className="flex flex-wrap gap-2">
+      <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
         <Link href={`/${lang}/settings`} className="rounded-xl border border-line bg-surface px-4 py-2.5 text-sm font-semibold hover:border-sea-300">
           ⚙ {t.me.settings}
         </Link>
-        <Link href={`/${lang}/shop`} className="rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 px-4 py-2.5 text-sm font-semibold text-white shadow-card hover:brightness-105">
+        <Link href={`/${lang}/shop`} className="rounded-xl bg-sea-500 px-4 py-2.5 text-sm font-semibold text-white hover:bg-sea-600">
           🛍 {lang === "en" ? "Shop" : "Магазин"}
         </Link>
-        <Link href={`/${lang}/me/cards`} className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-2.5 text-sm font-semibold hover:border-amber-400">
+        <Link href={`/${lang}/me/cards`} className="rounded-xl border border-line bg-surface px-4 py-2.5 text-sm font-semibold hover:border-sea-300">
           🃏 {lang === "en" ? "My cards" : "Моите карти"}
         </Link>
         <Link href={`/${lang}/messages`} className="rounded-xl border border-line bg-surface px-4 py-2.5 text-sm font-semibold hover:border-sea-300">

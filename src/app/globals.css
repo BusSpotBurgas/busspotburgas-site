@@ -21,10 +21,11 @@
   /* Неутрални (леко хладни) */
   --color-ink:     #0F1B26;  /* основен текст */
   --color-night:   #0F1B26;  /* винаги тъмно – фон зад снимки (и в тъмен режим) */
-  --color-muted:   #5B6B78;  /* второстепенен текст */
+  --color-muted:   #4F5F6D;  /* второстепенен текст */
   --color-line:    #E3EAF0;  /* линии и рамки */
   --color-surface: #FFFFFF;  /* карти */
-  --color-canvas:  #F6F9FB;  /* фон на страницата */
+  --color-canvas:  #F2F5F8;  /* мек фон за полета и бутони */
+  --color-page:    #FFFFFF;  /* фон на страницата */
   --color-sand:    #FFF6E5;  /* топъл акцент за бележки */
 
   /* Статуси */
@@ -42,9 +43,10 @@
   --font-display: var(--font-unbounded), "Arial Black", sans-serif;
   --font-sans:    var(--font-inter), system-ui, sans-serif;
 
-  --radius-card: 14px;
-  --shadow-card: 0 1px 2px rgb(15 27 38 / 0.05), 0 4px 16px rgb(15 27 38 / 0.05);
-  --shadow-lift: 0 2px 4px rgb(15 27 38 / 0.06), 0 12px 28px rgb(11 111 164 / 0.12);
+  --radius-card: 18px;
+  --shadow-card: 0 1px 2px rgb(15 27 38 / 0.04);
+  --shadow-lift: 0 1px 2px rgb(15 27 38 / 0.06), 0 10px 28px rgb(15 27 38 / 0.10);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 
   --animate-pulse-dot: pulse-dot 1.8s ease-out infinite;
   --animate-drive: drive 1.4s ease-in-out infinite;
@@ -73,7 +75,8 @@ html.dark {
   --color-muted:   #93A4B3;
   --color-line:    #263342;
   --color-surface: #131C26;
-  --color-canvas:  #0B121A;
+  --color-canvas:  #1A2632;
+  --color-page:    #0B121A;
   --color-sand:    #2B2314;
   --color-sea-50:  #0E2433;
   --color-sea-100: #12324A;
@@ -81,15 +84,16 @@ html.dark {
   --color-sea-600: #3B98D0;
 }
 /* Тъмните бутони (bg-ink) остават четими */
-html.dark .bg-ink { color: var(--color-canvas); }
+html.dark .bg-ink { color: var(--color-page); }
 html.dark .bg-ink.text-white { color: #0B121A; }
 
 html {
   -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent; /* вместо сивото проблясване – собствено „натискане“ (долу) */
 }
 
 body {
-  background: var(--color-canvas);
+  background: var(--color-page);
   color: var(--color-ink);
   font-family: var(--font-sans);
   font-feature-settings: "cv11", "ss01";
@@ -106,6 +110,45 @@ h1, h2, h3 {
   font-family: var(--font-display);
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.01em;
+}
+
+/* Едно тегло за всички заглавия и номера – по-спокойно и по-малко за теглене */
+.font-display, .num { font-weight: 600; }
+.font-display { letter-spacing: -0.022em; text-wrap: balance; }
+
+/* ── Усещане като приложение ── */
+button, a, [role="button"], summary, label { touch-action: manipulation; }
+button, [role="button"], summary { -webkit-user-select: none; user-select: none; }
+@media (pointer: coarse) {
+  input, textarea, select { font-size: 16px; } /* под 16 px iPhone приближава страницата */
+}
+@media (prefers-reduced-motion: no-preference) {
+  button, [role="button"], a[class*="rounded-"] { transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate, scale, rotate; transition-duration: 150ms; transition-timing-function: ease-out; }
+  button:not(:disabled):active, [role="button"]:active, a[class*="rounded-xl"]:active, a[class*="rounded-full"]:active { scale: 0.96; }
+  a[class*="rounded-card"]:active { scale: 0.985; }
+
+  /* нова страница – меко появяване (PageIn.tsx) */
+  .page-in { animation: page-in 180ms ease-out; }
+  .menu-in { animation: menu-in 220ms var(--ease-out); }
+  .rise { animation: rise 520ms var(--ease-out) both; }
+
+  /* снимките изплуват при превъртане – само с CSS, без скрипт */
+  @supports (animation-timeline: view()) {
+    .reveal { animation: reveal linear both; animation-timeline: view(); animation-range: entry 0% entry 45%; }
+  }
+}
+@keyframes page-in { from { opacity: 0; } }
+@keyframes menu-in { from { opacity: 0; transform: translateY(-8px); } }
+@keyframes rise { from { opacity: 0; transform: translateY(28px); } }
+@keyframes reveal { from { opacity: 0.25; transform: translateY(22px) scale(0.975); } }
+
+/* Снимката „прелита“ от списъка до голямата страница (ViewTransition в PhotoCard и photo/[id]) */
+::view-transition { pointer-events: none; }
+::view-transition-group(root), ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 140ms; }
+::view-transition-group(.shot) { animation-duration: 360ms; animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); }
+::view-transition-old(.shot), ::view-transition-new(.shot) { height: 100%; width: 100%; object-fit: cover; }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }
 
 :focus-visible {

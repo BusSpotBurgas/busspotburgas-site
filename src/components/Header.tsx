@@ -194,7 +194,7 @@ async function UserSlot({ lang, t }: { lang: Locale; t: Dictionary }) {
 
 export function Footer({ t, lang }: { t: Dictionary; lang: Locale }) {
   return (
-    <footer className="mt-16 border-t border-line bg-surface pb-24 lg:pb-0 print:hidden">
+    <footer className="mt-16 border-t border-line pb-28 lg:pb-0 print:hidden">
       <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-8 text-sm text-muted sm:flex-row sm:items-center sm:justify-between">
         <p>{t.footer.tagline}</p>
         <nav className="flex flex-wrap gap-x-5 gap-y-2">

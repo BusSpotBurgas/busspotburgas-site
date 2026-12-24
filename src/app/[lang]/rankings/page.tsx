@@ -22,11 +22,11 @@ export default async function RankingsPage({ params, searchParams }: PageProps<"
   return (
     <div className="mx-auto max-w-3xl space-y-6 px-4 py-8">
       <div>
-        <h1 className="font-display text-3xl font-extrabold">🏆 {t.game.rankingsTitle}</h1>
+        <h1 className="font-display text-[clamp(1.9rem,8.5vw,3.2rem)] leading-[1.1]">{t.game.rankingsTitle}</h1>
         <p className="mt-2 text-muted">{t.game.rankingsLead}</p>
-        <Link href={`/${lang}/challenges`} className="mr-2 mt-3 inline-block rounded-full bg-sea-500 px-4 py-1.5 text-sm font-semibold text-white hover:bg-sea-600">🎯 {t.challenges.title} →</Link>
-        <Link href={`/${lang}/compare`} className="mr-2 mt-3 inline-block rounded-full bg-sand px-4 py-1.5 text-sm font-semibold hover:bg-sand/70">⚖️ {t.compare.title} →</Link>
-        <Link href={`/${lang}/spotters`} className="mt-3 inline-block rounded-full bg-sand px-4 py-1.5 text-sm font-semibold hover:bg-sand/70">👥 {t.spotters.title} →</Link>
+        <Link href={`/${lang}/challenges`} className="mr-2 mt-3 inline-block rounded-xl bg-canvas px-4 py-2.5 text-sm font-semibold hover:bg-line">{t.challenges.title} →</Link>
+        <Link href={`/${lang}/compare`} className="mr-2 mt-3 inline-block rounded-xl bg-canvas px-4 py-2.5 text-sm font-semibold hover:bg-line">{t.compare.title} →</Link>
+        <Link href={`/${lang}/spotters`} className="mt-3 inline-block rounded-xl bg-canvas px-4 py-2.5 text-sm font-semibold hover:bg-line">{t.spotters.title} →</Link>
       </div>
       <Suspense fallback={<div className="h-96 animate-pulse" />}>
         <Rankings lang={lang} searchParams={searchParams} />

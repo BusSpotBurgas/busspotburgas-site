@@ -35,9 +35,9 @@ export default async function BestPage({ params }: PageProps<"/[lang]/best">) {
   const bg = lang !== "en";
   return (
     <div className="mx-auto max-w-6xl space-y-6 px-4 py-8">
-      <div className="rounded-card bg-gradient-to-r from-amber-400 via-amber-500 to-orange-500 p-6 text-white shadow-card">
-        <h1 className="font-display text-3xl font-extrabold">🌟 {bg ? "Най-добрите кадри" : "The best shots"}</h1>
-        <p className="mt-1 max-w-2xl text-white/90">
+      <div>
+        <h1 className="font-display text-[clamp(1.9rem,8.5vw,3.2rem)] leading-[1.1]">{bg ? "Най-добрите кадри" : "The best shots"}</h1>
+        <p className="mt-2 max-w-2xl text-muted">
           {bg
             ? "Снимките, които админите отбелязаха като „Специален кадър“. Всяка носи на автора си +25 бонус точки."
             : "Photos the admins marked as a “Special shot”. Each one gives its author +25 bonus points."}
