@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { Avatar } from "@/components/ProfileForm";
+import { Avatar } from "@/components/Avatar";
 import { RoleSelect } from "@/components/AdminRoles";
 import { ApproveUser, DeleteUser, UploadBan } from "@/components/AdminHolders";
 import { allRows } from "@/lib/all-rows";

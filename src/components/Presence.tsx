@@ -2,7 +2,6 @@
 
 import { useEffect } from "react";
 import { seenInfo } from "@/lib/seen";
-import { createClient } from "@/lib/supabase/client";
 
 const MIN_GAP = 2 * 60 * 1000; // базата и без това пише най-много веднъж на 2 мин
 let last = 0;
@@ -13,6 +12,7 @@ async function touchSeen() {
   if (document.visibilityState !== "visible" || now - last < MIN_GAP) return;
   last = now;
   try {
+    const { createClient } = await import("@/lib/supabase/client"); // след като страницата е готова
     const db = createClient();
     const { data } = await db.auth.getSession();
     if (data.session) await db.rpc("touch_seen");
@@ -26,10 +26,11 @@ async function touchSeen() {
 export function Presence() {
   useEffect(() => {
     const ping = () => void touchSeen();
-    ping();
+    const first = setTimeout(ping, 3000); // първо страницата, после „тук съм“
     const id = setInterval(ping, 4 * 60 * 1000);
     document.addEventListener("visibilitychange", ping);
     return () => {
+      clearTimeout(first);
       clearInterval(id);
       document.removeEventListener("visibilitychange", ping);
     };

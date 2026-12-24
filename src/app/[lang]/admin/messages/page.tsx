@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { Avatar } from "@/components/ProfileForm";
+import { Avatar } from "@/components/Avatar";
 import { requireUser } from "@/lib/auth";
 import { getDictionary, hasLocale, type Locale } from "@/lib/i18n";
 import { getThreads } from "@/lib/threads";

@@ -20,7 +20,7 @@ import {
   toggleLikeAction,
   voteOwnerAction,
 } from "@/lib/social-actions";
-import { Avatar } from "./ProfileForm";
+import { Avatar } from "./Avatar";
 import { SpotterName } from "./Cosmetics";
 import { FormError, FormOk } from "./ui";
 

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { CROWN_ICON, CROWN_POINTS, getMonthCrowns, type Crowns } from "@/lib/crowns";
 import { createPublicClient } from "@/lib/supabase/server";
-import { Avatar } from "./ProfileForm";
+import { Avatar } from "./Avatar";
 
 /** „👑 Топ спотър на ноември · 1-во място“ – подарък за най-активните миналия месец. */
 export function CrownBadge({ id, crowns, lang, compact = false }: { id: string; crowns: Crowns; lang: string; compact?: boolean }) {

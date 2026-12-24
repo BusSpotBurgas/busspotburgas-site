@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import type { Model } from "@/lib/fleet";
 import { BusSilhouette } from "./BusSilhouette";
 import { CoverFx, SpotterName, TitleLine } from "./Cosmetics";
-import { Avatar } from "./ProfileForm";
+import { Avatar } from "./Avatar";
 
 /** Корица + снимка + име. Използва се в „Моят профил“ и в публичния профил. */
 export function ProfileHeader({

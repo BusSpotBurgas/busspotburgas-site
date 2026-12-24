@@ -6,7 +6,7 @@ import { Suspense, type ReactNode } from "react";
 import { BusSilhouette } from "@/components/BusSilhouette";
 import { GalleryTabs } from "@/components/GalleryTabs";
 import { PhotoCard } from "@/components/PhotoCard";
-import { Avatar } from "@/components/ProfileForm";
+import { Avatar } from "@/components/Avatar";
 import { MembersOnly } from "@/components/MembersOnly";
 import { BeforeAfter } from "@/components/BeforeAfter";
 import { DescriptionEditor, FollowButton, LeaveVehicle, RateForm, RequestPartner } from "@/components/Social";

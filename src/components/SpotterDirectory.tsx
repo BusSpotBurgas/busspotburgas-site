@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { SeenBadge } from "./Presence";
-import { Avatar } from "./ProfileForm";
+import { Avatar } from "./Avatar";
 import { SpotterName } from "./Cosmetics";
 import type { SpotterCard } from "@/lib/spotters";
 

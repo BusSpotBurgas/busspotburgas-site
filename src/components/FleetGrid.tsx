@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { startTransition, useEffect, useState } from "react";
 import { publicPhotoUrl } from "@/lib/photo-shared";
 import type { Model, Vehicle, VehicleStatus } from "@/lib/fleet";
 import { BusSilhouette } from "./BusSilhouette";
@@ -23,7 +23,13 @@ const STATUS_DOT: Record<VehicleStatus, string> = {
   scrapped: "bg-scrapped",
 };
 
-/** Карти на колите с филтър по модел. */
+const FIRST = 24;
+const STEP = 48;
+
+/**
+ * Карти на колите с филтър по модел.
+ * Първо се рисуват 24 карти, а останалите се добавят сами на части – иначе телефонът „замръзва“ при отваряне.
+ */
 export function FleetGrid({
   models,
   vehicles,
@@ -37,10 +43,27 @@ export function FleetGrid({
 }) {
   const [filter, setFilter] = useState<string>("all");
   const byId = Object.fromEntries(models.map((m) => [m.id, m]));
+  const [limit, setLimit] = useState(FIRST);
   const shown = filter === "all" ? vehicles : vehicles.filter((v) => v.model_id === filter);
+  const total = vehicles.length;
+
+  useEffect(() => {
+    if (limit >= total) return;
+    // като преход – докосванията са с предимство пред рисуването
+    const id = setTimeout(() => startTransition(() => setLimit((n) => n + STEP)), 80);
+    return () => clearTimeout(id);
+  }, [limit, total]);
 
   return (
     <div>
+      {/* По един силует на модел; картите го показват с <use> */}
+      <svg width="0" height="0" className="absolute" aria-hidden="true">
+        {models.map((m) => (
+          <symbol key={m.id} id={`bus-${m.id}`} viewBox="0 0 220 80">
+            <BusSilhouette kind={m.silhouette} color={m.color} />
+          </symbol>
+        ))}
+      </svg>
       <div className="-mx-4 mb-6 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
         <Chip active={filter === "all"} onClick={() => setFilter("all")}>
           {labels.all} <span className="opacity-60">{vehicles.length}</span>
@@ -54,10 +77,10 @@ export function FleetGrid({
       </div>
 
       <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-        {shown.map((v) => {
+        {shown.slice(0, limit).map((v) => {
           const m = byId[v.model_id];
           return (
-            <li key={v.fleet_number}>
+            <li key={v.fleet_number} className="max-lg:[contain-intrinsic-size:auto_210px] max-lg:[content-visibility:auto]">
               <Link
                 href={`/${lang}/bus/${v.fleet_number}`}
                 className="group block overflow-hidden rounded-card border border-line bg-surface shadow-card transition hover:-translate-y-0.5 hover:shadow-lift"
@@ -72,7 +95,9 @@ export function FleetGrid({
                 className="relative grid aspect-video place-items-center"
                 style={{ background: `linear-gradient(160deg, ${m.color}14, ${m.color}29)` }}
               >
-                <BusSilhouette kind={m.silhouette} color={m.color} className="w-3/4 opacity-90" />
+                <svg viewBox="0 0 220 80" className="w-3/4 opacity-90" aria-hidden="true">
+                  <use href={`#bus-${m.id}`} />
+                </svg>
                 <span className="absolute bottom-1.5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-surface/90 px-2 py-0.5 text-[10px] font-semibold text-sea-600 shadow-sm sm:text-[11px]">
                   {labels.beFirst}
                 </span>

@@ -4,7 +4,7 @@ import { fmt } from "@/lib/fmt";
 import { nextRank, type Badge, type BoardRow, type Rank } from "@/lib/game";
 import type { Dictionary } from "@/lib/i18n";
 import { SpotterName } from "./Cosmetics";
-import { Avatar } from "./ProfileForm";
+import { Avatar } from "./Avatar";
 
 type G = Dictionary["game"];
 

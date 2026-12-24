@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { createClient } from "@/lib/supabase/client";
 
 // Съобщенията, които админът пуска от „Админ → Съобщения за сайта“.
 // Проверява на всяка минута, така че излизат и при вече отворен сайт.
@@ -31,6 +30,7 @@ export function SiteNotices({ lang }: { lang: string }) {
     const load = async () => {
       if (document.visibilityState !== "visible") return;
       const now = new Date().toISOString();
+      const { createClient } = await import("@/lib/supabase/client");
       const { data } = await createClient()
         .from("site_notices")
         .select("id,kind,title,body,link_url,link_label,starts_at,ends_at,block_uploads")
@@ -49,7 +49,7 @@ export function SiteNotices({ lang }: { lang: string }) {
       });
       setModal((m) => m ?? next ?? null);
     };
-    const first = setTimeout(load, 600);
+    const first = setTimeout(load, 1500);
     const id = setInterval(load, 60000);
     document.addEventListener("visibilitychange", load);
     return () => {

@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { IconSearch } from "@/components/icons";
 import { PhotoCard } from "@/components/PhotoCard";
-import { Avatar } from "@/components/ProfileForm";
+import { Avatar } from "@/components/Avatar";
 import { getDictionary, hasLocale } from "@/lib/i18n";
 import { cleanQuery, search } from "@/lib/search";
 

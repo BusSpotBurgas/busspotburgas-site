@@ -73,10 +73,18 @@ export function TopNavView({ lang, items, soon, pathname }: { lang: string; item
 type BottomLabels = { home: string; fleet: string; upload: string; live: string; profile: string };
 
 export function BottomNav(p: { lang: string; labels: BottomLabels }) {
-  return <BottomNavView {...p} pathname={usePathname()} />;
+  const pathname = usePathname();
+  // Докоснатият раздел светва веднага, без да чака страницата; щом адресът се смени, важи истинският
+  const [tap, setTap] = useState<string | null>(null);
+  const [last, setLast] = useState(pathname);
+  if (last !== pathname) {
+    setLast(pathname);
+    setTap(null);
+  }
+  return <BottomNavView {...p} pathname={tap ?? pathname} onTap={setTap} />;
 }
 
-export function BottomNavView({ lang, labels, pathname }: { lang: string; labels: BottomLabels; pathname: string }) {
+export function BottomNavView({ lang, labels, pathname, onTap }: { lang: string; labels: BottomLabels; pathname: string; onTap?: (href: string) => void }) {
   const items: { href: string | null; label: string; icon: ReactNode; main?: boolean }[] = [
     { href: `/${lang}`, label: labels.home, icon: <IconHome className="size-6" /> },
     { href: `/${lang}/fleet`, label: labels.fleet, icon: <IconBus className="size-6" /> },
@@ -86,7 +94,7 @@ export function BottomNavView({ lang, labels, pathname }: { lang: string; labels
   ];
   return (
     <nav
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/95 backdrop-blur lg:hidden print:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface lg:hidden print:hidden"
       style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
     >
       <ul className="mx-auto grid max-w-md grid-cols-5">
@@ -97,13 +105,20 @@ export function BottomNavView({ lang, labels, pathname }: { lang: string; labels
           ) : (
             it.icon
           );
-          const cls = `flex h-16 flex-col items-center justify-center gap-0.5 text-[11px] font-medium ${
+          const cls = `flex h-16 touch-manipulation flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-transform duration-100 active:scale-95 ${
             active ? "text-sea-500" : it.href ? "text-muted" : "text-muted/45"
           }`;
           return (
             <li key={it.label}>
               {it.href ? (
-                <Link href={it.href} className={cls} aria-current={active ? "page" : undefined}>
+                <Link
+                  href={it.href}
+                  className={cls}
+                  aria-current={active ? "page" : undefined}
+                  onClick={(e) => {
+                    if (it.href && !e.metaKey && !e.ctrlKey && !e.shiftKey) onTap?.(it.href);
+                  }}
+                >
                   {inner}
                   <span>{it.label}</span>
                 </Link>

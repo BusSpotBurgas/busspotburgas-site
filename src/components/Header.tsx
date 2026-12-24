@@ -8,7 +8,7 @@ import { InstallApp, ThemeToggle } from "./Extras";
 import { XmasToggle } from "./Xmas";
 import { Logo } from "./Logo";
 import { DesktopMenu, LangSwitch, LangSwitchView, MobileMenu, TopNav, TopNavView, type MenuGroup } from "./Nav";
-import { Avatar } from "./ProfileForm";
+import { Avatar } from "./Avatar";
 
 export function Header({ lang, t }: { lang: Locale; t: Dictionary }) {
   const items = [
@@ -20,7 +20,7 @@ export function Header({ lang, t }: { lang: Locale; t: Dictionary }) {
     { href: `/${lang}/spotters`, label: t.nav.spotters },
   ];
   return (
-    <header className="sticky top-0 z-40 border-b border-line bg-surface/90 backdrop-blur print:hidden">
+    <header className="sticky top-0 z-40 border-b border-line bg-surface lg:bg-surface/90 lg:backdrop-blur print:hidden">
       <div className="mx-auto flex h-16 max-w-6xl items-center gap-1.5 px-2.5 min-[400px]:gap-2 min-[400px]:px-3 sm:gap-3 sm:px-4">
         <Link href={`/${lang}`} aria-label={t.nav.home} className="shrink-0">
           <Logo />

@@ -27,8 +27,7 @@ export default async function UploadPage({ params, searchParams }: PageProps<"/[
 
 async function Upload({ lang, searchParams }: { lang: Locale; searchParams: PageProps<"/[lang]/upload">["searchParams"] }) {
   const user = await requireUser(lang, `/${lang}/upload`);
-  const [t, fleet, sp, stops] = await Promise.all([getDictionary(lang), getFleet(), searchParams, getStops()]);
-  const ads = await getAds();
+  const [t, fleet, sp, stops, ads] = await Promise.all([getDictionary(lang), getFleet(), searchParams, getStops(), getAds()]);
   if (!can(user, "upload")) {
     return (
       <div className="mx-auto max-w-md px-4 py-16 text-center">
@@ -69,11 +68,12 @@ async function Upload({ lang, searchParams }: { lang: Locale; searchParams: Page
   const sdb = await createSessionClient();
   const nowIso = isoNow();
   const today = sofiaDay();
-  const [mineQ, reqQ, chQ, pauseQ] = await Promise.all([
+  const [mineQ, reqQ, chQ, pauseQ, watermark] = await Promise.all([
     sdb.from("vehicle_holders").select("vehicles(fleet_number)").eq("user_id", user.id),
     sdb.from("photo_requests").select("user_id,vehicles(fleet_number)").eq("status", "open"),
     sdb.from("challenges").select("id,title,kind,param,target,points,starts_on,ends_on").lte("starts_on", today).gte("ends_on", today).order("ends_on"),
     sdb.from("site_notices").select("ends_at").eq("block_uploads", true).lte("starts_at", nowIso).gt("ends_at", nowIso).limit(1),
+    getWatermark(user.id).catch(() => undefined),
   ]);
   const mine = new Set(((mineQ.data ?? []) as unknown as { vehicles: { fleet_number: string } | null }[]).map((h) => h.vehicles?.fleet_number));
   const requested = new Set(
@@ -110,7 +110,7 @@ async function Upload({ lang, searchParams }: { lang: Locale; searchParams: Page
       ads={ads}
       challenges={challenges}
       pausedUntil={pausedUntil}
-      watermarkOpts={await getWatermark(user.id).catch(() => undefined)}
+      watermarkOpts={watermark}
     />
   );
 }
