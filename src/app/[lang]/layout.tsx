@@ -16,7 +16,7 @@ import "../globals.css";
 
 const unbounded = Unbounded({
   variable: "--font-unbounded",
-  subsets: ["latin", "cyrillic"],
+  subsets: ["latin"],
   weight: "600",
   display: "swap",
 });

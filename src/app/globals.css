@@ -40,7 +40,9 @@
   --color-line-express: #16A34A;
   --color-line-trolley: #EA580C;
 
-  --font-display: var(--font-unbounded), "Arial Black", sans-serif;
+  /* Заглавията са с шрифта на текста: широкият (Unbounded) идваше по-бавно и дотогава iPhone показваше огромен дебел Arial */
+  --font-display: var(--font-inter), system-ui, sans-serif;
+  --font-wide:    var(--font-unbounded), system-ui, sans-serif;
   --font-sans:    var(--font-inter), system-ui, sans-serif;
 
   --radius-card: 18px;
@@ -107,7 +109,7 @@ h1, h2, h3 {
 
 /* Номерата на колите – винаги с еднаква ширина на цифрите */
 .num {
-  font-family: var(--font-display);
+  font-family: var(--font-wide);
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.01em;
 }
@@ -376,6 +378,8 @@ html.dark .site-map .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) sa
 @media (hover: hover) { .photo-pin:hover { transform: scale(1.08); } }
 .map-pin { position: relative; width: 30px; height: 30px; border-radius: 50% 50% 50% 4px; background: #E4572E; border: 3px solid #fff; box-shadow: 0 2px 8px rgb(15 27 38 / .4); transform: rotate(-45deg); }
 .map-pin::after { content: ""; position: absolute; inset: 7px; border-radius: 50%; background: #fff; }
+.site-map .stop-tip { padding: 3px 8px; border: 0; border-radius: 8px; background: var(--color-surface); color: var(--color-ink); font-size: 12px; font-weight: 700; box-shadow: 0 2px 8px rgb(15 27 38 / .25); }
+.site-map .stop-tip::before { display: none; }
 .map-sheet { animation: map-sheet .22s ease-out; }
 @keyframes map-sheet { from { opacity: 0; transform: translateY(12px); } }
 @media (prefers-reduced-motion: reduce) { .map-sheet { animation: none; } .photo-pin { transition: none; } }

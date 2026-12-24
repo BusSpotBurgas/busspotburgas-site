@@ -125,7 +125,7 @@ async function Bus({ params }: { params: PageProps<"/[lang]/bus/[number]">["para
         )}
         <div className="flex flex-wrap items-end justify-between gap-5 pt-5">
           <div>
-            <h1 className="num text-[clamp(3.75rem,19vw,7rem)] leading-none">{v.fleet_number}</h1>
+            <h1 className="num text-[clamp(2.4rem,11vw,4rem)] leading-none">{v.fleet_number}</h1>
             <p className="mt-3 text-muted">
               <span className="mr-2 inline-block size-2.5 rounded-full" style={{ background: color }} />
               {model?.name} · {t.status[v.status]}

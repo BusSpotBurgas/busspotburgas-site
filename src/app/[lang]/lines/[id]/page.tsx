@@ -43,6 +43,9 @@ async function Line({ params }: { params: PageProps<"/[lang]/lines/[id]">["param
           <p className="text-muted">{line.name ?? t.lines.circular}</p>
         </div>
       </div>
+      <Link href={`/${lang}/lines/map?line=${encodeURIComponent(line.id)}`} className="mt-4 inline-flex min-h-11 items-center rounded-xl bg-sea-600 px-4 font-semibold text-white hover:bg-sea-700">
+        🗺️ {lang === "bg" ? "Виж маршрута на картата" : "See the route on the map"}
+      </Link>
       {line.notes && (
         <p className="mt-5 rounded-card border border-sea-500/30 bg-sea-50 p-4 text-sm">{line.notes}</p>
       )}

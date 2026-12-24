@@ -61,6 +61,22 @@ const RELEASES: Release[] = [
         href: "/rankings",
       },
       {
+        icon: "🔤",
+        bg: "По-спокойно начало",
+        en: "A calmer home page",
+        textBg: "По-леки заглавия, по-малки снимки и повече място между нещата.",
+        textEn: "Lighter headings, smaller photos and more room between things.",
+        href: "/",
+      },
+      {
+        icon: "🚏",
+        bg: "Карта на линиите",
+        en: "Lines map",
+        textBg: "Всички линии на една карта. Избери линия и виж маршрута, спирките, километрите и кога тръгва. Докосни спирка и виж кои линии минават и кога са следващите по разписание.",
+        textEn: "All lines on one map. Pick a line for its route, stops, length and departures. Tap a stop to see its lines and next scheduled buses.",
+        href: "/lines/map",
+      },
+      {
         icon: "🗺️",
         bg: "По-красива карта",
         en: "A nicer map",
