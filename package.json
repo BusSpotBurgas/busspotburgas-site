@@ -12,7 +12,8 @@
     "lines:import": "node scripts/import-gtfs.mjs",
     "lines:manual": "node scripts/import-timetables.mjs",
     "lines:live": "node scripts/import-livetransport.mjs",
-    "lines:map": "node scripts/build-lines-map.mjs"
+    "lines:map": "node scripts/build-lines-map.mjs",
+    "lines:old": "node scripts/build-old-lines.mjs"
   },
   "dependencies": {
     "@mediapipe/tasks-vision": "^1.2.3",

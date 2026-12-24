@@ -77,6 +77,15 @@ const RELEASES: Release[] = [
         href: "/lines/map",
       },
       {
+        icon: "🕰️",
+        bg: "Старите линии до 2016 г.",
+        en: "The lines until 2016",
+        textBg: "Превключи картата на „До 2016 г.“ и виж откъде са минавали 4, 12, 15, 211, Т1 и другите. Докосни или потърси спирка, например Булаир, и ще видиш кои линии спират там сега и кои са спирали преди. Старите разписания също са тук. По данни на Бургасбус.",
+        textEn: "Switch the map to “Until 2016” to see where the former lines ran. Tap or search for a stop to see its lines today and before, with the old timetables. Based on Burgasbus data.",
+        img: "/updates/old-lines.jpg",
+        href: "/lines/old",
+      },
+      {
         icon: "🗺️",
         bg: "По-красива карта",
         en: "A nicer map",
