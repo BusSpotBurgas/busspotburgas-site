@@ -61,6 +61,14 @@ const RELEASES: Release[] = [
         href: "/rankings",
       },
       {
+        icon: "🗺️",
+        bg: "По-красива карта",
+        en: "A nicer map",
+        textBg: "На картата на снимките вместо точки вече има кръгчета със снимка и брой. Близките места се събират в едно и се разделят, като приближиш. Докосни кръгче и снимките излизат долу.",
+        textEn: "The photo map now shows round photos with a count instead of dots. Nearby places merge and split as you zoom in. Tap one to see its photos.",
+        href: "/map",
+      },
+      {
         icon: "🛠",
         bg: "Поправки",
         en: "Fixes",

@@ -989,7 +989,7 @@
   "map": {
     "title": "Photo map",
     "link": "Photo map",
-    "lead": "Each dot is a stop where buses were photographed – based on the place the spotter wrote. Click a dot to see the photos.",
+    "lead": "Tap a circle to see what was photographed there. The number is how many photos it has.",
     "photos": "photos",
     "unmatched": "{n} photos have a place we could not find on the map.",
     "empty": "No photos with a place we can find on the map yet.",
