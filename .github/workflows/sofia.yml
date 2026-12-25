@@ -1,0 +1,27 @@
+# Всяка нощ обновява линиите и разписанията за картата на София (файл в Supabase Storage, без ново качване на сайта).
+name: Разписания за София
+
+on:
+  schedule:
+    - cron: "40 1 * * *" # 01:40 UTC
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  sofia:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Изтегляне и запис
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+        run: node scripts/sofia-gtfs.mjs --upload

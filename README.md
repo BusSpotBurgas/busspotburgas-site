@@ -181,6 +181,7 @@ npm run dev                  # http://localhost:3000
 
 - Автопарк – [trinmo.org](https://trinmo.org/public-transport/fleet-list?city=burgas)
 - Линии и разписания – данните на „Бургасбус“ чрез [livetransport.eu](https://livetransport.eu/#/burgas/routes)
+- „София на живо“ – отворените данни на [ЦГМ София](https://www.sofiatraffic.bg/bg/info-center/gtfs-danni) (CC BY 4.0), модели от [trinmo.org](https://trinmo.org/public-transport/fleet-list?city=sofia), улици от [OpenStreetMap](https://www.openstreetmap.org/copyright). Код: `sofia-map/` → `npm run sofia:map`; разписания: `npm run sofia:data`
 
 ## Контакт
 

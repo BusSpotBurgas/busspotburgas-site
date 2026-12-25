@@ -401,3 +401,6 @@ html.dark .site-map .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) sa
 .cv-admin::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(52, 211, 153, .3) 48%, rgba(52, 211, 153, .6) 50%, transparent 51%); animation: cv-scan 5s linear infinite; }
 @keyframes cv-scan { from { transform: translateX(-55%); } to { transform: translateX(55%); } }
 @media (prefers-reduced-motion: reduce) { .fr-admin::before, .cv-admin::after { animation: none; } }
+
+/* „София на живо“ запълва екрана – без долната част на сайта */
+body:has([data-sofia]) > footer { display: none; }

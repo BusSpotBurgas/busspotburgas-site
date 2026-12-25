@@ -16,6 +16,8 @@
     "lines:live": "node scripts/import-livetransport.mjs",
     "lines:map": "node scripts/build-lines-map.mjs",
     "lines:old": "node scripts/build-old-lines.mjs",
+    "sofia:map": "node scripts/build-sofia-map.mjs",
+    "sofia:data": "node scripts/sofia-gtfs.mjs",
     "fleet:old": "node scripts/build-old-fleet.mjs"
   },
   "dependencies": {
