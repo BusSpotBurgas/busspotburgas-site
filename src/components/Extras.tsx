@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { setAvatarFromPhotoAction, toggleFavoriteAction } from "@/lib/extras-actions";
+import { useInstall } from "@/lib/install";
 import { drawLogo } from "./ShareStory";
 
 // ── ⭐ Любима кола ────────────────────────────────────────────────────────
@@ -255,44 +256,15 @@ export function ProfileShare(d: CardData) {
 
 // ── Приложение на телефона (PWA) ──────────────────────────────────────────
 
-type BIPEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
-
 export function InstallApp({ t }: { t: { install: string; installed: string; iosTitle: string; iosSteps: string; close: string } }) {
-  const [evt, setEvt] = useState<BIPEvent | null>(null);
-  const [mode, setMode] = useState<"hidden" | "prompt" | "ios" | "installed">("hidden");
+  const { mode, done, install } = useInstall();
   const [help, setHelp] = useState(false);
-  useEffect(() => {
-    const standalone = window.matchMedia("(display-mode: standalone)").matches || (navigator as { standalone?: boolean }).standalone;
-    const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (standalone) setMode("installed");
-    else if (ios) setMode("ios");
-    const onPrompt = (e: Event) => {
-      e.preventDefault();
-      setEvt(e as BIPEvent);
-      setMode("prompt");
-    };
-    const onInstalled = () => setMode("installed");
-    window.addEventListener("beforeinstallprompt", onPrompt);
-    window.addEventListener("appinstalled", onInstalled);
-    return () => {
-      window.removeEventListener("beforeinstallprompt", onPrompt);
-      window.removeEventListener("appinstalled", onInstalled);
-    };
-  }, []);
-  if (mode === "hidden" || mode === "installed") return null;
+  if (done || (mode !== "prompt" && mode !== "ios")) return null;
   return (
     <>
       <button
         type="button"
-        onClick={async () => {
-          if (mode === "ios") return setHelp(true);
-          if (!evt) return;
-          await evt.prompt();
-          const r = await evt.userChoice;
-          if (r.outcome === "accepted") setMode("installed");
-          setEvt(null);
-        }}
+        onClick={() => (mode === "ios" ? setHelp(true) : install())}
         className="inline-flex items-center gap-1.5 font-semibold text-sea-600 hover:underline"
       >
         📲 {t.install}
