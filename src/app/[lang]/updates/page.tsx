@@ -15,6 +15,27 @@ type Release = { date: string; titleBg: string; titleEn: string; items: Item[] }
 const RELEASES: Release[] = [
   {
     date: "25.12.2026",
+    titleBg: "🔒 Кой е оценил и върнати снимки",
+    titleEn: "🔒 Who rated, and restored photos",
+    items: [
+      {
+        icon: "⭐",
+        bg: "Кой е оценил автобуса ти",
+        en: "Who rated your bus",
+        textBg: "Вече не се вижда кой каква оценка е дал. Титулярят може да поиска да види имената с копче под оценките, а админ решава за колко време. Идея на спотър.",
+        textEn: "Who gave which rating is now private. A holder can ask to see the names with a button under the ratings, and an admin decides for how long. A spotter's idea.",
+      },
+      {
+        icon: "↩",
+        bg: "Изтрита по погрешка снимка се връща",
+        en: "A photo deleted by mistake can come back",
+        textBg: "Ако админ изтрие снимка, тя стои 30 дни в кошче и може да се върне заедно с точките, харесванията и коментарите. Смяташ, че е станала грешка? Пиши на админа.",
+        textEn: "A photo deleted by an admin stays in a bin for 30 days and can come back with its points, likes and comments. Think it was a mistake? Write to the admin.",
+      },
+    ],
+  },
+  {
+    date: "25.12.2026",
     titleBg: "🎬 Пътуване по линията и старият автопарк",
     titleEn: "🎬 Ride a line and the former fleet",
     items: [

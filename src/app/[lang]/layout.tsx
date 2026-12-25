@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Footer, Header } from "@/components/Header";
 import { BottomNav, BottomNavView } from "@/components/Nav";
 import { Suspense } from "react";
+import { ViewAsBar } from "@/components/ViewAs";
 import { Presence } from "@/components/Presence";
 import { AutoUpdate } from "@/components/AutoUpdate";
 import { RegisterSW } from "@/components/RegisterSW";
@@ -95,6 +96,7 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
       </head>
       <body className="flex min-h-dvh flex-col">
         <CosmeticsProvider map={cosmetics}>
+        <ViewAsBar lang={lang} />
         <Header lang={lang} t={t} />
         <Suspense>
           <SiteNotices lang={lang} />

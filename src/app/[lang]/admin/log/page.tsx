@@ -74,12 +74,13 @@ function summary(r: Row): string {
     case "login": return `влезе в профила (${r.details.method === "google" ? "Google" : "имейл и парола"})`;
     case "news": return `изпрати новина до всички (${r.details.count ?? 0} души): „${show(r.details.text)}“`;
     case "delete_user": return `ИЗТРИ профила на ${a.name ?? "?"}${a.email ? ` (${a.email})` : ""}`;
-    case "delete_photo": return `ИЗТРИ снимка${a.fleet ? ` на ${a.fleet}` : ""}${a.user ? ` от ${a.user}` : ""} – причина: ${r.details.reason ?? "?"}${r.details.note ? ` (${r.details.note})` : ""}${r.details.emailed ? " · имейл до автора" : ""}`;
+    case "delete_photo": return `премести в кошчето снимка${a.fleet ? ` на ${a.fleet}` : ""}${a.user ? ` от ${a.user}` : ""} – причина: ${r.details.reason ?? "?"}${r.details.note ? ` (${r.details.note})` : ""}${r.details.emailed ? " · имейл до автора" : ""}`;
     case "scrap_holders": return `бракува ${a.fleet ?? "?"} и махна титулярите ѝ (${r.details.count ?? 0})`;
   }
   const t = r.target_table ?? "";
   if (t === "photos" && r.action === "update") {
     const st = ch("status");
+    if (st?.to === "approved" && st.from === "rejected") return `върна снимка${a.fleet ? ` на ${a.fleet}` : ""}${a.user ? ` от ${a.user}` : ""}`;
     if (st?.to === "approved") return `одобри снимка${a.fleet ? ` на ${a.fleet}` : ""}${a.user ? ` от ${a.user}` : ""}`;
     if (st?.to === "rejected") return `отказа снимка${a.fleet ? ` на ${a.fleet}` : ""}${a.user ? ` от ${a.user}` : ""}`;
   }

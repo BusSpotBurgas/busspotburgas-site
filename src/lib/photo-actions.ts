@@ -513,10 +513,11 @@ export async function adminDeletePhotoAction(id: string, reason: string, note: s
   const email = row.user_id ? (await admin.auth.admin.getUserById(row.user_id)).data.user?.email ?? null : null;
 
   const db = await createSessionClient(); // през входа на админа – така се записва и в дневника
-  const { error } = await db.from("photos").delete().eq("id", id);
+  // В кошчето за 30 дни: базата пази точките и какво е била снимката (миграция 0053)
+  const { error } = await db.rpc("trash_photo", { p_id: id, p_reason: reason, p_note: why });
   if (error) return { error: "generic" };
-  if (row.user_id) await store.removePrivate(row.user_id, id);
-  await unpublish(id);
+  // Частните файлове остават за връщане. Снимка без автор има само публични файлове, затова те не се пипат.
+  if (row.user_id) await unpublish(id);
   refresh();
   updateTag(`photo:${id}`);
   for (const n of new Set([fleet, ...(row.also_fleet ?? [])])) if (n) updateTag(`vehicle:${n}`);
@@ -548,6 +549,57 @@ export async function adminDeletePhotoAction(id: string, reason: string, note: s
       emailed: Boolean(email),
     });
   });
+  return { ok: true };
+}
+
+/** Връща снимка от кошчето: файловете, точките и статуса ѝ. */
+export async function restorePhotoAction(id: string): Promise<ActionResult> {
+  await requireAdmin();
+  if (!UUID_RE.test(id)) return { error: "generic" };
+  const admin = createAdminClient();
+  const [{ data: t }, { data: p }] = await Promise.all([
+    admin.from("photo_trash").select("was").eq("photo_id", id).maybeSingle(),
+    admin.from("photos").select("user_id,also_fleet,vehicles(fleet_number)").eq("id", id).maybeSingle(),
+  ]);
+  if (!t || !p) return { error: "generic" };
+  const live = (t.was as { status?: string }).status === "approved";
+  const author = p.user_id as string | null;
+  // Първо файловете, после записът – иначе остава видима, но счупена снимка
+  if (live && author) {
+    try {
+      await publish(author, id);
+    } catch (e) {
+      console.error("restore publish:", e);
+      return { error: "generic" };
+    }
+  }
+  const db = await createSessionClient();
+  const { error } = await db.rpc("restore_photo", { p_id: id });
+  if (error) {
+    if (live && author) await unpublish(id).catch(() => {});
+    return { error: "generic" };
+  }
+  const fleet = (p.vehicles as unknown as { fleet_number: string } | null)?.fleet_number ?? "";
+  refresh();
+  updateTag(`photo:${id}`);
+  for (const n of new Set([fleet, ...((p.also_fleet as string[] | null) ?? [])])) if (n) updateTag(`vehicle:${n}`);
+  if (author) after(() => notifyUsers([author], "photo_restored", { fleet, photo: live ? id : undefined }));
+  return { ok: true };
+}
+
+/** Изтрива снимка от кошчето завинаги, заедно с файловете. */
+export async function purgePhotoAction(id: string): Promise<ActionResult> {
+  await requireAdmin();
+  if (!UUID_RE.test(id)) return { error: "generic" };
+  const { data: t } = await createAdminClient().from("photo_trash").select("photo_id,photos(user_id)").eq("photo_id", id).maybeSingle();
+  if (!t) return { error: "generic" };
+  const uid = (t.photos as unknown as { user_id: string | null } | null)?.user_id;
+  const db = await createSessionClient();
+  const { error } = await db.from("photos").delete().eq("id", id);
+  if (error) return { error: "generic" };
+  if (uid) await store.removePrivate(uid, id);
+  await unpublish(id);
+  refresh();
   return { ok: true };
 }
 

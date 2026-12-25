@@ -169,6 +169,7 @@ async function PhotoCheck({ lang }: { lang: Locale }) {
   const bg = lang !== "en";
   const db = createAdminClient();
   const rows = await allRows<P>((a, b) => db.from("photos").select("id,user_id,status,width,height,dhash,created_at,vehicles(fleet_number)").order("id").range(a, b));
+  const { data: trashed } = await db.from("photo_trash").select("photo_id").limit(1000); // чакат в кошчето – файловете им са нужни
   let files: Awaited<ReturnType<typeof listAllFiles>> = null;
   let listError = false;
   try {
@@ -195,7 +196,7 @@ async function PhotoCheck({ lang }: { lang: Locale }) {
       if (miss.length) broken.push({ p, miss });
     }
     // Файлове без снимка в базата (заемат място напразно)
-    const live = new Set(rows.filter((p) => p.status !== "rejected").map((p) => p.id));
+    const live = new Set([...rows.filter((p) => p.status !== "rejected").map((p) => p.id), ...(trashed ?? []).map((x) => x.photo_id as string)]);
     const approved = new Set(rows.filter((p) => p.status === "approved").map((p) => p.id));
     for (const [k, size] of files.pub) {
       if (approved.has(k.split("/")[0])) continue;

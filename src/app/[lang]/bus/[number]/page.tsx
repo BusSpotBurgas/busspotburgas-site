@@ -17,6 +17,7 @@ import { fmt } from "@/lib/fmt";
 import { getDictionary, hasLocale, type Dictionary, type Locale } from "@/lib/i18n";
 import { PHOTO_KINDS, publicPhotoUrl } from "@/lib/photo-shared";
 import { getVehiclePage, type Holder } from "@/lib/photos";
+import { HashFocus } from "@/components/HashFocus";
 import { RatingAccess } from "@/components/RatingAccess";
 import { adsTimeline, getRatingAccess, getVehicleSocial, getViewerVehicle, type RatingStats } from "@/lib/social";
 import { createSessionClient, createPublicClient } from "@/lib/supabase/server";
@@ -488,6 +489,7 @@ async function ViewerRatingAccess({ vehicleId, fleet, lang, holders }: { vehicle
   const isHolder = holders.includes(user.id);
   return (
     <div className="mt-4 border-t border-line pt-4">
+      <HashFocus />
       <RatingAccess fleet={fleet} lang={lang} isHolder={isHolder} hasHolder={holders.length > 0} access={data.access} asks={isHolder ? data.asks : []} />
     </div>
   );

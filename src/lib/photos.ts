@@ -3,7 +3,7 @@ import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { allRows } from "./all-rows";
 import * as store from "./photo-store";
-import { PHOTO_COLS, UUID_RE, adKey, saysNoAd, sofiaDay, type PhotoRow } from "./photo-shared";
+import { PHOTO_COLS, UUID_RE, adKey, publicPhotoUrl, saysNoAd, sofiaDay, type PhotoRow } from "./photo-shared";
 import { lineWarnings, type LineWarning } from "./photo-map";
 import { vehicleRarity } from "./rarity";
 import { hasSupabase } from "./supabase/env";
@@ -96,7 +96,34 @@ export async function getLatestPhotos(limit = 12) {
 export async function getMyPhotos(uid: string) {
   const db = await createSessionClient();
   const rows = await allRows<PhotoRow>((a, b) => db.from("photos").select(PHOTO_COLS).eq("user_id", uid).order("created_at", { ascending: false }).order("id").range(a, b));
-  return withPrivatePreviews(db, rows.filter((r) => r.status !== "approved"), rows);
+  // Админът вижда и кошчето през базата – снимките оттам не са „отказани“ и не са за тази страница
+  const { data: gone } = await db.from("photo_trash").select("photo_id").limit(1000);
+  const trash = new Set((gone ?? []).map((g) => g.photo_id as string));
+  const mine = rows.filter((r) => !trash.has(r.id));
+  return withPrivatePreviews(db, mine.filter((r) => r.status !== "approved"), mine);
+}
+
+export type TrashRow = { id: string; fleet: string; line: string; author: string; preview: string; deleted_at: string; by: string | null; reason: string; note: string | null };
+
+/** Кошчето (само за админ – базата пази достъпа). null = не се зареди. */
+export async function getTrash(): Promise<TrashRow[] | null> {
+  const db = await createSessionClient();
+  const { data, error } = await db
+    .from("photo_trash")
+    .select("photo_id,deleted_at,reason,note,profiles:deleted_by(display_name),photos(user_id,line,author_name,vehicles(fleet_number))")
+    .order("deleted_at", { ascending: false })
+    .limit(200);
+  if (error) {
+    console.error("trash:", error.message);
+    return null;
+  }
+  type R = { photo_id: string; deleted_at: string; reason: string; note: string | null; profiles: { display_name: string | null } | null; photos: { user_id: string | null; line: string; author_name: string | null; vehicles: { fleet_number: string } | null } | null };
+  const rows = (data ?? []) as unknown as R[];
+  const urls = await store.previews(rows.flatMap((r) => (r.photos?.user_id ? [{ uid: r.photos.user_id, id: r.photo_id }] : [])), 3600, "thumb");
+  return rows.map((r) => ({
+    id: r.photo_id, fleet: r.photos?.vehicles?.fleet_number ?? "", line: r.photos?.line ?? "", author: r.photos?.author_name ?? "—",
+    preview: urls.get(r.photo_id) ?? publicPhotoUrl(r.photo_id, "thumb"), deleted_at: r.deleted_at, by: r.profiles?.display_name ?? null, reason: r.reason, note: r.note,
+  }));
 }
 
 /** Опашката за админа. */

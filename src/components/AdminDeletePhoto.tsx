@@ -19,7 +19,7 @@ export function AdminDeletePhoto({ id, back, reasons, error }: { id: string; bac
 
   return (
     <div className="space-y-2 text-sm">
-      <p className="text-xs text-muted">Снимката се изтрива завинаги. Авторът получава известие в сайта и имейл с причината.</p>
+      <p className="text-xs text-muted">Снимката отива в кошчето за 30 дни и може да се върне. Авторът получава известие в сайта и имейл с причината.</p>
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-[auto_1fr]">
         <select value={reason} onChange={(e) => setReason(e.target.value as RejectReason)} className={field} aria-label="Причина">
           {REJECT_REASONS.map((r) => (
@@ -32,7 +32,7 @@ export function AdminDeletePhoto({ id, back, reasons, error }: { id: string; bac
         type="button"
         disabled={pending}
         onClick={() => {
-          if (!confirm(`Да изтрия ли снимката завинаги?\nПричина: ${reasons[reason]}${note ? ` – ${note}` : ""}\nАвторът ще получи известие и имейл.`)) return;
+          if (!confirm(`Да преместя ли снимката в кошчето?\nПричина: ${reasons[reason]}${note ? ` – ${note}` : ""}\nАвторът ще получи известие и имейл.`)) return;
           setErr(undefined);
           start(async () => {
             const r = await adminDeletePhotoAction(id, reason, note).catch(() => ({ error: "generic" }) as { ok?: boolean; error?: string });

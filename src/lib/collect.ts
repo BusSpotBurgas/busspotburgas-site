@@ -16,12 +16,12 @@ export async function getAlbums(userId: string): Promise<Album[]> {
   const db = createPublicClient();
   const { data, error } = await db
     .from("albums")
-    .select("id,user_id,title,created_at,album_photos(photo_id,added_at)")
+    .select("id,user_id,title,created_at,album_photos(photo_id,added_at,photos(id))")
     .eq("user_id", userId)
     .order("created_at", { ascending: false });
   if (error) return [];
-  return ((data ?? []) as unknown as (Omit<Album, "count" | "cover"> & { album_photos: { photo_id: string; added_at: string }[] })[]).map((a) => {
-    const ph = [...(a.album_photos ?? [])].sort((x, y) => y.added_at.localeCompare(x.added_at));
+  return ((data ?? []) as unknown as (Omit<Album, "count" | "cover"> & { album_photos: { photo_id: string; added_at: string; photos: { id: string } | null }[] })[]).map((a) => {
+    const ph = (a.album_photos ?? []).filter((x) => x.photos).sort((x, y) => y.added_at.localeCompare(x.added_at));
     return { id: a.id, user_id: a.user_id, title: a.title, created_at: a.created_at, count: ph.length, cover: ph[0]?.photo_id ?? null };
   });
 }
