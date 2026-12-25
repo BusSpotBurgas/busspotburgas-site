@@ -29,8 +29,8 @@ export default async function LineRidePage({ params }: PageProps<"/[lang]/lines/
       <LineRide lang={lang} places={markers.map((m) => ({ at: [m.lat, m.lon], photos: m.photos.slice(0, 4) }))} />
       <p className="mt-4 text-xs text-muted">
         {bg
-          ? "Улиците и сградите са от OpenStreetMap, 3D картата е от OpenFreeMap. Височините и фасадите са приблизителни. Бутонът „Street View“ отваря същото място в Google Maps."
-          : "Streets and buildings come from OpenStreetMap, 3D map by OpenFreeMap. Heights and facades are approximate. “Street View” opens the same spot in Google Maps."}
+          ? "Улиците и сградите са от OpenStreetMap, 3D картата е от OpenFreeMap. Височините и фасадите са приблизителни. Снимките от улиците са от Mapillary. Бутонът „Street View“ отваря същото място в Google Maps."
+          : "Streets and buildings come from OpenStreetMap, 3D map by OpenFreeMap. Heights and facades are approximate. Street photos come from Mapillary. “Street View” opens the same spot in Google Maps."}
       </p>
     </div>
   );

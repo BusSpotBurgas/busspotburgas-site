@@ -7,12 +7,13 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { inkOn } from "@/lib/ink";
 import { publicPhotoUrl } from "@/lib/photo-shared";
 import { ahead, heading, metres, track, turn, type LatLng } from "@/lib/route-geo";
+import { covered, frameAt, framesFor, loadShots, shotOf, STREET_KEY, streetSpots, type Frame, type Shot } from "@/lib/street-photos";
 import { LedSign } from "./LedSign";
 
 type Name = { bg: string; en: string };
 type Data = { stops: Record<string, Name & { at: LatLng }>; lines: { id: string; color: string; dirs: { stops: string[]; km: number; path: LatLng[] }[] }[] };
 type Place = { at: LatLng; photos: { id: string; fleet: string }[] };
-type View = "cab" | "out";
+type View = "photo" | "cab" | "out";
 type Net = "now" | "old" | "own";
 /** Това, което се движи с всеки кадър – извън React */
 type Ride = { s: number; v: number; dir: number; next: number; wait: number };
@@ -20,6 +21,7 @@ type Ride = { s: number; v: number; dir: number; next: number; wait: number };
 const FILES: Record<Net, string> = { now: "/lines-map.json", own: "/lines-map.json", old: "/old-lines-map.json" };
 const STYLE = "https://tiles.openfreemap.org/styles/liberty";
 const VMAX = 13; // м/с, около 47 км/ч
+const VPHOTO = 9; // при снимките по-бавно, за да се разгледат
 const BRAKE = 1.3;
 const empty = { type: "FeatureCollection" as const, features: [] };
 
@@ -135,6 +137,9 @@ export function LineRide({ lang, places }: { lang: string; places: Place[] }) {
   const speedo = useRef<HTMLSpanElement>(null);
   const ride = useRef<Ride>({ s: 0, v: 0, dir: 0, next: 1, wait: 0 });
   const map = useRef<GlMap | null>(null);
+  const layers = useRef<(HTMLImageElement | null)[]>([null, null]);
+  /** Кой слой е отгоре, от кой метър са снимките и коя се вижда */
+  const onStage = useRef({ top: 0, from: [0, 0], cur: "" });
   const [data, setData] = useState<Data | null>(null);
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState<"" | "net" | "gl">("");
@@ -143,6 +148,10 @@ export function LineRide({ lang, places }: { lang: string; places: Place[] }) {
   const [playing, setPlaying] = useState(false);
   const [fast, setFast] = useState(1);
   const [view, setView] = useState<View>("cab");
+  const [spots, setSpots] = useState<Awaited<ReturnType<typeof streetSpots>> | null>(null);
+  const [noShots, setNoShots] = useState(false);
+  /** Истинската снимка, която се вижда сега */
+  const [shot, setShot] = useState<Shot | null>(null);
   /** Следващата спирка и дали автобусът стои на спирка */
   const [now, setNow] = useState<{ next: number; at: number | null }>({ next: 1, at: 0 });
 
@@ -166,6 +175,7 @@ export function LineRide({ lang, places }: { lang: string; places: Place[] }) {
       if (own) file.lines = [own];
       const want = file.lines.find((l) => l.id === q.get("line")) ?? file.lines.find((l) => l.id === "15") ?? file.lines[0];
       setNet(from);
+      if (STREET_KEY && q.get("view") === "photo") setView("photo");
       setData(file);
       setSel({ id: want.id, dir: q.get("dir") === "1" && want.dirs.length > 1 ? 1 : 0 });
       lib.setWorkerUrl("/maplibre/maplibre-gl-worker.mjs");
@@ -248,11 +258,16 @@ export function LineRide({ lang, places }: { lang: string; places: Place[] }) {
         return [slab(p, h, -0.06, 0.06, 0.06, 0, 2.4, "#5b6770"), slab(p, h, -0.05, 0.05, 0.45, 2.4, 3.1, "#0B6FA4"), slab(ahead(p, h, -4), h, -1.8, 1.8, 0.7, 2.3, 2.4, "#3d4a54"), slab(ahead(ahead(p, h, -4), h + 90, 0.65), h, -1.8, 1.8, 0.04, 0.2, 2.3, "#9fb4c1")];
       }),
     });
+  }, [ready, road, dir, line, data, sel]);
+
+  useEffect(() => {
+    if (!road || !sel) return;
     const p = new URLSearchParams({ line: sel.id });
     if (sel.dir) p.set("dir", "1");
     if (net !== "now") p.set("net", net);
+    if (view === "photo") p.set("view", "photo");
     window.history.replaceState(window.history.state, "", `?${p}`);
-  }, [ready, road, dir, line, data, sel, net]);
+  }, [road, sel, net, view]);
 
   /** Снимките до всяка спирка (до 90 м) */
   const photos = useMemo(() => {
@@ -270,23 +285,75 @@ export function LineRide({ lang, places }: { lang: string; places: Place[] }) {
     photosAt.current = photos;
   }, [photos]);
 
+  // Истинските снимки: местата им се теглят чак когато някой избере този изглед
+  useEffect(() => {
+    if (view !== "photo" || spots) return;
+    let dead = false;
+    streetSpots().then(
+      (x) => !dead && setSpots(x),
+      () => !dead && setNoShots(true),
+    );
+    return () => {
+      dead = true;
+    };
+  }, [view, spots]);
+  const frames: Frame[] = useMemo(() => (road && spots ? framesFor(road, spots) : []), [road, spots]);
+
   // Движението
   useEffect(() => {
     const m = map.current;
     if (!ready || !m || !road || !line) return;
     let raf = 0;
     let last = 0;
+    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let dead = false;
+    let mapAt = 0;
+    // два слоя: новата снимка се появява над старата
+    const imgs = layers.current;
+    const on = onStage.current;
+    const swap = (x: Shot | null) => {
+      on.cur = x?.id ?? "";
+      if (x) {
+        on.top = 1 - on.top;
+        on.from[on.top] = x.s;
+      }
+      imgs.forEach((el, i) => {
+        if (!el) return;
+        if (x && i === on.top) el.src = x.url;
+        el.style.zIndex = i === on.top ? "2" : "1";
+        // старата остава отдолу, докато новата се покаже
+        el.style.opacity = x && (i === on.top || el.src) ? "1" : "0";
+        if (x && i === on.top && !calm) el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 320, easing: "ease-out" });
+      });
+      setShot(x);
+    };
+    const photo = view === "photo";
+    /** Показва снимката за това място; true = закрива картата */
+    const street = (at: number) => {
+      const i = frameAt(frames, at);
+      const near = frames.findIndex((x) => x.s >= at);
+      const first = i >= 0 ? i : near;
+      if (first >= 0 && frames[first].s - at < 400) void loadShots(frames.slice(first, first + 8), () => !dead && !playing && paint());
+      const x = i >= 0 ? shotOf(frames[i].id) : null;
+      if (x && x.id !== on.cur) swap(x);
+      // още се тегли: предишната стои, освен ако е останала далеч назад
+      else if (!x && on.cur && (i < 0 || at - on.from[on.top] > 90 || at < on.from[on.top])) swap(null);
+      if (on.cur && !calm) imgs.forEach((el, k) => el && (el.style.transform = `scale(${1 + Math.max(0, Math.min(1.6, (at - on.from[k]) / 25)) * 0.16})`));
+      return !!on.cur;
+    };
     const paint = () => {
       const r = ride.current;
+      if (bar.current) bar.current.style.transform = `scaleX(${Math.min(1, r.s / road.length)})`;
+      if (speedo.current) speedo.current.textContent = String(Math.round(r.v * 3.6));
+      if (photo && street(r.s) && performance.now() - mapAt < 700) return;
+      mapAt = performance.now();
       const mid = road.at(r.s);
       const pos = ahead(mid, r.dir + 90, 2); // в дясната лента
-      const cab = view === "cab";
+      const cab = view !== "out";
       const eye = cab ? ahead(pos, r.dir, 4) : ahead(ahead(pos, r.dir, -27), r.dir + 90, 7);
       const aim = cab ? ahead(pos, r.dir, 44) : ahead(pos, r.dir, 12);
       m.jumpTo(m.calculateCameraOptionsFromTo({ lng: eye[1], lat: eye[0] } as never, cab ? 5 : 15, { lng: aim[1], lat: aim[0] } as never, cab ? 1.2 : 1));
       (m.getSource("bus") as GeoJSONSource).setData(cab ? empty : busShape(pos, r.dir));
-      if (bar.current) bar.current.style.transform = `scaleX(${Math.min(1, r.s / road.length)})`;
-      if (speedo.current) speedo.current.textContent = String(Math.round(r.v * 3.6));
     };
     const step = (t: number) => {
       const dt = Math.min(0.05, last ? (t - last) / 1000 : 0) * fast;
@@ -301,8 +368,9 @@ export function LineRide({ lang, places }: { lang: string; places: Place[] }) {
       } else {
         const left = goal - r.s;
         const bend = Math.abs(turn(heading(road.at(r.s), road.at(r.s + 8)), heading(road.at(r.s + 14), road.at(r.s + 26))));
-        const top = Math.min(VMAX, Math.max(4, VMAX - bend * 0.14), Math.sqrt(2 * BRAKE * Math.max(0, left)) + 0.35);
-        r.v += Math.max(-3.2 * dt, Math.min(1.25 * dt, top - r.v));
+        const limit = photo ? VPHOTO : VMAX;
+        const most = Math.min(limit, Math.max(4, limit - bend * 0.14), Math.sqrt(2 * BRAKE * Math.max(0, left)) + 0.35);
+        r.v += Math.max(-3.2 * dt, Math.min(1.25 * dt, most - r.v));
         r.s = Math.min(goal, r.s + r.v * dt);
         if (goal - r.s < 0.3) {
           const at = r.next;
@@ -324,10 +392,11 @@ export function LineRide({ lang, places }: { lang: string; places: Place[] }) {
     const again = () => !playing && paint();
     m.on("resize", again);
     return () => {
+      dead = true;
       cancelAnimationFrame(raf);
       m.off("resize", again);
     };
-  }, [ready, road, line, playing, fast, view, now.at, now.next]);
+  }, [ready, road, line, playing, fast, view, frames, now.at, now.next]);
 
   const nameOf = (i: number) => (data && dir && dir.stops[i] ? (bg ? data.stops[dir.stops[i]].bg : data.stops[dir.stops[i]].en) : "");
   const stops = dir?.stops.length ?? 0;
@@ -357,6 +426,17 @@ export function LineRide({ lang, places }: { lang: string; places: Place[] }) {
     }
     setPlaying(!playing);
   };
+  /** Прескача участъка без снимки */
+  const toPhotos = () => {
+    const r = ride.current;
+    const f = frames.find((x) => x.s > r.s) ?? frames[0];
+    if (!road || !f) return;
+    const next = road.stopAt.findIndex((x) => x > f.s + 1);
+    if (next < 1) return;
+    ride.current = { s: f.s, v: 0, dir: heading(road.at(f.s - 3), road.at(f.s + 9)), next, wait: 0 };
+    setNow({ next, at: null });
+    setPlaying(true);
+  };
   /** Същото място в Google Maps – отваря се в нов раздел */
   const street = () => {
     if (!road) return;
@@ -366,6 +446,13 @@ export function LineRide({ lang, places }: { lang: string; places: Place[] }) {
     window.open(`https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${lat.toFixed(6)},${lng.toFixed(6)}&heading=${Math.round(r.dir)}`, "_blank", "noopener");
   };
 
+  const look = (v: View) => {
+    if (v === view) return;
+    onStage.current.cur = "";
+    setShot(null);
+    setView(v);
+  };
+  const share = road && frames.length ? covered(frames, road.length) : 0;
   const small = "grid min-h-12 place-items-center rounded-xl bg-canvas px-3 text-sm font-semibold hover:bg-line disabled:opacity-40";
   const pics = now.at !== null ? (photos[now.at] ?? []) : [];
 
@@ -390,6 +477,14 @@ export function LineRide({ lang, places }: { lang: string; places: Place[] }) {
 
       <div className="relative isolate h-[62dvh] min-h-[400px] w-full overflow-hidden rounded-card bg-[#cfe3f1]">
         <div ref={box} className="size-full" />
+        {view === "photo" && (
+          <div className="absolute inset-0 overflow-hidden">
+            {[0, 1].map((i) => (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img key={i} ref={(el) => { layers.current[i] = el; }} alt="" className="absolute inset-0 size-full origin-[50%_45%] object-cover opacity-0 will-change-transform" />
+            ))}
+          </div>
+        )}
         {sel && data && (
           <div className="absolute inset-x-3 top-3 z-10 sm:left-1/2 sm:right-auto sm:w-[34rem] sm:-translate-x-1/2">
             <LedSign items={sign} lang={lang} plain />
@@ -405,13 +500,13 @@ export function LineRide({ lang, places }: { lang: string; places: Place[] }) {
               : bg ? "Картата не се зареди. Провери интернета и отвори страницата пак." : "The map did not load. Check your connection and reload the page."}
           </p>
         )}
-        {ready && view === "cab" && (
+        {ready && (view === "cab" || (view === "photo" && !shot)) && (
           <svg aria-hidden="true" viewBox="0 0 1000 200" preserveAspectRatio="none" className="pointer-events-none absolute inset-x-0 bottom-0 h-[20%] w-full">
             <path d="M0 70 Q500 10 1000 70 V200 H0Z" fill="#1b2025" />
             <path d="M0 70 Q500 10 1000 70" fill="none" stroke="#3a434b" strokeWidth="6" />
           </svg>
         )}
-        {ready && view === "cab" && (
+        {ready && (view === "cab" || (view === "photo" && !shot)) && (
           <svg aria-hidden="true" viewBox="0 0 200 100" className="pointer-events-none absolute bottom-0 left-[6%] h-[24%]">
             <path d="M14 104a86 86 0 0 1 172 0" fill="none" stroke="#07090b" strokeWidth="13" />
             <path d="M14 104a86 86 0 0 1 172 0" fill="none" stroke="#3a434b" strokeWidth="2" />
@@ -419,10 +514,20 @@ export function LineRide({ lang, places }: { lang: string; places: Place[] }) {
             <rect x="68" y="70" width="64" height="40" rx="12" fill="#11161a" />
           </svg>
         )}
-        {ready && (
+        {shot && view === "photo" && (
+          <p className="absolute bottom-1 right-1 z-10 max-w-[calc(100%-.5rem)] truncate rounded-md bg-black/65 px-2 text-xs leading-6 text-white">
+            <a href={`https://www.mapillary.com/app/?pKey=${shot.id}`} target="_blank" rel="noopener">{shot.year} · © {shot.by || "Mapillary"}, Mapillary</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA</a>
+          </p>
+        )}
+        {ready && !shot && (
           <p className="absolute bottom-1 right-1 z-10 rounded-md bg-black/55 px-1.5 text-[11px] leading-5 text-white">
             © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> · <a href="https://openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> · <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a>
           </p>
+        )}
+        {ready && view === "photo" && !shot && frames.length > 0 && !done && (
+          <button type="button" onClick={toPhotos} className="absolute left-1/2 top-24 z-10 min-h-11 -translate-x-1/2 whitespace-nowrap rounded-xl bg-black/70 px-4 text-sm font-semibold text-white hover:bg-black/85">
+            {bg ? "Към следващите снимки ⏩" : "Skip to the next photos ⏩"}
+          </button>
         )}
         {ready && pics.length > 0 && (
           <ul key={now.at} aria-label={bg ? `Снимки от ${nameOf(now.at!)}` : `Photos from ${nameOf(now.at!)}`} className="map-sheet absolute inset-x-3 bottom-[22%] z-10 flex justify-center gap-2">
@@ -461,10 +566,21 @@ export function LineRide({ lang, places }: { lang: string; places: Place[] }) {
             <button type="button" onClick={() => jump(now.at !== null ? now.at + 1 : now.next)} disabled={done} aria-label={bg ? "Следваща спирка" : "Next stop"} className={small}>⏭</button>
             <button type="button" onClick={() => setFast(fast === 1 ? 2 : fast === 2 ? 4 : 1)} aria-label={bg ? `Скорост ${fast} пъти` : `Speed ${fast} times`} className={`${small} num`}>{fast}×</button>
           </div>
-          <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
-            <button type="button" onClick={() => setView(view === "cab" ? "out" : "cab")} className={small}>{view === "cab" ? (bg ? "Гледай отвън" : "Outside view") : bg ? "Гледай от кабината" : "Cab view"}</button>
+          <div role="group" aria-label={bg ? "Гледка" : "View"} className="mt-2 flex gap-1 rounded-xl bg-canvas p-1">
+            {([["photo", bg ? "Истински снимки" : "Real photos"], ["cab", bg ? "3D кабина" : "3D cab"], ["out", bg ? "3D отвън" : "3D outside"]] as const).filter(([v]) => v !== "photo" || STREET_KEY).map(([v, t]) => (
+              <button key={v} type="button" aria-pressed={view === v} onClick={() => look(v)} className={`min-h-11 rounded-lg px-2 text-sm font-semibold leading-tight aria-pressed:bg-surface aria-pressed:shadow-card ${v === "photo" ? "flex-[1.4]" : "flex-1"}`}>{t}</button>
+            ))}
+          </div>
+          {view === "photo" && (
+            <p role="status" className="mt-2 text-sm text-muted">
+              {noShots ? (bg ? "Снимките не се заредиха. Опитай пак след малко." : "The photos did not load. Try again in a moment.")
+                : !spots ? (bg ? "Снимките се търсят…" : "Finding the photos…")
+                : bg ? `Снимки има за ${share} % от пътя, на другите места е 3D. Повечето са от 2017–2021 г. Тегли повече интернет.` : `Photos cover ${share}% of the route, the rest is 3D. Most are from 2017–2021. Uses more data.`}
+            </p>
+          )}
+          <div className={`mt-2 grid gap-2 ${line.dirs.length > 1 ? "grid-cols-2" : ""}`}>
             {line.dirs.length > 1 && <button type="button" onClick={() => choose(line.id, sel!.dir ? 0 : 1)} className={small}>⇄ {bg ? "Обратно" : "Reverse"}</button>}
-            <button type="button" onClick={street} className={`${small} ${line.dirs.length > 1 ? "col-span-2 sm:col-span-1" : ""}`}>{bg ? "Street View тук ↗" : "Street View here ↗"}</button>
+            <button type="button" onClick={street} className={small}>{bg ? "Street View тук ↗" : "Street View here ↗"}</button>
           </div>
         </div>
       )}

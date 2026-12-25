@@ -1,7 +1,7 @@
 // Правила за ползване и Политика за поверителност – пълни текстове на BG и EN.
 // При промяна: обнови UPDATED и кажи на спотърите (известие/новина).
 
-const UPDATED = { bg: "21 ноември 2026 г.", en: "21 November 2026" };
+const UPDATED = { bg: "25 декември 2026 г.", en: "25 December 2026" };
 const EMAIL = "busspotburgas@gmail.com";
 
 type Section = { h: string; p: string[] };
@@ -223,6 +223,8 @@ const PRIVACY: Record<"bg" | "en", Section[]> = {
         "Netlify – хостинг на сайта (САЩ); данните се пренасят при стандартните договорни клаузи на ЕС.",
         "Google – вход с Google и изпращане на имейли през Gmail.",
         "Cloudflare – невидимата проверка „не съм робот“ (Turnstile) и анонимната статистика (Web Analytics, без бисквитки).",
+        "Mapillary (Meta) – снимките от улиците в „Пътуване по линията“. Зареждат се само ако избереш „Истински снимки“; тогава Mapillary вижда IP адреса ти и кое място гледаш.",
+        "OpenFreeMap – 3D картата в „Пътуване по линията“; при отваряне вижда IP адреса ти.",
         "Услугите за push известия на браузъра ти (Google, Apple, Mozilla, Microsoft) – само ако разрешиш известия.",
         "Не продаваме и не даваме данни за реклама. Няма рекламни бисквитки и проследяване.",
       ],
@@ -311,6 +313,8 @@ const PRIVACY: Record<"bg" | "en", Section[]> = {
         "Netlify – website hosting (USA); data is transferred under the EU Standard Contractual Clauses.",
         "Google – sign-in with Google and sending emails via Gmail.",
         "Cloudflare – the invisible \"not a robot\" check (Turnstile) and anonymous statistics (Web Analytics, no cookies).",
+        "Mapillary (Meta) – street photos in “Ride a line”. They load only if you choose “Real photos”; Mapillary then sees your IP address and the place you are viewing.",
+        "OpenFreeMap – the 3D map in “Ride a line”; it sees your IP address when you open it.",
         "Your browser's push services (Google, Apple, Mozilla, Microsoft) – only if you allow notifications.",
         "We do not sell data or share it for advertising. There are no advertising cookies and no tracking.",
       ],
