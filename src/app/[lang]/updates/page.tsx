@@ -35,6 +35,13 @@ const RELEASES: Release[] = [
         textEn: "B1 and B2 now follow their real route: Todor Aleksandrov, Sportna and through Terminal Yug. The old line 13 shows its full loop via Elkabel and MBAL.",
         href: "/lines/map",
       },
+      {
+        icon: "📱",
+        bg: "Менюто на телефона",
+        en: "The menu on phones",
+        textBg: "Езикът и тъмният режим вече са най-горе в менюто ☰ и долната лента не ги закрива.",
+        textEn: "Language and dark mode are now at the top of the ☰ menu, so the bottom bar no longer covers them.",
+      },
     ],
   },
   {
