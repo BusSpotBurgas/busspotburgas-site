@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
-import { IconBus, IconCamera, IconHome, IconTrophy, IconUser } from "./icons";
+import { IconBus, IconCamera, IconHome, IconLive, IconUser } from "./icons";
 
 type Item = { href: string | null; label: string };
 
@@ -69,7 +69,7 @@ export function TopNavView({ lang, items, soon, pathname }: { lang: string; item
   );
 }
 
-/** Долно меню на телефон: Начало, Автопарк, „+“, Класации, Профил. */
+/** Долно меню на телефон: Начало, Автопарк, „+“, На живо, Профил. */
 type BottomLabels = { home: string; fleet: string; upload: string; live: string; profile: string };
 
 export function BottomNav(p: { lang: string; labels: BottomLabels }) {
@@ -89,7 +89,7 @@ export function BottomNavView({ lang, labels, pathname, onTap }: { lang: string;
     { href: `/${lang}`, label: labels.home, icon: <IconHome className="size-6" /> },
     { href: `/${lang}/fleet`, label: labels.fleet, icon: <IconBus className="size-6" /> },
     { href: `/${lang}/upload`, label: labels.upload, icon: <IconCamera className="size-6" />, main: true },
-    { href: `/${lang}/rankings`, label: labels.live, icon: <IconTrophy className="size-6" /> },
+    { href: `/${lang}/live`, label: labels.live, icon: <IconLive className="size-6" /> },
     { href: `/${lang}/me`, label: labels.profile, icon: <IconUser className="size-6" /> },
   ];
   return (

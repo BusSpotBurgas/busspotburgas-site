@@ -14,6 +14,8 @@ const nextConfig: NextConfig = {
           { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(self)" },
         ],
       },
+      // Картата на София стои в рамка вътре в /live – само от нашия сайт
+      { source: "/sofia/karta.html", headers: [{ key: "X-Frame-Options", value: "SAMEORIGIN" }] },
     ];
   },
   // Номер на версията (комитът в Netlify) – по него отвореният сайт разбира, че има обновяване

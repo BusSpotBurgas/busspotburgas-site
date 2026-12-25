@@ -392,3 +392,7 @@ html.dark .site-map .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) sa
 .map-sheet { animation: map-sheet .22s ease-out; }
 @keyframes map-sheet { from { opacity: 0; transform: translateY(12px); } }
 @media (prefers-reduced-motion: reduce) { .map-sheet { animation: none; } .photo-pin { transition: none; } }
+
+
+/* „София на живо“ запълва екрана – без долната част на сайта */
+body:has([data-sofia]) > footer { display: none; }
