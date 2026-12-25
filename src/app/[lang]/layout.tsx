@@ -5,6 +5,7 @@ import { Footer, Header } from "@/components/Header";
 import { BottomNav, BottomNavView } from "@/components/Nav";
 import { Suspense } from "react";
 import { Presence } from "@/components/Presence";
+import { AutoUpdate } from "@/components/AutoUpdate";
 import { RegisterSW } from "@/components/RegisterSW";
 import { SiteNotices } from "@/components/SiteNotices";
 import { Analytics } from "@/components/Analytics";
@@ -106,6 +107,9 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
         </CosmeticsProvider>
         <Snow />
         <RegisterSW />
+        <Suspense fallback={null}>
+          <AutoUpdate />
+        </Suspense>
         <Presence />
         <Analytics />
       </body>

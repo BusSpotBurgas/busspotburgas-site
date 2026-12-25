@@ -42,6 +42,13 @@ const RELEASES: Release[] = [
         textBg: "Езикът и тъмният режим вече са най-горе в менюто ☰ и долната лента не ги закрива.",
         textEn: "Language and dark mode are now at the top of the ☰ menu, so the bottom bar no longer covers them.",
       },
+      {
+        icon: "🔄",
+        bg: "Сайтът се обновява сам",
+        en: "The site updates itself",
+        textBg: "Ако сайтът стои отворен на телефона, след обновяване сам ще зареди новата версия. Няма да прекъсне качване или писане.",
+        textEn: "If the site stays open on your phone, it now loads the new version by itself after an update. It won't interrupt an upload or typing.",
+      },
     ],
   },
   {

@@ -21,6 +21,7 @@ import {
 } from "@/lib/image";
 import { claimPhotoAction, findSimilarAction, submitPhotoAction, discardUploadAction, uploadUrlsAction } from "@/lib/photo-actions";
 import { FILE_LIMITS, LINE_RE, MAX_ALSO, PHOTO_KINDS, saysNoAd, sofiaDay, type PhotoKind } from "@/lib/photo-shared";
+import { holdReload } from "@/lib/reload-lock";
 import { createClient } from "@/lib/supabase/client";
 import { AdInput } from "./AdInput";
 import { Confetti } from "./GameClient";
@@ -282,6 +283,7 @@ export function Uploader({
     const db = createClient();
     const paths: string[] = [];
     let r2Used = false;
+    const release = holdReload();
     try {
       const clean = copyCanvas(c0);
       blurBoxes(clean, boxes);
@@ -348,6 +350,8 @@ export function Uploader({
       const key = (e instanceof Error ? e.message : "generic") as keyof typeof u.errors;
       setErr(u.errors[key] ?? u.errors.generic);
       setPhase("crop");
+    } finally {
+      release();
     }
   }
 
