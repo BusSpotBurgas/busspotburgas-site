@@ -19,11 +19,13 @@ const news = async () => {
   if (!due?.length || !priv) return new Response("ok");
   webpush.setVapidDetails("mailto:busspotburgas@gmail.com", VAPID_PUBLIC_KEY, priv);
   for (let from = 0; ; from += 1000) {
-    const { data: subs } = await db.from("push_subscriptions").select("id,endpoint,p256dh,auth").order("id").range(from, from + 999);
+    const { data: subs } = await db.from("push_subscriptions").select("id,user_id,endpoint,p256dh,auth").order("id").range(from, from + 999);
+    const { data: unread } = await db.rpc("unread_counts", { p_ids: [...new Set((subs ?? []).map((s) => s.user_id))] });
+    const badge = new Map(((unread ?? []) as { user_id: string; n: number }[]).map((x) => [x.user_id, x.n]));
     for (const n of due as { text: string }[]) {
-      const payload = JSON.stringify({ title: "busspotburgas", body: `📢 ${n.text}`, url: "/bg/notifications" });
       await Promise.all(
         (subs ?? []).map(async (s) => {
+          const payload = JSON.stringify({ title: "busspotburgas", body: `📢 ${n.text}`, url: "/bg/notifications", badge: badge.get(s.user_id) });
           try {
             await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload, { TTL: 86400 });
           } catch (e) {

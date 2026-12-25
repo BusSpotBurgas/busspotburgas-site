@@ -3,12 +3,14 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Avatar } from "@/components/Avatar";
+import { SeenBadge } from "@/components/Presence";
 import { RoleSelect } from "@/components/AdminRoles";
 import { ApproveUser, DeleteUser, UploadBan } from "@/components/AdminHolders";
 import { allRows } from "@/lib/all-rows";
 import { banActive } from "@/lib/photo-shared";
 import { requireUser } from "@/lib/auth";
 import { getDictionary, hasLocale, type Locale } from "@/lib/i18n";
+import { laterOf } from "@/lib/seen";
 import { createAdminClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { robots: { index: false, follow: false } };
@@ -31,7 +33,8 @@ type Row = {
   role: string;
   roleId: number | null;
   created: string;
-  lastSignIn: string | null;
+  /** кога е бил в сайта; last_sign_in_at е само кога си е писал паролата, а после сайтът го помни с месеци */
+  lastSeen: string | null;
   confirmed: boolean;
   providers: string[];
   step: string;
@@ -57,7 +60,7 @@ async function Users({ lang }: { lang: Locale }) {
   const admin = createAdminClient();
   const [auth, profiles, photos, points, roles, holders, noHolder, models, { data: bans }] = await Promise.all([
     admin.auth.admin.listUsers({ perPage: 1000 }),
-    admin.from("profiles").select("id,display_name,avatar_url,role,onboarding_step,role_id,city,bio,approved"),
+    admin.from("profiles").select("id,display_name,avatar_url,role,onboarding_step,role_id,city,bio,approved,last_seen_at"),
     allRows<{ user_id: string | null; status: string }>((a, b) => admin.from("photos").select("user_id,status").order("id").range(a, b)),
     admin.from("user_points").select("user_id,total"),
     admin.from("roles").select("id,name").order("id"),
@@ -86,7 +89,7 @@ async function Users({ lang }: { lang: Locale }) {
         role: (p?.role as string) ?? "spotter",
         roleId: (p?.role_id as number | null) ?? null,
         created: u.created_at,
-        lastSignIn: u.last_sign_in_at ?? null,
+        lastSeen: laterOf(p?.last_seen_at as string | null | undefined, u.last_sign_in_at),
         confirmed: Boolean(u.email_confirmed_at),
         providers: (u.app_metadata?.providers as string[] | undefined) ?? [],
         step: (p?.onboarding_step as string) ?? "-",
@@ -180,7 +183,9 @@ async function Users({ lang }: { lang: Locale }) {
                   </div>
                   <div>
                     <dt className="text-muted">{u.lastSignIn}</dt>
-                    <dd>{when(r.lastSignIn)}</dd>
+                    <dd>
+                      {when(r.lastSeen)} <SeenBadge iso={r.lastSeen} lang={lang} compact />
+                    </dd>
                   </div>
                   <div>
                     <dt className="text-muted">{u.via}</dt>

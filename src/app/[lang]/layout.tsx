@@ -11,6 +11,7 @@ import { RegisterSW } from "@/components/RegisterSW";
 import { LiveIntro } from "@/components/LiveIntro";
 import { SiteNotices } from "@/components/SiteNotices";
 import { Analytics } from "@/components/Analytics";
+import { Usage } from "@/components/Usage";
 import { Snow } from "@/components/Xmas";
 import { getDictionary, hasLocale, locales } from "@/lib/i18n";
 import { CosmeticsProvider } from "@/components/Cosmetics";
@@ -114,6 +115,7 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
         <RegisterSW />
         <Suspense fallback={null}>
           <AutoUpdate />
+          <Usage />
         </Suspense>
         <Presence />
         <Analytics />

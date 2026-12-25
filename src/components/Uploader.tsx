@@ -22,6 +22,7 @@ import {
 import { claimPhotoAction, findSimilarAction, submitPhotoAction, discardUploadAction, uploadUrlsAction } from "@/lib/photo-actions";
 import { FILE_LIMITS, LINE_RE, MAX_ALSO, PHOTO_KINDS, saysNoAd, sofiaDay, type PhotoKind } from "@/lib/photo-shared";
 import { clearDraft, readDraft, saveDraftFields, saveDraftFiles } from "@/lib/draft";
+import { takeShared } from "@/lib/shared-photos";
 import { NO_EDIT, isEdited, moveBoxes, renderEdit, type Edit } from "@/lib/photo-edit";
 import { holdReload } from "@/lib/reload-lock";
 import { createClient } from "@/lib/supabase/client";
@@ -220,7 +221,7 @@ export function Uploader({
     return false;
   }
 
-  async function pick(list?: FileList | null) {
+  async function pick(list?: FileList | File[] | null) {
     setErr(undefined);
     const files = Array.from(list ?? []).slice(0, MAX_BATCH);
     if (!files.length) return;
@@ -233,10 +234,17 @@ export function Uploader({
     if (!ok && files.length > 1) setErr(u.errors.noneUsable);
   }
 
+  const openShared = useRef(pick);
+
   // 📝 Чернова: ако спотърът излезе или телефонът затвори сайта, снимката и попълненото го чакат
   useEffect(() => {
     let gone = false;
-    readDraft<Draft>(uid).then((d) => !gone && setDraft(d));
+    void (async () => {
+      const shared = await takeShared(); // „Сподели → busspot“ от галерията
+      if (shared.length) return openShared.current(shared);
+      const d = await readDraft<Draft>(uid);
+      if (!gone) setDraft(d);
+    })();
     return () => {
       gone = true;
     };

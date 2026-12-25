@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { BurgasScene } from "@/components/BurgasScene";
 import { BusSilhouette } from "@/components/BusSilhouette";
 import { LedSign } from "@/components/LedSign";
+import { SofiaNow } from "@/components/SofiaNow";
 import { PhotoCard } from "@/components/PhotoCard";
 import { HeroMonthCard, MonthlyBlock } from "@/components/Monthly";
 import { MembersOnly } from "@/components/MembersOnly";
@@ -74,6 +75,8 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
       </section>
       <BurgasScene models={fleet.models} className="-mt-8 hidden h-[clamp(230px,21vw,330px)] lg:block" />
       </div>
+
+      <SofiaNow lang={lang} />
 
       {fleet.ok && (
         <p className="mx-auto max-w-6xl px-5 pt-16 font-display text-[clamp(1.25rem,5.4vw,2.2rem)] leading-[1.4] text-muted lg:px-4 lg:pt-24">

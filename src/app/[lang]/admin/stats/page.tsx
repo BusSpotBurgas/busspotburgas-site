@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { allRows } from "@/lib/all-rows";
 import { requireUser } from "@/lib/auth";
 import { getDictionary, hasLocale, type Locale } from "@/lib/i18n";
+import { laterOf } from "@/lib/seen";
 import { createAdminClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { robots: { index: false, follow: false } };
@@ -75,13 +76,16 @@ async function Stats({ lang }: { lang: Locale }) {
     db.from("photo_comments").select("id", { count: "exact" }).limit(1),
     db.from("photo_likes").select("photo_id", { count: "exact" }).limit(1),
     db.from("user_points").select("user_id,total,month_total").order("month_total", { ascending: false }).limit(5),
-    db.from("profiles").select("id,display_name"),
+    db.from("profiles").select("id,display_name,last_seen_at"),
   ]);
   const users = auth.data?.users ?? [];
   const names = new Map((profiles.data ?? []).map((p) => [p.id as string, (p.display_name as string | null) ?? "—"]));
   const top = ((points.data ?? []) as { user_id: string; total: number; month_total: number }[]).filter((p) => p.month_total > 0);
   const newUsers = users.filter((u) => u.created_at >= since).length;
-  const active7 = users.filter((u) => u.last_sign_in_at && u.last_sign_in_at >= daysAgo(7)).length;
+  // „Активен“ = бил е в сайта, а не си е писал паролата (сайтът го помни с месеци)
+  const seen = new Map((profiles.data ?? []).map((p) => [p.id as string, p.last_seen_at as string | null]));
+  const week = daysAgo(7);
+  const active7 = users.filter((u) => laterOf(laterOf(seen.get(u.id), u.last_sign_in_at), week) !== week).length;
 
   const cards = [
     { v: users.length, l: s.users },
