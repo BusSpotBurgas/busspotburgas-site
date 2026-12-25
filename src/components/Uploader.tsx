@@ -32,12 +32,13 @@ type T = { upload: Dictionary["upload"]; kinds: Dictionary["kinds"] };
 type VehicleOption = { fleet_number: string; model: string; model_id?: string; photos?: number; mine?: boolean; request?: boolean };
 export type UploadChallenge = { id: number; title: string; kind: string; param: string | null; target: number; points: number };
 const normLine = (s: string) => s.replace(/\s+/g, "").toUpperCase();
-/** Отговаря ли снимката на предизвикателството? null = не може да се каже предварително (нощна) */
-function matchesChallenge(c: UploadChallenge, v: VehicleOption | undefined, line: string, kind: string): boolean | null {
+/** Отговаря ли снимката на предизвикателството? null = не може да се каже предварително (нощна – освен при админ, който сам я отбелязва) */
+function matchesChallenge(c: UploadChallenge, v: VehicleOption | undefined, line: string, kind: string, night: boolean | null): boolean | null {
   if (c.kind === "vehicles") return true;
   if (c.kind === "model") return Boolean(v && v.model_id === c.param);
   if (c.kind === "line") return normLine(line) !== "" && normLine(line) === normLine(c.param ?? "");
   if (c.kind === "kind") return kind === c.param;
+  if (c.kind === "night") return night;
   return null;
 }
 type Similar = { photo_id: string; author_name: string; fleet_number: string };
@@ -107,6 +108,9 @@ export function Uploader({
   const [line, setLine] = useState("");
   const [place, setPlace] = useState("");
   const [kind, setKind] = useState<PhotoKind | "">("");
+  // 🌙 🌧 само за админ: неговите снимки не минават през опашката, където се отбелязват
+  const [night, setNight] = useState(false);
+  const [rain, setRain] = useState(false);
   const [ad, setAd] = useState("");
   const [noAd, setNoAd] = useState(false);
   // 🚧 линията е по променен маршрут
@@ -324,6 +328,8 @@ export function Uploader({
         challengeIds: joined,
         detour,
         detourNote: detour ? detourNote : "",
+        night: isAdmin && night,
+        rain: isAdmin && rain,
         newAd: newAd && !noAd && Boolean(ad.trim()),
         breakdown,
         breakdownNote: breakdown ? breakdownNote : "",
@@ -342,6 +348,7 @@ export function Uploader({
       setEarned(pointsMax);
       setResult(r.status === "approved" ? "approved" : "pending");
       setSent((n) => n + 1);
+      if (r.flagsFailed) setErr(u.errors.flags);
       setStep(5);
       setPhase("pick"); // край на „Качвам…“ – иначе кръгчето остава да се върти над готовия екран
     } catch (e) {
@@ -370,6 +377,8 @@ export function Uploader({
     setLine("");
     setPlace("");
     setKind("");
+    setNight(false);
+    setRain(false);
     setAd("");
     setNoAd(false);
     setDetour(false);
@@ -399,7 +408,7 @@ export function Uploader({
     { n: 10, l: u.ptPhoto },
     ...(chosen?.photos === 0 ? [{ n: 20, l: u.ptFirst }] : []),
     ...(chosen?.request ? [{ n: 15, l: u.ptRequest }] : []),
-    ...challenges.filter((c) => joined.includes(c.id) && c.target === 1 && matchesChallenge(c, chosen, line, kind) !== false).map((c) => ({ n: c.points, l: "🎯" })),
+    ...challenges.filter((c) => joined.includes(c.id) && c.target === 1 && matchesChallenge(c, chosen, line, kind, isAdmin ? night : null) !== false).map((c) => ({ n: c.points, l: "🎯" })),
   ];
   const pointsMax = pointsParts.reduce((a, b) => a + b.n, 0);
   const busy = phase === "busy" && step < 5;
@@ -450,6 +459,8 @@ export function Uploader({
               {detour && <span className="rounded-md bg-amber-400 px-2 py-0.5 text-xs font-bold text-white">🚧</span>}
               {breakdown && <span className="rounded-md bg-red-500 px-2 py-0.5 text-xs font-bold text-white">🛠</span>}
               {newAd && !noAd && <span className="rounded-md bg-violet-500 px-2 py-0.5 text-xs font-bold text-white">🎨</span>}
+              {night && <span className="rounded-md bg-canvas px-2 py-0.5 text-xs" title={u.night}>🌙</span>}
+              {rain && <span className="rounded-md bg-canvas px-2 py-0.5 text-xs" title={u.rain}>🌧</span>}
               {kind && <span className="rounded-md bg-canvas px-2 py-0.5 text-xs font-semibold">{t.kinds[kind]}</span>}
             </div>
             <p className="truncate text-xs text-muted">
@@ -745,6 +756,16 @@ export function Uploader({
                 ))}
               </div>
             </fieldset>
+            {isAdmin && (
+              <div className="grid grid-cols-2 gap-2">
+                {([["🌙", u.night, night, setNight], ["🌧", u.rain, rain, setRain]] as const).map(([icon, text, on, set]) => (
+                  <label key={text} className={`flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-semibold ${on ? "border-sea-500 bg-sea-50 text-sea-700" : "border-line"}`}>
+                    <input type="checkbox" checked={on} onChange={(e) => set(e.target.checked)} className="size-4.5 accent-sea-500" />
+                    {icon} {text}
+                  </label>
+                ))}
+              </div>
+            )}
             <label className="block">
               <span className="mb-1.5 block text-sm font-medium">{u.ad} <span className="text-scrapped">*</span></span>
               {noAd ? (
@@ -790,7 +811,7 @@ export function Uploader({
                 <p className="-mt-1 text-xs text-muted">{u.chHint}</p>
                 {challenges.map((c) => {
                   const v = vehicles.find((x) => x.fleet_number === fleet);
-                  const m = matchesChallenge(c, v, line, kind);
+                  const m = matchesChallenge(c, v, line, kind, isAdmin ? night : null);
                   const on = joined.includes(c.id);
                   return (
                     <label key={c.id} className={`flex cursor-pointer items-start gap-2.5 rounded-xl border bg-surface p-3 text-sm ${on ? "border-sea-500 shadow-[0_0_0_3px_rgba(11,111,164,0.12)]" : "border-line"}`}>
@@ -842,6 +863,7 @@ export function Uploader({
             )}
             {joined.length > 0 && <p className="mt-2 text-sm font-semibold text-sea-700">🎯 {fmt(u.chJoined, { n: joined.length })}</p>}
             <p className="mt-2 text-muted">{result === "approved" ? u.doneApproved : u.donePending}</p>
+            <FormError message={err} />
             {batch && !hasNext && <p className="mt-2 font-semibold text-sea-700">{fmt(u.batchDone, { n: queue.length })}</p>}
             <div className="mt-6 flex flex-wrap justify-center gap-3">
               {hasNext ? (

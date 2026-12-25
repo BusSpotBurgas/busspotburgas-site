@@ -23,7 +23,7 @@ const HELP: Record<"bg" | "en", Section[]> = {
       steps: [
         "Отвори „Качи“ (или синия бутон 📷 на страницата на колата).",
         "Избери снимката от телефона/компютъра, после номера на колата (пишеш цифрите, излиза списък).",
-        "Избери вида: Отвън, Отвътре, Кабина и детайли, В депото. Отбележи „нощна“ или „дъждовна“, ако е така.",
+        "Избери вида: Отвън, Отвътре, Кабина и детайли, В депото. „Нощна“ и „дъждовна“ ги отбелязва админът.",
         "Напиши линията и мястото. За мястото започни да пишеш – излизат имената на спирките. Така снимката ще се покаже на картата.",
         "Админът я преглежда. Ще получиш известие, когато е одобрена (или защо не е).",
       ],
@@ -142,7 +142,7 @@ const HELP: Record<"bg" | "en", Section[]> = {
       steps: [
         "Open “Upload” (or the blue 📷 button on a vehicle page).",
         "Pick the photo, then the fleet number (type the digits, a list appears).",
-        "Choose the kind: exterior, interior, cab, depot. Mark “night” or “rain” if it is.",
+        "Choose the kind: exterior, interior, cab, depot. An admin marks night and rain photos.",
         "Write the line and the place. For the place start typing – stop names appear. Then the photo shows on the map.",
         "The admin reviews it. You get a notification when it is approved (or why not).",
       ],
