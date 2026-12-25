@@ -164,7 +164,9 @@ export function MobileMenu({ items, label, extra }: { items: { href: string; lab
       {open && (
         <>
           <button type="button" aria-hidden="true" tabIndex={-1} onClick={() => setOpen(false)} className="fixed inset-0 top-16 z-40 bg-black/20" />
-          <nav className="menu-in fixed inset-x-0 top-16 z-50 max-h-[calc(100dvh-4rem)] overflow-y-auto border-b border-line bg-surface p-3 shadow-lift">
+          <nav className="menu-in fixed inset-x-0 top-16 z-50 max-h-[calc(100dvh-4rem)] overflow-y-auto overscroll-contain border-b border-line bg-surface p-3 pb-[calc(6rem+env(safe-area-inset-bottom,0px))] shadow-lift">
+            {/* Езикът и темата са най-горе, а отдолу има място – долната лента стои над менюто и иначе ги закрива */}
+            {extra && <div className="mb-3 flex items-center justify-center gap-3 border-b border-line pb-3 sm:hidden">{extra}</div>}
             <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
               {items.map((it) => (
                 <li key={it.href}>
@@ -180,7 +182,6 @@ export function MobileMenu({ items, label, extra }: { items: { href: string; lab
                 </li>
               ))}
             </ul>
-            {extra && <div className="mt-3 flex items-center justify-center gap-3 border-t border-line pt-3 sm:hidden">{extra}</div>}
           </nav>
         </>
       )}

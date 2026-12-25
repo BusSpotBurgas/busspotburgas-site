@@ -48,7 +48,7 @@ function strip(cols: number, p: number, on: (i: number, j: number) => boolean) {
  * Табела като на автобус: линия, спирка и номер на последно снимана кола; сменя се на няколко секунди.
  * Работи само докато се вижда; при „по-малко движение“ сменя без анимация.
  */
-export function LedSign({ items, lang }: { items: LedItem[]; lang: string }) {
+export function LedSign({ items, lang, plain = false }: { items: LedItem[]; lang: string; /** само табела, без връзка към кола */ plain?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const [at, setAt] = useState(0);
   const cur = items[at % items.length];
@@ -97,7 +97,7 @@ export function LedSign({ items, lang }: { items: LedItem[]; lang: string }) {
     };
 
     const show = () => {
-      if (dead || !seen) return;
+      if (dead || !seen || !cv.width || !cv.height) return;
       const it = items[i % items.length];
       const m = make(it);
       setAt(i % items.length);
@@ -198,13 +198,16 @@ export function LedSign({ items, lang }: { items: LedItem[]; lang: string }) {
   }, [items]);
 
   if (!cur) return null;
+  const frame = "block rounded-xl bg-[#0a0805] px-2.5 py-2.5 shadow-[0_0_0_1px_#2c2821,0_10px_24px_rgb(15_27_38/0.22)]";
+  const screen = <canvas ref={ref} aria-hidden="true" className="block h-11 w-full lg:h-14" />;
+  if (plain) return <div role="img" aria-label={[cur.line, cur.place].filter(Boolean).join(", ")} className={frame}>{screen}</div>;
   return (
     <Link
       href={`/${lang}/bus/${cur.number}`}
       aria-label={[`№ ${cur.number}`, cur.line, cur.place].filter(Boolean).join(", ")}
-      className="block rounded-xl bg-[#0a0805] px-2.5 py-2.5 shadow-[0_0_0_1px_#2c2821,0_10px_24px_rgb(15_27_38/0.22)]"
+      className={frame}
     >
-      <canvas ref={ref} aria-hidden="true" className="block h-11 w-full lg:h-14" />
+      {screen}
     </Link>
   );
 }

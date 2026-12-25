@@ -27,7 +27,7 @@ import * as store from "./photo-store";
 import { logAdmin } from "./admin-log";
 import { createAdminClient, createSessionClient } from "./supabase/server";
 
-export type ActionResult = { ok?: boolean; error?: string; id?: string; status?: string };
+export type ActionResult = { ok?: boolean; error?: string; id?: string; status?: string; /** снимката е качена, но „нощна“/„дъждовна“ не се записа */ flagsFailed?: boolean };
 
 const clean = (v: unknown, max: number) => String(v ?? "").trim().replace(/\s+/g, " ").slice(0, max);
 
@@ -193,6 +193,9 @@ export async function submitPhotoAction(input: {
   /** 🚧 линията е по променен маршрут */
   detour?: boolean;
   detourNote?: string;
+  /** 🌙 🌧 само за админ – за другите се отбелязват при одобрение */
+  night?: boolean;
+  rain?: boolean;
   /** 🎨 рекламата е нова */
   newAd?: boolean;
   /** 🛠 авария / на буксир */
@@ -286,12 +289,25 @@ export async function submitPhotoAction(input: {
       await db.from("photos").delete().eq("id", row.id);
       return { error: "generic" };
     }
+    // Базата изчиства отметките при качване, затова се слагат веднага след това (статус approved = качва админ)
+    let flagsFailed = false;
+    if (input.night || input.rain) {
+      const { data: marked, error: e } = await db.from("photos").update({ is_night: Boolean(input.night), is_rain: Boolean(input.rain) }).eq("id", row.id).select("id");
+      flagsFailed = Boolean(e) || !marked?.length;
+      if (flagsFailed) console.error("photo flags:", e);
+      else if (input.night) {
+        // предизвикателствата са преброени при качването, когато снимката още не е била нощна
+        const { error: c } = await createAdminClient().rpc("check_challenges", { p_user: user.id });
+        if (c) console.error("check_challenges:", c);
+      }
+    }
     refresh();
     after(async () => {
       await fanOutApproved(row.id);
       await notifyNewAd(row.id);
       await pushFulfilledRequests(row.id);
     });
+    return { ok: true, id: row.id, status: row.status, flagsFailed };
   } else {
     after(() => pingAdmins()); // push до админите: ново за одобрение
   }

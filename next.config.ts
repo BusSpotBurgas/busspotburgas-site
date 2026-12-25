@@ -16,6 +16,8 @@ const nextConfig: NextConfig = {
       },
     ];
   },
+  // Номер на версията (комитът в Netlify) – по него отвореният сайт разбира, че има обновяване
+  env: { NEXT_PUBLIC_VERSION: process.env.COMMIT_REF ?? "local" },
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {
