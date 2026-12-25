@@ -15,9 +15,36 @@ type Release = { date: string; titleBg: string; titleEn: string; items: Item[] }
 const RELEASES: Release[] = [
   {
     date: "25.12.2026",
-    titleBg: "📜 Старият автопарк",
-    titleEn: "📜 The former fleet",
+    titleBg: "🎬 Пътуване по линията и старият автопарк",
+    titleEn: "🎬 Ride a line and the former fleet",
     items: [
+      {
+        icon: "🎬",
+        bg: "Пътуване по линията",
+        en: "Ride a line",
+        textBg: "Избери линия и натисни „Тръгни“. Пътуваш в 3D по истинските улици, от кабината или отвън, а на спирките излизат снимки, направени там.",
+        textEn: "Pick a line and press “Set off”. You ride in 3D along the real streets, from the cab or outside, with photos taken at the stops.",
+        img: "/updates/ride.jpg",
+        href: "/lines/ride",
+      },
+      {
+        icon: "✂️",
+        bg: "Автобус от хартия",
+        en: "Paper bus",
+        textBg: "Девет модела от Бургас в мащаб 1:72. Избираш номер, линия и цветове, печаташ, изрязваш и сглобяваш. На сайта можеш да завъртиш готовия модел.",
+        textEn: "Nine Burgas models in 1:72 scale. Choose the number, line and colours, then print, cut and build. You can turn the finished model on the site.",
+        img: "/updates/paper-bus.jpg",
+        href: "/paper",
+      },
+      {
+        icon: "🛤️",
+        bg: "Измисли своя линия",
+        en: "Invent your own line",
+        textBg: "Избери спирки, номер, цвят и кой автобус да я кара. Сайтът чертае пътя и смята километрите, времето и колко коли трябват. Другите гласуват дали биха се возили.",
+        textEn: "Pick stops, a number, a colour and the bus. The site draws the route and works out distance, time and how many buses it needs. Others vote if they would ride it.",
+        img: "/updates/own-line.jpg",
+        href: "/lines/own",
+      },
       {
         icon: "🚌",
         bg: "614 стари коли в „История“",

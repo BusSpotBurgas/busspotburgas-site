@@ -29,6 +29,12 @@ export default async function LinesPage({ params }: PageProps<"/[lang]/lines">) 
         <Link href={`/${lang}/lines/map`} className="inline-flex min-h-11 items-center rounded-xl bg-sea-600 px-4 font-semibold text-white hover:bg-sea-700">
           🗺️ {lang === "bg" ? "Виж ги на картата" : "See them on the map"}
         </Link>
+        <Link href={`/${lang}/lines/ride`} className="inline-flex min-h-11 items-center rounded-xl border border-line bg-surface px-4 font-semibold hover:bg-canvas">
+          🎬 {lang === "bg" ? "Пътувай по линия" : "Ride a line"}
+        </Link>
+        <Link href={`/${lang}/lines/own`} className="inline-flex min-h-11 items-center rounded-xl border border-line bg-surface px-4 font-semibold hover:bg-canvas">
+          🛤️ {lang === "bg" ? "Измисли своя линия" : "Invent a line"}
+        </Link>
         <Link href={`/${lang}/lines/old`} className="inline-flex min-h-11 items-center rounded-xl border border-line bg-surface px-4 font-semibold hover:bg-canvas">
           🕰️ {lang === "bg" ? "Старите линии" : "Former lines"}
         </Link>

@@ -42,3 +42,6 @@ next-env.d.ts
 
 # шаблонът без ключове може да е в git
 !.env.example
+
+# копира се от пакета при build (scripts/copy-maplibre.mjs)
+/public/maplibre/

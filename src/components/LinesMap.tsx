@@ -476,6 +476,9 @@ export function LinesMap({ lang, order, times }: { lang: string; order: string[]
                   ⇄ {bg ? "Обратно" : "Reverse"}
                 </button>
               )}
+              <Link href={`/${lang}/lines/ride?line=${encodeURIComponent(line.id)}${line.dirs.indexOf(dir) ? "&dir=1" : ""}${old ? "&net=old" : ""}`} className="grid min-h-11 flex-1 place-items-center rounded-xl bg-sea-500 px-3 text-sm font-semibold text-white hover:bg-sea-600">
+                ▶ {bg ? "Пътувай" : "Ride"}
+              </Link>
               <Link href={`/${lang}/lines/${old ? "old/" : ""}${encodeURIComponent(line.id)}`} className="grid min-h-11 flex-1 place-items-center rounded-xl bg-canvas px-3 text-sm font-semibold hover:bg-line">
                 {bg ? "Разписание" : "Timetable"}
               </Link>

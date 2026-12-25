@@ -79,6 +79,8 @@ export function Header({ lang, t }: { lang: Locale; t: Dictionary }) {
                 { href: `/${lang}/fleet`, label: t.nav.fleet, icon: "🚌" },
                 { href: `/${lang}/history`, label: t.nav.history, icon: "📜" },
                 { href: `/${lang}/lines`, label: t.nav.lines, icon: "🗺️" },
+                { href: `/${lang}/lines/ride`, label: lang === "en" ? "Ride a line" : "Пътуване по линията", icon: "🎬" },
+                { href: `/${lang}/lines/own`, label: lang === "en" ? "Invent a line" : "Измисли своя линия", icon: "🛤️" },
                 { href: `/${lang}/rankings`, label: t.nav.rankings, icon: "🏆" },
                 { href: `/${lang}/signs`, label: t.nav.signs, icon: "🪧" },
                 { href: `/${lang}/spotters`, label: t.nav.spotters, icon: "👥" },
@@ -94,6 +96,7 @@ export function Header({ lang, t }: { lang: Locale; t: Dictionary }) {
                 { href: `/${lang}/polls`, label: lang === "en" ? "Polls" : "Анкети", icon: "📊" },
                 { href: `/${lang}/ideas`, label: t.nav.mIdeas, icon: "💡" },
                 { href: `/${lang}/sticker`, label: lang === "en" ? "QR sticker" : "Стикер с QR", icon: "🏷" },
+                { href: `/${lang}/paper`, label: lang === "en" ? "Paper bus" : "Автобус от хартия", icon: "✂️" },
                 { href: `/${lang}/help`, label: t.nav.mHelp, icon: "❓" },
               ]}
             />
@@ -115,6 +118,7 @@ function menuGroups(lang: Locale, t: Dictionary): MenuGroup[] {
         { href: l("/fleet"), label: t.nav.fleet, icon: "🚌", hint: bg ? "Всички коли по номер" : "Every bus by number" },
         { href: l("/history"), label: t.nav.history, icon: "📜", hint: bg ? "Бракувани и стари коли" : "Retired buses" },
         { href: l("/lines"), label: t.nav.lines, icon: "🗺️", hint: bg ? "Маршрути и разписания" : "Routes and timetables" },
+        { href: l("/lines/ride"), label: bg ? "Пътуване по линията" : "Ride a line", icon: "🎬", hint: bg ? "3D гледка от кабината" : "3D view from the cab" },
         { href: l("/best"), label: bg ? "Най-добрите" : "The best", icon: "🌟", hint: bg ? "Специалните кадри" : "Special shots" },
         { href: l("/week"), label: bg ? "Снимка на седмицата" : "Photo of the week", icon: "🏅", hint: bg ? "Гласувай за най-хубавата" : "Vote for the best" },
         { href: l("/map"), label: t.nav.mMap, icon: "📍", hint: bg ? "Къде са снимани" : "Where photos were taken" },
@@ -127,6 +131,7 @@ function menuGroups(lang: Locale, t: Dictionary): MenuGroup[] {
       items: [
         { href: l("/rankings"), label: t.nav.rankings, icon: "🏆", hint: bg ? "Топ спотъри и коли" : "Top spotters and buses" },
         { href: l("/challenges"), label: t.nav.mChallenges, icon: "🎯", hint: bg ? "Мисии и бонус точки" : "Missions and bonus points" },
+        { href: l("/lines/own"), label: bg ? "Измисли своя линия" : "Invent a line", icon: "🛤️", hint: bg ? "Спирки, номер и автобус" : "Stops, number and bus" },
         { href: l("/games"), label: t.nav.mGames, icon: "🎮", hint: bg ? "Познай колата и още" : "Guess the bus and more" },
         { href: l("/me/cards"), label: bg ? "Моите карти" : "My cards", icon: "🃏", hint: bg ? "Събери тестето с коли" : "Collect the bus deck" },
         { href: l("/shop"), label: bg ? "Магазин" : "Shop", icon: "🛍", hint: bg ? "Рамки, ефекти, титли за монети" : "Frames, effects, titles for coins" },
@@ -141,6 +146,7 @@ function menuGroups(lang: Locale, t: Dictionary): MenuGroup[] {
         { href: l("/polls"), label: bg ? "Анкети" : "Polls", icon: "📊", hint: bg ? "Гласувай и виж резултата" : "Vote and see results" },
         { href: l("/ideas"), label: t.nav.mIdeas, icon: "💡", hint: bg ? "Предложи нещо за сайта" : "Suggest something" },
         { href: l("/sticker"), label: bg ? "Стикер с QR" : "QR sticker", icon: "🏷", hint: bg ? "Направи и разпечатай" : "Make and print" },
+        { href: l("/paper"), label: bg ? "Автобус от хартия" : "Paper bus", icon: "✂️", hint: bg ? "Печатай, изрежи, сглоби" : "Print, cut, build" },
       ],
     },
     {
