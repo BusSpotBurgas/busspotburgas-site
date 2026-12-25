@@ -26,9 +26,10 @@ export default async function ShopPage({ params }: PageProps<"/[lang]/shop">) {
 async function Shop({ lang }: { lang: Locale }) {
   const user = await requireUser(lang, `/${lang}/shop`);
   const db = await createSessionClient();
+  const isAdmin = user.profile.role === "admin" && user.aal === "aal2";
   const [coinsQ, itemsQ, ownedQ, earnedQ, profQ, spottersQ, chestQ] = await Promise.all([
     db.rpc("my_coins"),
-    db.from("shop_items").select("id,kind,name_bg,name_en,price,rarity,season,sale_from,sale_until,sort,active").eq("active", true).order("sort"),
+    db.from("shop_items").select("id,kind,name_bg,name_en,price,rarity,season,sale_from,sale_until,sort,active").or(isAdmin ? "active.eq.true,season.eq.admin" : "active.eq.true").order("sort"),
     db.from("shop_owned").select("item_id").eq("user_id", user.id),
     db.rpc("earned_titles", { p_user: user.id }),
     db.from("profiles").select("cover_url,equip_frame,equip_name,equip_cover,equip_title,equip_badge,equip_bg").eq("id", user.id).maybeSingle(),
@@ -46,7 +47,7 @@ async function Shop({ lang }: { lang: Locale }) {
     rarity: r.rarity,
     season: r.season,
     until: r.sale_until,
-    available: (!r.sale_from || Date.parse(r.sale_from) <= Date.parse(now)) && (!r.sale_until || Date.parse(r.sale_until) >= Date.parse(now)),
+    available: r.season !== "admin" && (!r.sale_from || Date.parse(r.sale_from) <= Date.parse(now)) && (!r.sale_until || Date.parse(r.sale_until) >= Date.parse(now)),
   }));
   const p = profQ.data as { cover_url: string | null; equip_frame: string | null; equip_name: string | null; equip_cover: string | null; equip_title: string | null; equip_badge: string | null; equip_bg?: string | null } | null;
   const equip: Equip = {
@@ -67,7 +68,7 @@ async function Shop({ lang }: { lang: Locale }) {
       equip={equip}
       me={{ id: user.id, name: user.profile.display_name ?? "spotter", avatar: user.profile.avatar_url ?? null, cover: p?.cover_url ?? null }}
       ready={!itemsQ.error}
-      isAdmin={user.profile.role === "admin" && user.aal === "aal2"}
+      isAdmin={isAdmin}
       spotters={((spottersQ.data ?? []) as { id: string; display_name: string; avatar_url: string | null }[]).map((x) => ({ id: x.id, name: x.display_name, avatar: x.avatar_url }))}
       chestOpened={chestQ.error ? true : (chestQ.data ?? []).length > 0}
     />

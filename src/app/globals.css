@@ -383,3 +383,12 @@ html.dark .site-map .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) sa
 .map-sheet { animation: map-sheet .22s ease-out; }
 @keyframes map-sheet { from { opacity: 0; transform: translateY(12px); } }
 @media (prefers-reduced-motion: reduce) { .map-sheet { animation: none; } .photo-pin { transition: none; } }
+
+/* 🎧 „Диспечерската“ – комплект само за админи: радар, светеща табела, схема на линиите */
+.fr-admin::before { inset: -5px; background: conic-gradient(from 0deg, #0f2a22 0 62%, #0f5b41 80%, #34d399 99%, #0f2a22); box-shadow: 0 0 0 2px #0F1B26, 0 0 14px rgba(52, 211, 153, .65); animation: fr-spin 3.2s linear infinite; }
+.nm-admin { padding: .06em .32em .1em; border-radius: .28em; color: #ffb000; background: radial-gradient(circle, rgba(255, 176, 0, .16) .8px, transparent 1.1px) 0 0 / 4px 4px, #14100a; box-shadow: inset 0 0 0 1px #3b2f16; text-shadow: 0 0 7px rgba(255, 176, 0, .55); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.cv-admin, .pbg-admin { background-color: #0c1a24; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='200' fill='none' stroke-width='4' stroke-linejoin='round'%3E%3Cpath stroke='%2334d399' d='M0 40h90l40 40h110l40-40h80'/%3E%3Cpath stroke='%23ffb000' d='M0 150h60l50-50h150l50 50h50'/%3E%3Cpath stroke='%233b98d0' d='M180 0v60l-40 40v100M300 0v200'/%3E%3Cg fill='%230c1a24' stroke='%23fff' stroke-width='3'%3E%3Ccircle cx='60' cy='40' r='6'/%3E%3Ccircle cx='180' cy='80' r='6'/%3E%3Ccircle cx='220' cy='100' r='6'/%3E%3Ccircle cx='300' cy='40' r='6'/%3E%3Ccircle cx='40' cy='150' r='6'/%3E%3Ccircle cx='300' cy='140' r='6'/%3E%3C/g%3E%3C/svg%3E"); background-size: 360px 200px; }
+.cv-admin { opacity: .88; }
+.cv-admin::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(52, 211, 153, .3) 48%, rgba(52, 211, 153, .6) 50%, transparent 51%); animation: cv-scan 5s linear infinite; }
+@keyframes cv-scan { from { transform: translateX(-55%); } to { transform: translateX(55%); } }
+@media (prefers-reduced-motion: reduce) { .fr-admin::before, .cv-admin::after { animation: none; } }

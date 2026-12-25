@@ -15,9 +15,25 @@ type Release = { date: string; titleBg: string; titleEn: string; items: Item[] }
 const RELEASES: Release[] = [
   {
     date: "25.12.2026",
-    titleBg: "🔒 Кой е оценил и върнати снимки",
-    titleEn: "🔒 Who rated, and restored photos",
+    titleBg: "✂️ Изправяне на снимки и чернова",
+    titleEn: "✂️ Straighten photos, and drafts",
     items: [
+      {
+        icon: "✂️",
+        bg: "Изправи и изрежи",
+        en: "Straighten and crop",
+        textBg: "При качване можеш да изправиш крива снимка, да я завъртиш и да махнеш излишното отстрани. Замазаните лица остават на мястото си.",
+        textEn: "When uploading you can straighten a tilted photo, rotate it and cut away what you don't need. Blurred faces stay in place.",
+        href: "/upload",
+      },
+      {
+        icon: "📝",
+        bg: "Чернова при качване",
+        en: "Upload drafts",
+        textBg: "Ако излезеш по средата, снимката и попълненото те чакат 7 дни на същия телефон или компютър. Натисни „Продължи“ и довърши.",
+        textEn: "If you leave halfway, the photo and what you filled in wait for 7 days on the same device. Press “Continue” to finish.",
+        href: "/upload",
+      },
       {
         icon: "⭐",
         bg: "Кой е оценил автобуса ти",
