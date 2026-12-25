@@ -275,6 +275,7 @@ export function OwnLines({ lang, saved, admin }: { lang: string; saved: OwnLine[
             <textarea value={d.note} onChange={(e) => set({ note: e.target.value.slice(0, 140) })} rows={2} maxLength={140} className={`${input} py-2`} />
           </label>
           <button type="button" onClick={() => ride(d)} disabled={!enough} className="min-h-12 w-full rounded-xl bg-canvas px-4 font-semibold hover:bg-line disabled:opacity-50">▶ {bg ? "Пътувай по нея в 3D" : "Ride it in 3D"}</button>
+          {!saved && <p role="status" className="rounded-xl bg-canvas px-3 py-2 text-sm">{bg ? "Публикуването и гласуването още не работят. Линията ти се пази на това устройство." : "Publishing and voting are not available yet. Your line is kept on this device."}</p>}
           {saved && (
             <button type="button" onClick={save} disabled={!enough || !d.number.trim() || busy} className="min-h-12 w-full rounded-xl bg-sea-500 px-4 font-semibold text-white hover:bg-sea-600 disabled:opacity-50">
               {busy ? (bg ? "Публикува се…" : "Publishing…") : bg ? "Публикувай за гласуване" : "Publish for voting"}
