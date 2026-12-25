@@ -85,6 +85,15 @@ html.dark {
   --color-sea-200: #1A4A6B;
   --color-sea-600: #3B98D0;
 }
+/* Рисуваният Бургас на началната (BurgasScene) */
+:root {
+  --sc-sky: #DCEBF6; --sc-sun: #FFD27A; --sc-hill: #A9C3D3; --sc-sea: #5FAAD0; --sc-sea2: #3F92BF; --sc-stone: #8A97A3; --sc-crane: #D9743A;
+  --sc-rock: #7C8B7A; --sc-white: #FFFFFF; --sc-roof: #C2513B; --sc-pier: #F3EFE6; --sc-gull: #45596A; --sc-green: #6FA573; --sc-tree: #3F7F52; --sc-tree2: #55935F; --sc-trunk: #6B5645; --sc-road: #59656F;
+}
+html.dark {
+  --sc-sky: #101F2D; --sc-sun: #E8E3CF; --sc-hill: #1E3445; --sc-sea: #174563; --sc-sea2: #123A55; --sc-stone: #3B4854; --sc-crane: #A55A31;
+  --sc-rock: #35443B; --sc-white: #C9D3DB; --sc-roof: #8E3D2F; --sc-pier: #B5B8B4; --sc-gull: #8FA3B3; --sc-green: #24483A; --sc-tree: #17382B; --sc-tree2: #1F4736; --sc-trunk: #2F2A26; --sc-road: #0C1218;
+}
 /* Тъмните бутони (bg-ink) остават четими */
 html.dark .bg-ink { color: var(--color-page); }
 html.dark .bg-ink.text-white { color: #0B121A; }

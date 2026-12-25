@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { BurgasScene } from "@/components/BurgasScene";
 import { BusSilhouette } from "@/components/BusSilhouette";
 import { LedSign } from "@/components/LedSign";
 import { PhotoCard } from "@/components/PhotoCard";
@@ -29,12 +30,14 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
 
   return (
     <>
-      <section className="mx-auto grid grid-cols-1 max-w-6xl lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:grid-rows-[1fr_auto_auto_1fr] lg:gap-x-14 lg:px-4 lg:pt-10">
-        <h1 className="px-5 pb-6 pt-8 font-display text-[clamp(1.5rem,7vw,2.6rem)] leading-[1.22] lg:row-start-2 lg:p-0 lg:text-[clamp(2.3rem,3.6vw,3.2rem)]">
+      <div className="lg:bg-[var(--sc-sky)]">
+      <section className="relative mx-auto grid grid-cols-1 max-w-6xl lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:grid-rows-[1fr_auto_auto_1fr] lg:gap-x-14 lg:px-4 lg:pt-10">
+        <h1 className="bg-[var(--sc-sky)] px-5 pb-1 pt-7 font-display text-[clamp(1.5rem,7vw,2.6rem)] leading-[1.22] lg:row-start-2 lg:bg-transparent lg:p-0 lg:text-[clamp(2.3rem,3.6vw,3.2rem)]">
           {t.home.title.split(/(?<=\.) /).map((s) => (
             <span key={s} className="block">{s}</span>
           ))}
         </h1>
+        <BurgasScene models={fleet.models} className="mb-5 h-[150px] bg-[var(--sc-sky)] sm:h-[200px] lg:hidden" />
         {/* Снимката на месеца (или водещата в момента) */}
         <div className="mx-5 aspect-[16/10] overflow-hidden rounded-3xl bg-canvas lg:mx-0 lg:aspect-auto lg:col-start-2 lg:row-span-4 lg:row-start-1 lg:h-[540px]">
           <Suspense fallback={<div className="size-full animate-pulse bg-sea-50" />}>
@@ -58,6 +61,8 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
           </div>
         </div>
       </section>
+      <BurgasScene models={fleet.models} className="-mt-8 hidden h-[clamp(230px,21vw,330px)] lg:block" />
+      </div>
 
       {fleet.ok && (
         <p className="mx-auto max-w-6xl px-5 pt-16 font-display text-[clamp(1.25rem,5.4vw,2.2rem)] leading-[1.4] text-muted lg:px-4 lg:pt-24">

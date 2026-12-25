@@ -1,12 +1,12 @@
 import type { Silhouette } from "@/lib/fleet";
 
-type Props = { kind: Silhouette; color: string; className?: string };
+type Props = { kind: Silhouette; color: string; className?: string; box?: { x: number; y: number; width: number; height: number } };
 
 /** Рисуван силует на всеки вид кола: 12 м, съчленен, 9 м, мини, тролейбус. */
-export function BusSilhouette({ kind, color, className }: Props) {
+export function BusSilhouette({ kind, color, className, box }: Props) {
   const spec = SHAPES[kind];
   return (
-    <svg viewBox="0 0 220 80" className={className} role="img" aria-hidden="true">
+    <svg viewBox="0 0 220 80" {...box} className={className} role="img" aria-hidden="true">
       {kind === "trolley" && (
         <g stroke={color} strokeWidth="2.5" strokeLinecap="round">
           <line x1="70" y1="20" x2="150" y2="3" />
@@ -26,7 +26,7 @@ export function BusSilhouette({ kind, color, className }: Props) {
       ))}
       {spec.joint && <rect x={spec.joint} y="22" width="6" height="38" rx="2" fill={color} opacity="0.55" />}
       {/* предно стъкло */}
-      <path d={`M${spec.front - 8} 22 h6 a6 6 0 0 1 6 6 v22 h-12 z`} fill="#fff" opacity="0.6" />
+      <path d={`M${spec.front - 12} 22 h6 a6 6 0 0 1 6 6 v22 h-12 z`} fill="#fff" opacity="0.6" />
       {spec.wheels.map((x) => (
         <g key={x}>
           <circle cx={x} cy="63" r="9" fill="#0F1B26" />
