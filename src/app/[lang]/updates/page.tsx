@@ -15,6 +15,45 @@ type Release = { date: string; titleBg: string; titleEn: string; items: Item[] }
 const RELEASES: Release[] = [
   {
     date: "25.12.2026",
+    titleBg: "🚋 Лайв карта на София",
+    titleEn: "🚋 A live map of Sofia",
+    items: [
+      {
+        icon: "🚋",
+        bg: "София на живо",
+        en: "Sofia live",
+        textBg: "Автобусите, трамваите и тролеите на София се движат по картата в момента. Докосни кола и виж номера, закъснението и следващите спирки. Има търсене, маршрути и разписания. Отваря се от „На живо“ в долното меню.",
+        textEn: "Sofia's buses, trams and trolleybuses move on the map right now. Tap one for its number, delay and next stops. There is search, trip planning and timetables. Open it from “Live” in the bottom menu.",
+        img: "/updates/sofia-live.jpg",
+        href: "/live",
+      },
+      {
+        icon: "🏆",
+        bg: "Класациите са в менюто ☰",
+        en: "Rankings are in the ☰ menu",
+        textBg: "„На живо“ зае мястото им в долното меню на телефона. На компютър са си горе, както досега.",
+        textEn: "“Live” took their place in the bottom menu on phones. On a computer they are still at the top.",
+        href: "/rankings",
+      },
+      {
+        icon: "📲",
+        bg: "Сайтът като приложение",
+        en: "The site as an app",
+        textBg: "Като отвориш картата в браузър, сайтът ти показва как да го сложиш като приложение на телефона. Безплатно е.",
+        textEn: "When you open the map in a browser, the site shows you how to add it to your phone as an app. It is free.",
+      },
+      {
+        icon: "🌊",
+        bg: "Рисуван Бургас на началната",
+        en: "A drawn Burgas on the home page",
+        textBg: "Мостът, пристанището, остров Света Анастасия и нашите коли посрещат на началната страница, денем и нощем.",
+        textEn: "The Bridge, the port, St Anastasia island and our buses greet you on the home page, by day and by night.",
+        href: "/",
+      },
+    ],
+  },
+  {
+    date: "25.12.2026",
     titleBg: "🎬 Пътуване по линията и старият автопарк",
     titleEn: "🎬 Ride a line and the former fleet",
     items: [

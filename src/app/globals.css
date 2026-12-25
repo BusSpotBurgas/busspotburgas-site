@@ -396,3 +396,18 @@ html.dark .site-map .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) sa
 
 /* „София на живо“ запълва екрана – без долната част на сайта */
 body:has([data-sofia]) > footer { display: none; }
+
+/* ── Екраните към „София на живо“: лист отдолу на телефон, прозорец на компютър ── */
+.live-sheet {
+  width: 100%; max-width: 26rem; max-height: calc(100dvh - 24px); margin: auto auto 0; padding: 0; border: 0;
+  padding-bottom: env(safe-area-inset-bottom, 0px); overflow: hidden auto; overscroll-behavior: contain;
+  border-radius: 22px 22px 0 0; background: var(--color-surface); color: var(--color-ink); box-shadow: var(--shadow-lift);
+}
+.live-sheet::backdrop { background: rgb(10 18 26 / 0.55); }
+.live-sheet[open] { animation: rise 0.3s var(--ease-out); }
+.live-art { --la-land: #EEF1F3; --la-park: #CFE8CB; --la-water: #A9D4EF; --la-road: #FFFFFF; }
+html.dark .live-art { --la-land: #18222D; --la-park: #1D3A2C; --la-water: #1E4560; --la-road: #33414F; }
+.live-car { offset-rotate: 0deg; offset-distance: 50%; animation: live-car linear infinite; }
+@keyframes live-car { from { offset-distance: 0%; } to { offset-distance: 100%; } }
+@media (min-width: 640px) { .live-sheet { margin: auto; border-radius: 22px; } }
+@media (prefers-reduced-motion: reduce) { .live-sheet[open], .live-car { animation: none; } }

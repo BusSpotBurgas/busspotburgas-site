@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { InstallGate } from "@/components/InstallGate";
 import { SofiaMap } from "@/components/SofiaMap";
 import { getDictionary, hasLocale } from "@/lib/i18n";
 
@@ -22,6 +23,7 @@ export default async function LivePage({ params }: PageProps<"/[lang]/live">) {
         loading={lang === "en" ? "Loading the map…" : "Зареждам картата…"}
         src={`${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/sofia/razpisanie.json.gz`}
       />
+      <InstallGate lang={lang} />
     </>
   );
 }

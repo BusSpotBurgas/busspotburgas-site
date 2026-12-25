@@ -7,6 +7,7 @@ import { Suspense } from "react";
 import { Presence } from "@/components/Presence";
 import { AutoUpdate } from "@/components/AutoUpdate";
 import { RegisterSW } from "@/components/RegisterSW";
+import { LiveIntro } from "@/components/LiveIntro";
 import { SiteNotices } from "@/components/SiteNotices";
 import { Analytics } from "@/components/Analytics";
 import { Snow } from "@/components/Xmas";
@@ -86,10 +87,11 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
       <head>
         {/* 1) Netlify вмъква HTML коментар (и нов ред) в <head>, което чупи хидратацията на React (грешка #418) –
                махаме коментарите и празните текстове от <head>, преди React да стигне дотук.
-            2) Тъмен режим: избраното от човека, иначе както е телефонът – преди да се нарисува страницата */}
+            2) Тъмен режим: избраното от човека, иначе както е телефонът – преди да се нарисува страницата.
+            0) Пазим поканата на браузъра за инсталиране – идва веднъж и рано (lib/install.ts) */}
         <script
           dangerouslySetInnerHTML={{
-            __html: `try{for(var n=document.head.firstChild;n;){var x=n.nextSibling;if(n.nodeType===8||(n.nodeType===3&&!n.data.trim()))n.remove();n=x}}catch(e){}try{var t=localStorage.getItem("theme");if(t==="dark"||(!t&&matchMedia("(prefers-color-scheme: dark)").matches))document.documentElement.classList.add("dark")}catch(e){}try{var d=new Date();if((d.getMonth()===11||(d.getMonth()===0&&d.getDate()<=7))&&localStorage.getItem("xmas")!=="off")document.documentElement.classList.add("xmas")}catch(e){}`,
+            __html: `addEventListener("beforeinstallprompt",function(e){e.preventDefault();window.__bip=e;dispatchEvent(new Event("bip"))});try{for(var n=document.head.firstChild;n;){var x=n.nextSibling;if(n.nodeType===8||(n.nodeType===3&&!n.data.trim()))n.remove();n=x}}catch(e){}try{var t=localStorage.getItem("theme");if(t==="dark"||(!t&&matchMedia("(prefers-color-scheme: dark)").matches))document.documentElement.classList.add("dark")}catch(e){}try{var d=new Date();if((d.getMonth()===11||(d.getMonth()===0&&d.getDate()<=7))&&localStorage.getItem("xmas")!=="off")document.documentElement.classList.add("xmas")}catch(e){}`,
           }}
         />
       </head>
@@ -98,6 +100,7 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
         <Header lang={lang} t={t} />
         <Suspense>
           <SiteNotices lang={lang} />
+          <LiveIntro lang={lang} />
         </Suspense>
         <main className="flex-1">{children}</main>
         <Footer t={t} lang={lang} />
