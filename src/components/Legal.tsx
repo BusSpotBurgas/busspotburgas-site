@@ -205,7 +205,7 @@ const PRIVACY: Record<"bg" | "en", Section[]> = {
     {
       h: "4. Кое е публично",
       p: [
-        "Публично се виждат: показваното име, снимката на профила и корицата, TikTok, титулярите, точките, ранга, значките, одобрените снимки и видеа, коментарите и оценките ти.",
+        "Публично се виждат: показваното име, снимката на профила и корицата, TikTok, титулярите, точките, ранга, значките, одобрените снимки и видеа и коментарите ти. От оценките се вижда само средната стойност; кой е оценил виждат админът и спотърите, на които той е разрешил.",
         "Имейлът ти никога не се показва. Оригиналът на снимката и датата на снимане виждат само ти и админът.",
       ],
     },
@@ -295,7 +295,7 @@ const PRIVACY: Record<"bg" | "en", Section[]> = {
     {
       h: "4. What is public",
       p: [
-        "Publicly visible: your display name, profile photo and cover, TikTok, owned buses, points, rank, badges, approved photos and videos, comments and ratings.",
+        "Publicly visible: your display name, profile photo and cover, TikTok, owned buses, points, rank, badges, approved photos and videos, and comments. Ratings are shown only as averages; who rated is visible to the admin and to spotters the admin allows.",
         "Your email is never shown. Only you and the admin can see the original photo and the date it was taken.",
       ],
     },

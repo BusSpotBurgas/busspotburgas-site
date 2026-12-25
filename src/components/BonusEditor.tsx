@@ -17,7 +17,7 @@ export function BonusEditor({ id, initial, t, error }: { id: string; initial: st
   return (
     <div className="space-y-2 text-sm">
       <p className="text-xs text-muted">{t.bonusUi.hint}</p>
-      <div className="grid gap-1.5 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
         {BONUS_KEYS.map((k) => (
           <label key={k} className="flex items-center gap-2">
             <input

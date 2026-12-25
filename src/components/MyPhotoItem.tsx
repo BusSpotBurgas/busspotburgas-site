@@ -92,7 +92,7 @@ export function MyPhotoItem({ p, t, lang, ads = [] }: { p: PhotoRow & { preview?
 
       {edit && (
         <form
-          className="grid gap-3 border-t border-line bg-canvas p-3 sm:grid-cols-2"
+          className="grid grid-cols-1 gap-3 border-t border-line bg-canvas p-3 sm:grid-cols-2"
           onSubmit={(e) => {
             e.preventDefault();
             setErr(undefined);

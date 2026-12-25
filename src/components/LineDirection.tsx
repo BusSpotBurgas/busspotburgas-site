@@ -51,7 +51,7 @@ export function DirectionBlock({ d, t, streets, empty }: { d: Direction; t: Dict
       )}
 
       {!days.length && empty && <p className="mt-4 rounded-xl bg-canvas px-4 py-3 text-sm text-muted">{empty}</p>}
-      <div className="mt-5 grid gap-5 md:grid-cols-3">
+      <div className="mt-5 grid grid-cols-1 gap-5 md:grid-cols-3">
         {days.map((x) => (
           <div key={x.key}>
             <h3 className="text-sm font-bold uppercase tracking-wide text-muted">{x.title}</h3>

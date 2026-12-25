@@ -80,6 +80,7 @@ export function RateForm({ fleet, initial, t }: { fleet: string; initial: { look
       >
         {t.saveRating}
       </button>
+      <p className="text-xs text-muted">{t.rateNames}</p>
       <FormOk message={msg} />
     </div>
   );

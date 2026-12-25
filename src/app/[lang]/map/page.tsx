@@ -48,7 +48,7 @@ async function AdminUnplaced({ items, lang, t }: { items: Unplaced[]; lang: stri
     <section className="mt-6 rounded-card border border-line bg-surface p-4 shadow-card">
       <h2 className="font-display text-lg font-bold">📍 {t.unplacedTitle}</h2>
       <p className="mt-1 text-sm text-muted">{t.unplacedHint}</p>
-      <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+      <ul className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
         {items.map((p) => (
           <li key={p.id}>
             <Link href={`/${lang}/photo/${p.id}`} className="flex items-center gap-2 rounded-lg border border-line px-3 py-2 text-sm hover:border-sea-300">

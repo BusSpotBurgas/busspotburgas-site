@@ -97,7 +97,7 @@ async function Sticker({ lang, searchParams }: { lang: Locale; searchParams: Pro
             ? "Направи си стикер по свой вкус и го разпечатай. Който сканира кода, отива направо в сайта – или на страницата на колата, ако напишеш номер."
             : "Make your own sticker and print it. Scanning the code opens the site – or a bus page if you enter a number."}
         </p>
-        <form action={`/${lang}/sticker`} className="grid gap-3 rounded-card border border-line bg-surface p-4 shadow-card sm:grid-cols-2">
+        <form action={`/${lang}/sticker`} className="grid grid-cols-1 gap-3 rounded-card border border-line bg-surface p-4 shadow-card sm:grid-cols-2">
           <label className="text-sm">
             <span className="mb-1 block font-medium">{bg ? "Номер на кола (по желание)" : "Bus number (optional)"}</span>
             <input name="bus" defaultValue={bus} inputMode="numeric" placeholder="2953" className={`${field} w-full`} />

@@ -198,7 +198,7 @@ export function ShopClient({
         <p className="rounded-card border border-amber-300 bg-amber-50 p-4 text-sm">{bg ? "Магазинът се подготвя – опитай след малко." : "The shop is getting ready – try again soon."}</p>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-[22rem_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[22rem_minmax(0,1fr)]">
         {/* Преглед на профила – как изглеждаш с избраното */}
         <aside className="lg:sticky lg:top-24 lg:self-start">
           <div className={`relative overflow-hidden rounded-[1.4rem] ${look.bg ? "p-3" : ""}`}>
@@ -271,7 +271,7 @@ export function ShopClient({
             <div className="rounded-card bg-canvas p-4">
               <p className="font-display text-lg font-bold">🏅 {bg ? "Заслужени титли" : "Earned titles"}</p>
               <p className="text-xs text-muted">{bg ? "Не се купуват – отключваш ги с това, което правиш. Безплатни са." : "Not for sale – you unlock them by what you do. Free."}</p>
-              <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+              <ul className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
                 {earned.map((e) => {
                   const done = e.progress >= e.goal;
                   const on = equip.title === e.id;
@@ -443,7 +443,7 @@ function Guide({ lang, onClose }: { lang: string; onClose: () => void }) {
         </div>
         <div className="overflow-y-auto p-5">
           {tab === "shop" ? (
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               {GUIDE[L].map((b) => (
                 <section key={b.title} className="rounded-2xl border border-line bg-canvas p-4">
                   <h3 className="font-display font-bold">

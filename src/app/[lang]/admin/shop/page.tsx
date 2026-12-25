@@ -123,7 +123,7 @@ async function Stats({ lang }: { lang: Locale }) {
         </div>
       </section>
 
-      <div className="grid gap-6 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
         <section className="rounded-card border border-line bg-surface p-5 shadow-card">
           <h2 className="mb-2 font-display text-lg font-bold">🏅 Най-много похарчили</h2>
           {top.length === 0 ? (

@@ -509,6 +509,7 @@
     "noRatings": "No ratings yet. Be the first!",
     "saveRating": "Save rating",
     "ratingSaved": "Rating saved.",
+    "rateNames": "Only the admin, and people they allow, can see your name.",
     "loginToRate": "Log in to rate this vehicle.",
     "description": "Description",
     "noDescription": "The owner hasn't written a description yet.",

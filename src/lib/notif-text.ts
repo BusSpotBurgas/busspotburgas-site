@@ -94,6 +94,17 @@ const T: Record<string, (d: NotifData, l: L) => string> = {
   vehicle_report: (d, l) => (l === "bg" ? `⚠️ ${d.author} съобщи за грешка в данните на ${d.fleet}: „${d.text}“` : `⚠️ ${d.author} reported wrong data for ${d.fleet}: "${d.text}"`),
   vehicle_report_done: (d, l) => (l === "bg" ? `✅ Поправихме данните на ${d.fleet} – благодарим за сигнала!` : `✅ We fixed the data for ${d.fleet} – thanks!`),
   vehicle_report_no: (d, l) => (l === "bg" ? `ℹ️ Проверихме данните на ${d.fleet} – изглеждат вярни. Благодарим за сигнала!` : `ℹ️ We checked ${d.fleet} – the data looks right. Thanks!`),
+  rating_ask: (d, l) => {
+    const who = d.role === "holder" ? (l === "bg" ? " (титуляр)" : " (holder)") : "";
+    const agreed = d.text ? (l === "bg" ? ` Титулярят (${d.text}) дава съгласие.` : ` The holder ${d.text} agrees.`) : "";
+    return l === "bg" ? `👁 ${d.author}${who} иска да види кой е оценил ${d.fleet}.${agreed}` : `👁 ${d.author}${who} wants to see who rated ${d.fleet}.${agreed}`;
+  },
+  rating_ask_holder: (d, l) => (l === "bg" ? `👁 ${d.author} те пита може ли да види кой е оценил твоята ${d.fleet}` : `👁 ${d.author} asks to see who rated your ${d.fleet}`),
+  rating_granted: (d, l) =>
+    l === "bg"
+      ? `👁 Вече можеш да видиш кой е оценил ${d.fleet}${d.count ? ` – за ${d.count} минути, като отвориш списъка` : ""}`
+      : `👁 You can now see who rated ${d.fleet}${d.count ? ` – for ${d.count} minutes once you open the list` : ""}`,
+  rating_refused: (d, l) => (l === "bg" ? `👁 Нямаш достъп до това кой е оценил ${d.fleet}` : `👁 You do not have access to who rated ${d.fleet}`),
   new_ad: (d, l) => (l === "bg" ? `🎨 Твоята кола ${d.fleet} е с нова реклама: „${d.text}“` : `🎨 Your bus ${d.fleet} has a new advert: “${d.text}”`),
   photo_of_week: (d, l) => (l === "bg" ? `🏅 Твоята снимка на ${d.fleet} е „Снимка на седмицата“ (${d.count} ${Number(d.count) === 1 ? "глас" : "гласа"})! +20 точки 🎉` : `🏅 Your photo of ${d.fleet} is the Photo of the week (${d.count} votes)! +20 points 🎉`),
   gift: (d, l) => (l === "bg" ? `🎁 ${d.author} ти подари „${d.text}“ от магазина!${d.note ? ` – „${d.note}“` : ""}` : `🎁 ${d.author} gave you “${d.text}” from the shop!${d.note ? ` – “${d.note}”` : ""}`),
@@ -125,6 +136,8 @@ export function notifHref(type: string, data: NotifData, lang: L): string {
   if (type === "chronicle_new") return `/${lang}/admin/chronicle`;
   if (type === "top_month" || type === "daily_week") return `/${lang}/me`;
   if (type === "gift") return `/${lang}/shop`;
+  if (type === "rating_ask") return `/${lang}/admin/ratings`;
+  if (type.startsWith("rating_")) return `/${lang}/bus/${data.fleet}#ratings`;
   if (type === "vehicle_report") return `/${lang}/admin/vehicle-reports`;
   if (type === "message") return `/${lang}/messages`;
   if (type === "message_reply") return data.ref ? `/${lang}/admin/messages/${data.ref}` : `/${lang}/admin/messages`;

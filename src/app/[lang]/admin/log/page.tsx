@@ -202,7 +202,7 @@ async function Log({ lang, searchParams }: { lang: Locale; searchParams: PagePro
                 {changes.length > 0 && (
                   <details className="mt-1.5">
                     <summary className="cursor-pointer text-xs text-muted">подробно ({changes.length})</summary>
-                    <dl className="mt-1.5 grid gap-x-3 gap-y-0.5 text-xs sm:grid-cols-[auto_1fr]">
+                    <dl className="mt-1.5 grid grid-cols-1 gap-x-3 gap-y-0.5 text-xs sm:grid-cols-[auto_1fr]">
                       {changes.map(([k, v]) => {
                         const fv = r.action === "update" && v && typeof v === "object" && "to" in (v as object) ? (v as { from: unknown; to: unknown }) : null;
                         return [

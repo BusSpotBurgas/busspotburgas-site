@@ -3,6 +3,7 @@ import "server-only";
 import { cache } from "react";
 
 import { cacheLife, cacheTag } from "next/cache";
+import type { RatingAccessState } from "@/components/RatingAccess";
 import type { PhotoRow } from "./photo-shared";
 import { isReaction, type Reaction, type ReactionCounts } from "./reactions";
 import { allRows } from "./all-rows";
@@ -69,6 +70,23 @@ export async function getViewerVehicle(uid: string, vehicleId: number, fleet: st
     following: Boolean(follow.data),
     invitePending: Boolean(invite.data),
     role: (holder.data?.role as "owner" | "partner" | undefined) ?? null,
+  };
+}
+
+/** „Кой е оценил“: моето последно искане и въпросите към мен като титуляр. null = таблицата още я няма. */
+export async function getRatingAccess(uid: string, vehicleId: number, admin: boolean) {
+  const db = await createSessionClient();
+  const [mine, asks] = await Promise.all([
+    db.from("rating_requests").select("status,minutes,expires_at").eq("vehicle_id", vehicleId).eq("user_id", uid).order("id", { ascending: false }).limit(1).maybeSingle(),
+    db.from("rating_requests").select("id,profiles:user_id(display_name)").eq("vehicle_id", vehicleId).eq("status", "holder").neq("user_id", uid).order("id").limit(20),
+  ]);
+  if (mine.error || asks.error) return null;
+  const m = mine.data as { status: "holder" | "open" | "granted" | "refused"; minutes: number | null; expires_at: string | null } | null;
+  const expired = m?.status === "granted" && m.expires_at !== null && new Date(m.expires_at) <= new Date();
+  const status: RatingAccessState["status"] = admin ? "admin" : !m || expired ? "none" : m.status;
+  return {
+    access: { status, minutes: status === "granted" ? m!.minutes : null } as RatingAccessState,
+    asks: ((asks.data ?? []) as unknown as { id: number; profiles: { display_name: string | null } | null }[]).map((a) => ({ id: a.id, name: a.profiles?.display_name ?? "—" })),
   };
 }
 

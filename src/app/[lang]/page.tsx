@@ -29,7 +29,7 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
 
   return (
     <>
-      <section className="mx-auto grid max-w-6xl lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:grid-rows-[1fr_auto_auto_1fr] lg:gap-x-14 lg:px-4 lg:pt-10">
+      <section className="mx-auto grid grid-cols-1 max-w-6xl lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:grid-rows-[1fr_auto_auto_1fr] lg:gap-x-14 lg:px-4 lg:pt-10">
         <h1 className="px-5 pb-6 pt-8 font-display text-[clamp(1.5rem,7vw,2.6rem)] leading-[1.22] lg:row-start-2 lg:p-0 lg:text-[clamp(2.3rem,3.6vw,3.2rem)]">
           {t.home.title.split(/(?<=\.) /).map((s) => (
             <span key={s} className="block">{s}</span>

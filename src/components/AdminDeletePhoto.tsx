@@ -20,7 +20,7 @@ export function AdminDeletePhoto({ id, back, reasons, error }: { id: string; bac
   return (
     <div className="space-y-2 text-sm">
       <p className="text-xs text-muted">Снимката се изтрива завинаги. Авторът получава известие в сайта и имейл с причината.</p>
-      <div className="grid gap-2 sm:grid-cols-[auto_1fr]">
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-[auto_1fr]">
         <select value={reason} onChange={(e) => setReason(e.target.value as RejectReason)} className={field} aria-label="Причина">
           {REJECT_REASONS.map((r) => (
             <option key={r} value={r}>{reasons[r]}</option>

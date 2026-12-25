@@ -16,7 +16,7 @@ export type ModelStat = {
   active: number;
   photographed: number;
   photos: number;
-  rating: { look: number; comfort: number; sound: number; rarity: number; votes: number } | null;
+  rating: { look: number; comfort: number; sound: number; votes: number } | null;
 };
 type T = {
   pick: string; type: string; since: string; length: string; total: string; active: string; photographed: string; photos: string;

@@ -184,7 +184,7 @@ export function QueueItem({
             {bonus.length > 0 && <span className="ml-2 text-run">+{bonus.reduce((s, k) => s + BONUSES[k].pts, 0)}</span>}
           </summary>
           <p className="mt-1 text-xs text-muted">{t.bonusUi.hint}</p>
-          <div className="mt-2 grid gap-1.5 sm:grid-cols-2">
+          <div className="mt-2 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
             {BONUS_KEYS.map((k) => (
               <label key={k} className="flex items-center gap-2">
                 <input
@@ -217,7 +217,7 @@ export function QueueItem({
         {mode === "comment" && (
           <div className="space-y-2 rounded-xl bg-canvas p-3">
             <p className="text-xs text-muted">{t.queue.approveNoteHint}</p>
-            <div className="grid gap-2 sm:grid-cols-[1fr_auto]">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_auto]">
               <input value={comment} maxLength={300} onChange={(e) => setComment(e.target.value)} placeholder={t.queue.approveNotePh} className={field} />
               <button
                 disabled={pending || !comment.trim()}
@@ -231,7 +231,7 @@ export function QueueItem({
         )}
 
         {mode === "reject" && (
-          <div className="grid gap-2 rounded-xl bg-canvas p-3 sm:grid-cols-[auto_1fr_auto]">
+          <div className="grid grid-cols-1 gap-2 rounded-xl bg-canvas p-3 sm:grid-cols-[auto_minmax(0,1fr)_auto]">
             <select value={reason} onChange={(e) => setReason(e.target.value as RejectReason)} className={field} aria-label={t.queue.reason}>
               {REJECT_REASONS.map((r) => (
                 <option key={r} value={r}>{t.reasons[r]}</option>
@@ -251,7 +251,7 @@ export function QueueItem({
                     key={n}
                     type="button"
                     onClick={() => setNote(n)}
-                    className={`max-w-full truncate rounded-full border px-2.5 py-1 text-xs ${note === n ? "border-scrapped bg-scrapped text-white" : "border-line bg-surface hover:border-scrapped/50"}`}
+                    className={`max-w-full break-words rounded-2xl border px-2.5 py-1 text-left text-xs ${note === n ? "border-scrapped bg-scrapped text-white" : "border-line bg-surface hover:border-scrapped/50"}`}
                   >
                     {n}
                   </button>

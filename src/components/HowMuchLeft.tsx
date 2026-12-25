@@ -56,7 +56,7 @@ export function HowMuchLeft({
   return (
     <section className="rounded-card border border-line bg-surface p-4 shadow-card">
       <h2 className="mb-1 px-2 font-display text-lg font-bold">🎯 {bg ? "Колко ти остава" : "How much is left"}</h2>
-      <div className="grid gap-1 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-1 sm:grid-cols-2">
         {next ? (
           <Row
             icon="⭐"

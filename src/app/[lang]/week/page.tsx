@@ -62,7 +62,7 @@ async function Week({ lang }: { lang: Locale }) {
       </div>
 
       {lastPhoto && (
-        <section className="grid items-center gap-4 rounded-card border border-amber-200 bg-amber-50/60 p-4 sm:grid-cols-[minmax(0,1fr)_1fr]">
+        <section className="grid grid-cols-1 items-center gap-4 rounded-card border border-amber-200 bg-amber-50/60 p-4 sm:grid-cols-[minmax(0,1fr)_1fr]">
           <PhotoCard p={lastPhoto} lang={lang} former={t.photo.formerSpotter} morph={false} />
           <div>
             <p className="text-xs font-bold uppercase tracking-wider text-amber-700">🏆 {bg ? "Победител миналата седмица" : "Last week's winner"}</p>

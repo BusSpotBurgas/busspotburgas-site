@@ -109,7 +109,7 @@ export function NewTask({ admins, me, lang }: { admins: Admin[]; me: string; lan
       >
         <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={140} placeholder={t.title} className={input} required />
         <textarea value={body} onChange={(e) => setBody(e.target.value)} maxLength={2000} rows={3} placeholder={t.body} className={input} />
-        <div className="grid gap-2 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           <label className="text-sm">
             <span className="mb-1 block text-muted">{t.to}</span>
             <select value={assignee} onChange={(e) => setAssignee(e.target.value)} className={input}>

@@ -60,6 +60,10 @@ async function Admin({ lang }: { lang: Locale }) {
         <span className="font-display text-lg font-bold">⚠️ {lang === "bg" ? "Сигнали за грешни данни" : "Wrong data reports"}</span>
         <span className="font-semibold text-sea-600">→</span>
       </Link>
+      <Link href={`/${lang}/admin/ratings`} className="flex items-center justify-between rounded-card border border-line bg-surface p-5 shadow-card transition hover:border-sea-300">
+        <span className="font-display text-lg font-bold">👁 {lang === "bg" ? "Кой е оценил: искания" : "Who rated: requests"}</span>
+        <span className="font-semibold text-sea-600">→</span>
+      </Link>
       <Link href={`/${lang}/admin/tasks`} className="flex items-center justify-between rounded-card border border-line bg-surface p-5 shadow-card transition hover:border-sea-300">
         <span className="font-display text-lg font-bold">🗂 {lang === "bg" ? "Задачи на админите" : "Admin tasks"}</span>
         <span className="font-semibold text-sea-600">→</span>

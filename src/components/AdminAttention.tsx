@@ -11,9 +11,10 @@ type Item = { icon: string; label: string; n: number; href: string };
 export async function AdminAttention({ lang, userId }: { lang: string; userId?: string }) {
   const bg = lang !== "en";
   // Една заявка за всички бройки (admin_counts) – 13 отделни бавеха панела
-  const [{ data, error }, map] = await Promise.all([
+  const [{ data, error }, map, asks] = await Promise.all([
     createAdminClient().rpc("admin_counts", { p_user: userId ?? null }),
     getPhotoMap().then((m) => m.unplaced.length).catch(() => 0),
+    createAdminClient().from("rating_requests").select("id", { count: "exact" }).eq("status", "open").limit(1).then((r) => r.count ?? 0),
   ]);
   if (error || !data) {
     console.error("admin_counts", error?.message);
@@ -33,6 +34,7 @@ export async function AdminAttention({ lang, userId }: { lang: string; userId?: 
     { icon: "📝", label: bg ? "Описания на коли" : "Vehicle descriptions", n: descriptions, href: q },
     { icon: "🗳", label: bg ? "Гласувания за решаване" : "Votes to decide", n: elections, href: q },
     { icon: "⚠️", label: bg ? "Сигнали за грешни данни" : "Wrong data reports", n: vreports, href: `/${lang}/admin/vehicle-reports` },
+    { icon: "👁", label: bg ? "Искания: кой е оценил" : "Requests: who rated", n: asks, href: `/${lang}/admin/ratings` },
     { icon: "📜", label: bg ? "Хроника на коли за одобрение" : "Chronicle entries to review", n: chronicle, href: `/${lang}/admin/chronicle` },
     { icon: "💡", label: bg ? "Нови идеи" : "New ideas", n: ideas, href: `/${lang}/admin/ideas` },
     { icon: "📍", label: bg ? "Снимки без място на картата" : "Photos without a map spot", n: map, href: `/${lang}/map` },
@@ -44,7 +46,7 @@ export async function AdminAttention({ lang, userId }: { lang: string; userId?: 
       {todo.length === 0 ? (
         <p className="mt-2 text-sm text-muted">{bg ? "Всичко е наред – нищо не чака. 🎉" : "All clear – nothing is waiting. 🎉"}</p>
       ) : (
-        <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+        <ul className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
           {todo.map((i) => (
             <li key={i.label}>
               <Link href={i.href} className="flex items-center justify-between gap-3 rounded-xl border border-line px-3 py-2.5 hover:border-sea-300 hover:bg-sea-50/50">

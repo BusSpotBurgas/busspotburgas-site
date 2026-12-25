@@ -42,7 +42,7 @@ export function EventForm({ fleet, lang, isAdmin }: { fleet: string; lang: strin
         });
       }}
     >
-      <div className="grid gap-2 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className={`${input} bg-surface`} required aria-label={L === "bg" ? "Дата" : "Date"} />
         <select value={kind} onChange={(e) => setKind(e.target.value as EventKind)} className={`${input} bg-surface`}>
           {EVENT_KINDS.map((k) => (

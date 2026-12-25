@@ -181,7 +181,7 @@ export function PaperBus({ lang, fleet, start }: { lang: string; fleet: Record<s
   return (
     <>
       <Defs />
-      <div className="mt-5 grid gap-5 print:hidden lg:grid-cols-[1fr_20rem]">
+      <div className="mt-5 grid grid-cols-1 gap-5 print:hidden lg:grid-cols-[1fr_20rem]">
         <div>
           <BusStage look={look} lang={lang} />
         </div>
