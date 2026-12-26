@@ -71,6 +71,14 @@ const RELEASES: Release[] = [
         textEn: "The home page shows how many buses, trams and trolleybuses are on the lines right now. Tap it to open the live map.",
         href: "/live",
       },
+      {
+        icon: "🚍",
+        bg: "Всички коли на картата",
+        en: "Every vehicle on the map",
+        textBg: "Лайв картата на София показва и колите без линия — например служебни или на път за гаража. Те излизат с номера си вместо с линия.",
+        textEn: "The Sofia live map also shows vehicles with no line — for example out of service or heading to the depot. They appear with their number instead of a line.",
+        href: "/live",
+      },
     ],
   },
   {
