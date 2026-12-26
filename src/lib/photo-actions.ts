@@ -4,6 +4,7 @@ import { updateTag } from "next/cache";
 import { after } from "next/server";
 import { getCurrentUser } from "./auth";
 import { layout, sendMail, SITE } from "./mail";
+import { askMates } from "./mates";
 import { deliver, notifyUsers, pingAdmins } from "./notify";
 import {
   BONUSES,
@@ -12,6 +13,7 @@ import {
   FILE_LIMITS,
   LINE_RE,
   MAX_ALSO,
+  MAX_MATES,
   sofiaDay,
   PHOTO_FILES,
   PHOTO_KINDS,
@@ -27,7 +29,7 @@ import * as store from "./photo-store";
 import { logAdmin } from "./admin-log";
 import { createAdminClient, createSessionClient } from "./supabase/server";
 
-export type ActionResult = { ok?: boolean; error?: string; id?: string; status?: string; /** снимката е качена, но „нощна“/„дъждовна“ не се записа */ flagsFailed?: boolean };
+export type ActionResult = { ok?: boolean; error?: string; id?: string; status?: string; /** снимката е качена, но „нощна“/„дъждовна“ не се записа */ flagsFailed?: boolean; /** снимката е качена, но „с кого снима“ не се записа */ matesFailed?: boolean };
 
 const clean = (v: unknown, max: number) => String(v ?? "").trim().replace(/\s+/g, " ").slice(0, max);
 
@@ -144,6 +146,7 @@ async function fanOutApproved(photoId: string, note = "") {
   } catch (e) {
     console.error("fanout:", e);
   }
+  await askMates(photoId);
 }
 
 function refresh() {
@@ -211,6 +214,8 @@ export async function submitPhotoAction(input: {
   also?: string[];
   lat?: number | null;
   lon?: number | null;
+  /** 🤝 с кого е снимано (излизат чак след като потвърдят) */
+  mates?: string[];
 }): Promise<ActionResult> {
   const user = await getCurrentUser();
   if (!user) return { error: "not_authenticated" };
@@ -279,6 +284,13 @@ export async function submitPhotoAction(input: {
 
   const taken = input.takenAt && !isNaN(Date.parse(input.takenAt)) ? new Date(input.takenAt).toISOString() : null;
   await db.from("photo_private").insert({ photo_id: row.id, taken_at: taken });
+  const mates = (Array.isArray(input.mates) ? input.mates : []).filter((x) => typeof x === "string" && UUID_RE.test(x)).slice(0, MAX_MATES);
+  let matesFailed = false;
+  if (mates.length) {
+    const { error: e } = await db.rpc("tag_mates", { p_photo: row.id, p_users: mates });
+    matesFailed = Boolean(e);
+    if (e) console.error("tag_mates:", e.message);
+  }
 
   if (row.status === "approved") {
     // снимка на админа – веднага; ако файловете не станат публични, не оставяме запис със счупена снимка
@@ -307,11 +319,11 @@ export async function submitPhotoAction(input: {
       await notifyNewAd(row.id);
       await pushFulfilledRequests(row.id);
     });
-    return { ok: true, id: row.id, status: row.status, flagsFailed };
+    return { ok: true, id: row.id, status: row.status, flagsFailed, matesFailed };
   } else {
     after(() => pingAdmins()); // push до админите: ново за одобрение
   }
-  return { ok: true, id: row.id, status: row.status };
+  return { ok: true, id: row.id, status: row.status, matesFailed };
 }
 
 /** Авторът поправя отказана/чакаща снимка → отива отново за одобрение. */

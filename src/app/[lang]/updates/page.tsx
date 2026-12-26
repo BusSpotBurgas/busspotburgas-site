@@ -95,6 +95,14 @@ const RELEASES: Release[] = [
         textEn: "If you think your photo was rejected by mistake, press “Look again” in “My photos” and explain why. A different admin will look at it.",
         href: "/me/photos",
       },
+      {
+        icon: "🤝",
+        bg: "Снимахме заедно",
+        en: "We were there together",
+        textBg: "При качване отбелязваш с кого снима, до трима души. Ако потвърдят, имената им излизат до снимката и тя се вижда и в техните профили. Точките остават за този, който я е качил.",
+        textEn: "When uploading, tag who was with you, up to three people. If they confirm, their names show next to the photo and it appears on their profiles too. The uploader keeps the points.",
+        href: "/upload",
+      },
     ],
   },
   {

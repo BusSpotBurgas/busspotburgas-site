@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { getPhotoMap } from "@/lib/photo-map";
+import { sofiaDay } from "@/lib/photo-shared";
 import { createAdminClient } from "@/lib/supabase/server";
 
 type Item = { icon: string; label: string; n: number; href: string };
@@ -11,11 +12,12 @@ type Item = { icon: string; label: string; n: number; href: string };
 export async function AdminAttention({ lang, userId }: { lang: string; userId?: string }) {
   const bg = lang !== "en";
   // Една заявка за всички бройки (admin_counts) – 13 отделни бавеха панела
-  const [{ data, error }, map, asks, looks] = await Promise.all([
+  const [{ data, error }, map, asks, looks, broken] = await Promise.all([
     createAdminClient().rpc("admin_counts", { p_user: userId ?? null }),
     getPhotoMap().then((m) => m.unplaced.length).catch(() => 0),
     createAdminClient().from("rating_requests").select("id", { count: "exact" }).eq("status", "open").limit(1).then((r) => r.count ?? 0),
     createAdminClient().from("photo_appeals").select("photo_id", { count: "exact" }).eq("status", "open").limit(1).then((r) => r.count ?? 0),
+    createAdminClient().from("site_errors").select("hash").eq("day", sofiaDay()).limit(1000).then((r) => new Set((r.data ?? []).map((x) => x.hash)).size),
   ]);
   if (error || !data) {
     console.error("admin_counts", error?.message);
@@ -37,6 +39,7 @@ export async function AdminAttention({ lang, userId }: { lang: string; userId?: 
     { icon: "🗳", label: bg ? "Гласувания за решаване" : "Votes to decide", n: elections, href: q },
     { icon: "⚠️", label: bg ? "Сигнали за грешни данни" : "Wrong data reports", n: vreports, href: `/${lang}/admin/vehicle-reports` },
     { icon: "👁", label: bg ? "Искания: кой е оценил" : "Requests: who rated", n: asks, href: `/${lang}/admin/ratings` },
+    { icon: "🧯", label: bg ? "Различни грешки днес" : "Different errors today", n: broken, href: `/${lang}/admin/errors` },
     { icon: "📜", label: bg ? "Хроника на коли за одобрение" : "Chronicle entries to review", n: chronicle, href: `/${lang}/admin/chronicle` },
     { icon: "💡", label: bg ? "Нови идеи" : "New ideas", n: ideas, href: `/${lang}/admin/ideas` },
     { icon: "📍", label: bg ? "Снимки без място на картата" : "Photos without a map spot", n: map, href: `/${lang}/map` },

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import Cropper from "react-easy-crop";
+import type { MateOption } from "@/lib/mates";
 import type { Dictionary } from "@/lib/i18n";
 import {
   INPUT_TYPES,
@@ -27,6 +28,7 @@ import { NO_EDIT, isEdited, moveBoxes, renderEdit, type Edit } from "@/lib/photo
 import { holdReload } from "@/lib/reload-lock";
 import { createClient } from "@/lib/supabase/client";
 import { AdInput } from "./AdInput";
+import { MatePicker } from "./Mates";
 import { Confetti } from "./GameClient";
 import { MapPicker, type Point } from "./MapPicker";
 import { PhotoEdit } from "./PhotoEdit";
@@ -50,6 +52,8 @@ type Draft = {
   pos: number; sent: number; step: 1 | 2 | 3 | 4; edit: Edit; boxes: Box[]; crop: { x: number; y: number }; zoom: number; area: Area | null;
   fleet: string; line: string; place: string; kind: PhotoKind | ""; night: boolean; rain: boolean; ad: string; noAd: boolean; detour: boolean; detourNote: string;
   newAd: boolean; breakdown: boolean; breakdownNote: string; joined: number[]; shotOn: string; point: Point; also: string[]; description: string;
+  /** липсва в черновите отпреди „Снимахме заедно“ */
+  mates?: string[];
 };
 type Similar = { photo_id: string; author_name: string; fleet_number: string };
 
@@ -80,6 +84,7 @@ export function Uploader({
   ads = [],
   challenges = [],
   pausedUntil = null,
+  spotters = [],
 }: {
   t: T;
   lang: string;
@@ -96,6 +101,8 @@ export function Uploader({
   challenges?: UploadChallenge[];
   /** админът е спрял качването до… (съобщение за обновяване) */
   pausedUntil?: string | null;
+  /** 🤝 кого може да отбележи */
+  spotters?: MateOption[];
 }) {
   const u = t.upload;
   const [step, setStep] = useState<1 | 2 | 3 | 4 | 5>(1);
@@ -141,6 +148,7 @@ export function Uploader({
   const [also, setAlso] = useState<string[]>([]);
   const [alsoInput, setAlsoInput] = useState("");
   const [description, setDescription] = useState("");
+  const [mates, setMates] = useState<string[]>([]);
   const [rights, setRights] = useState(false);
   const [result, setResult] = useState<"pending" | "approved">();
 
@@ -252,10 +260,10 @@ export function Uploader({
 
   useEffect(() => {
     if (step === 5 || !source || (phase !== "faces" && phase !== "crop")) return;
-    const fields: Draft = { pos, sent, step, edit, boxes, crop, zoom, area, fleet, line, place, kind, night, rain, ad, noAd, detour, detourNote, newAd, breakdown, breakdownNote, joined, shotOn, point, also, description };
+    const fields: Draft = { pos, sent, step, edit, boxes, crop, zoom, area, fleet, line, place, kind, night, rain, ad, noAd, detour, detourNote, newAd, breakdown, breakdownNote, joined, shotOn, point, also, description, mates };
     const id = setTimeout(() => void saveDraftFields(uid, fields), 300);
     return () => clearTimeout(id);
-  }, [uid, source, phase, pos, sent, step, edit, boxes, crop, zoom, area, fleet, line, place, kind, night, rain, ad, noAd, detour, detourNote, newAd, breakdown, breakdownNote, joined, shotOn, point, also, description]);
+  }, [uid, source, phase, pos, sent, step, edit, boxes, crop, zoom, area, fleet, line, place, kind, night, rain, ad, noAd, detour, detourNote, newAd, breakdown, breakdownNote, joined, shotOn, point, also, description, mates]);
 
   async function resume({ files, fields: f }: { files: File[]; fields: Draft }) {
     setErr(undefined);
@@ -297,6 +305,7 @@ export function Uploader({
     setPoint(f.point);
     setAlso(f.also);
     setDescription(f.description);
+    setMates((f.mates ?? []).filter((id) => spotters.some((x) => x.id === id)));
     setStep(f.area ? f.step : 1);
     setPhase(f.step > 1 && f.area ? "crop" : "faces");
   }
@@ -440,6 +449,7 @@ export function Uploader({
         also,
         lat: point?.lat ?? null,
         lon: point?.lon ?? null,
+        mates,
       });
       if (!r.ok) throw new Error(r.error ?? "generic");
       setEarned(pointsMax);
@@ -449,10 +459,11 @@ export function Uploader({
       if (hasNext)
         void saveDraftFields(uid, {
           pos: pos + 1, sent: sent + 1, step: 1, edit: NO_EDIT, boxes: [], crop: { x: 0, y: 0 }, zoom: 1, area: null, fleet: initialFleet ?? "", line: "", place, kind, night, rain, ad: "", noAd: false,
-          detour: false, detourNote: "", newAd: false, breakdown: false, breakdownNote: "", joined: [], shotOn: "", point, also: [], description: "",
+          detour: false, detourNote: "", newAd: false, breakdown: false, breakdownNote: "", joined: [], shotOn: "", point, also: [], description: "", mates,
         } satisfies Draft);
       else void clearDraft(uid);
       if (r.flagsFailed) setErr(u.errors.flags);
+      else if (r.matesFailed) setErr(u.errors.mates);
       setStep(5);
       setPhase("pick"); // край на „Качвам…“ – иначе кръгчето остава да се върти над готовия екран
     } catch (e) {
@@ -498,6 +509,7 @@ export function Uploader({
     setAlso([]);
     setAlsoInput("");
     setDescription("");
+    setMates([]);
     setRights(false);
     setResult(undefined);
     setErr(undefined);
@@ -928,6 +940,13 @@ export function Uploader({
               <span className="mb-1.5 block text-sm font-medium">{u.description}</span>
               <textarea className={`${input} min-h-24`} value={description} maxLength={500} onChange={(e) => setDescription(e.target.value)} />
             </label>
+            {spotters.length > 0 && (
+              <fieldset>
+                <legend className="mb-1.5 text-sm font-medium">🤝 {u.mates}</legend>
+                <MatePicker options={spotters} value={mates} onChange={setMates} lang={lang} />
+                <p className="mt-1.5 text-sm text-muted">{u.matesHint}</p>
+              </fieldset>
+            )}
             <label className="flex items-start gap-2.5 text-sm">
               <input type="checkbox" checked={rights} onChange={(e) => setRights(e.target.checked)} className="mt-0.5 size-4.5 shrink-0 accent-sea-500" />
               <span>{u.rights}</span>

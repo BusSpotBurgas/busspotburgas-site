@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Suspense, ViewTransition } from "react";
+import { Fragment, Suspense, ViewTransition } from "react";
 import { AdminPhotoEditor } from "@/components/AdminPhotoEditor";
 import { AdminDeletePhoto } from "@/components/AdminDeletePhoto";
 import { BonusEditor } from "@/components/BonusEditor";
 import { ClaimButton, DownloadOriginal, SwipeNav } from "@/components/PhotoClient";
 import { PhotoWait } from "@/components/PhotoWait";
+import { MateAnswer, MateEditor } from "@/components/Mates";
 import { MembersOnly } from "@/components/MembersOnly";
 import { ShareStory } from "@/components/ShareStory";
 import { LikeButton } from "@/components/LikeButton";
@@ -24,6 +25,7 @@ import { PinButton, WeekVoteButton } from "@/components/Week";
 import { inWeek, weekStart } from "@/lib/week";
 import { createSessionClient } from "@/lib/supabase/server";
 import { getAds, getPhoto } from "@/lib/photos";
+import { getMateOptions, getMateStates, getPhotoMates } from "@/lib/mates";
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/photo/[id]">): Promise<Metadata> {
   const { id } = await params;
@@ -46,7 +48,7 @@ export default async function PhotoPage({ params }: PageProps<"/[lang]/photo/[id
 async function Photo({ params }: { params: PageProps<"/[lang]/photo/[id]">["params"] }) {
   const { lang, id } = await params;
   if (!hasLocale(lang)) notFound();
-  const [t, data] = await Promise.all([getDictionary(lang as Locale), getPhoto(id)]);
+  const [t, data, mates] = await Promise.all([getDictionary(lang as Locale), getPhoto(id), getPhotoMates(id)]);
   if (!data) notFound();
   const { photo: p, prev, next } = data;
   const num = p.vehicles?.fleet_number ?? "";
@@ -100,6 +102,14 @@ async function Photo({ params }: { params: PageProps<"/[lang]/photo/[id]">["para
                 ) : (
                   t.photo.formerSpotter
                 )}
+                {mates.map((m, i) => (
+                  <Fragment key={m.id}>
+                    {i === 0 ? (lang === "bg" ? " заедно с " : " with ") : i === mates.length - 1 ? (lang === "bg" ? " и " : " and ") : ", "}
+                    <Link href={`/${lang}/spotter/${m.id}`} className="font-semibold text-ink hover:underline">
+                      <SpotterName uid={m.id} name={m.name} lang={lang} />
+                    </Link>
+                  </Fragment>
+                ))}
               </p>
             </div>
             <div className="flex items-center gap-3">
@@ -160,6 +170,7 @@ async function Photo({ params }: { params: PageProps<"/[lang]/photo/[id]">["para
               <Viewer
                 photoId={p.id}
                 authorId={p.user_id}
+                authorName={p.author_name ?? t.photo.formerSpotter}
                 t={t}
                 lang={lang}
                 bonuses={p.bonuses ?? []}
@@ -174,7 +185,7 @@ async function Photo({ params }: { params: PageProps<"/[lang]/photo/[id]">["para
 }
 
 /** Харесване, коментари и бутони според това кой гледа. */
-async function Viewer({ photoId, authorId, t, lang, edit, bonuses }: { photoId: string; authorId: string | null; t: Dictionary; lang: string; edit: AdminPhotoEdit; bonuses: string[] }) {
+async function Viewer({ photoId, authorId, authorName, t, lang, edit, bonuses }: { photoId: string; authorId: string | null; authorName: string; t: Dictionary; lang: string; edit: AdminPhotoEdit; bonuses: string[] }) {
   const [user, social] = await Promise.all([getCurrentUser(), getPhotoSocial(photoId)]);
   const view = user ? await getViewerPhoto(user.id, photoId) : { reaction: null, pending: [], followsAuthor: false };
   const isAuthor = Boolean(user && user.id === authorId);
@@ -182,17 +193,21 @@ async function Viewer({ photoId, authorId, t, lang, edit, bonuses }: { photoId: 
   // 📌 витрина и 🏅 снимка на седмицата
   const wk = weekStart();
   const sdb = await createSessionClient();
-  const [ph, pins, wvotes] = await Promise.all([
+  const [ph, pins, wvotes, mates, spotters] = await Promise.all([
     sdb.from("photos").select("status,reviewed_at,created_at").eq("id", photoId).maybeSingle(),
     user && isAuthor ? sdb.from("profiles").select("pinned_photos").eq("id", user.id).maybeSingle() : Promise.resolve({ data: null }),
     sdb.from("potw_votes").select("user_id,photo_id").eq("week", wk).eq("photo_id", photoId),
+    user ? getMateStates(photoId) : null,
+    isAuthor ? getMateOptions() : [],
   ]);
   const approved = ph.data?.status === "approved";
   const candidate = approved && inWeek(((ph.data?.reviewed_at as string | null) ?? (ph.data?.created_at as string)) || "", wk);
   const pinned = ((pins.data as { pinned_photos?: string[] } | null)?.pinned_photos ?? []).includes(photoId);
   const weekVotes = (wvotes.data ?? []) as { user_id: string }[];
+  const me = isAuthor ? undefined : mates?.find((m) => m.id === user?.id);
   return (
     <div className="space-y-6">
+      {me && approved && <MateAnswer key={me.status} photoId={photoId} author={authorName} status={me.status} lang={lang} />}
       {user?.profile.role === "admin" && (
         <details className="rounded-card border border-line bg-surface p-4 shadow-card">
           <summary className="cursor-pointer text-sm font-semibold">✎ {t.queue.editPublished}</summary>
@@ -227,6 +242,7 @@ async function Viewer({ photoId, authorId, t, lang, edit, bonuses }: { photoId: 
         {user && !isAuthor && candidate && !wvotes.error && <WeekVoteButton key={`${weekVotes.some((v) => v.user_id === user.id)}-${weekVotes.length}`} photoId={photoId} voted={weekVotes.some((v) => v.user_id === user.id)} votes={weekVotes.length} lang={lang} />}
         {user && !isAuthor && <ClaimButton id={photoId} t={t.photo} />}
       </div>
+      {isAuthor && approved && mates && <MateEditor photoId={photoId} mates={mates} options={spotters.filter((x) => x.id !== user?.id)} lang={lang} />}
       {isAuthor && col?.ready && <AlbumPicker photoId={photoId} albums={col.albums} t={t.collect} />}
       <div className="rounded-card border border-line bg-surface p-5 shadow-card">
         <Comments photoId={photoId} comments={social.comments} pending={view.pending} uid={user?.id ?? null} lang={lang} t={t.social} />

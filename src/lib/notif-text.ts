@@ -111,6 +111,8 @@ const T: Record<string, (d: NotifData, l: L) => string> = {
       ? `👁 Вече можеш да видиш кой е оценил ${d.fleet}${d.count ? ` – за ${d.count} минути, като отвориш списъка` : ""}`
       : `👁 You can now see who rated ${d.fleet}${d.count ? ` – for ${d.count} minutes once you open the list` : ""}`,
   rating_refused: (d, l) => (l === "bg" ? `👁 Нямаш достъп до това кой е оценил ${d.fleet}` : `👁 You do not have access to who rated ${d.fleet}`),
+  mate_ask: (d, l) => (l === "bg" ? `🤝 ${d.author} казва, че сте снимали ${d.fleet} заедно. Така ли е?` : `🤝 ${d.author} says you photographed ${d.fleet} together. Is that right?`),
+  mate_yes: (d, l) => (l === "bg" ? `🤝 ${d.author} потвърди, че сте снимали ${d.fleet} заедно` : `🤝 ${d.author} confirmed you photographed ${d.fleet} together`),
   new_ad: (d, l) => (l === "bg" ? `🎨 Твоята кола ${d.fleet} е с нова реклама: „${d.text}“` : `🎨 Your bus ${d.fleet} has a new advert: “${d.text}”`),
   photo_of_week: (d, l) => (l === "bg" ? `🏅 Твоята снимка на ${d.fleet} е „Снимка на седмицата“ (${d.count} ${Number(d.count) === 1 ? "глас" : "гласа"})! +20 точки 🎉` : `🏅 Your photo of ${d.fleet} is the Photo of the week (${d.count} votes)! +20 points 🎉`),
   gift: (d, l) => (l === "bg" ? `🎁 ${d.author} ти подари „${d.text}“ от магазина!${d.note ? ` – „${d.note}“` : ""}` : `🎁 ${d.author} gave you “${d.text}” from the shop!${d.note ? ` – “${d.note}”` : ""}`),
@@ -155,6 +157,7 @@ export function notifHref(type: string, data: NotifData, lang: L): string {
   if (type.startsWith("invite") || type.startsWith("owner_")) return `/${lang}/me#holders-activity`;
   if (type === "vehicle_scrapped") return `/${lang}/settings/holders`;
   if (type === "photo_rejected" || type === "appeal_no" || type === "photo_deleted" || (type === "photo_restored" && !data.photo)) return `/${lang}/me/photos`;
+  if (type === "mate_ask" && data.photo) return `/${lang}/photo/${data.photo}#mates`;
   if (data.photo) return `/${lang}/photo/${data.photo}`;
   if (data.fleet) return `/${lang}/bus/${data.fleet}`;
   return `/${lang}/notifications`;

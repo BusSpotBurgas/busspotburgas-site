@@ -2,6 +2,7 @@
 
 import { useParams } from "next/navigation";
 import { useEffect, useRef } from "react";
+import { reportError } from "@/lib/report-error";
 
 /**
  * Ако страница се счупи (временен проблем със сървъра, нова версия на сайта и т.н.),
@@ -29,6 +30,7 @@ export default function PageError({ error, retry }: { error: unknown; retry: () 
     }
     if (tried.current) return;
     tried.current = true;
+    void reportError("page", error);
     const id = setTimeout(() => retry(), 1500);
     return () => clearTimeout(id);
   }, [error, retry]);

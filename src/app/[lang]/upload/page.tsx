@@ -11,6 +11,7 @@ import { getDictionary, hasLocale, type Locale } from "@/lib/i18n";
 import { fmt } from "@/lib/fmt";
 import { banActive, isoNow, sofiaDay } from "@/lib/photo-shared";
 import { getWatermark } from "@/lib/collect";
+import { getMateOptions } from "@/lib/mates";
 import { createSessionClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { robots: { index: false } };
@@ -68,12 +69,13 @@ async function Upload({ lang, searchParams }: { lang: Locale; searchParams: Page
   const sdb = await createSessionClient();
   const nowIso = isoNow();
   const today = sofiaDay();
-  const [mineQ, reqQ, chQ, pauseQ, watermark] = await Promise.all([
+  const [mineQ, reqQ, chQ, pauseQ, watermark, mates] = await Promise.all([
     sdb.from("vehicle_holders").select("vehicles(fleet_number)").eq("user_id", user.id),
     sdb.from("photo_requests").select("user_id,vehicles(fleet_number)").eq("status", "open"),
     sdb.from("challenges").select("id,title,kind,param,target,points,starts_on,ends_on").lte("starts_on", today).gte("ends_on", today).order("ends_on"),
     sdb.from("site_notices").select("ends_at").eq("block_uploads", true).lte("starts_at", nowIso).gt("ends_at", nowIso).limit(1),
     getWatermark(user.id).catch(() => undefined),
+    getMateOptions().catch(() => []),
   ]);
   const mine = new Set(((mineQ.data ?? []) as unknown as { vehicles: { fleet_number: string } | null }[]).map((h) => h.vehicles?.fleet_number));
   const requested = new Set(
@@ -111,6 +113,7 @@ async function Upload({ lang, searchParams }: { lang: Locale; searchParams: Page
       challenges={challenges}
       pausedUntil={pausedUntil}
       watermarkOpts={watermark}
+      spotters={mates.filter((m) => m.id !== user.id)}
     />
   );
 }
