@@ -1,11 +1,26 @@
-// На всеки 15 минути: насрочените новини, чийто час е дошъл.
+// На всеки 15 минути: насрочените новини, чийто час е дошъл, и последните места на колите в София (за картата).
 // Базата (send_due_news) записва известията в камбанката точно веднъж; тук се пращат и на телефоните (push).
 import type { Config } from "@netlify/functions";
 import { createClient } from "@supabase/supabase-js";
 import * as webpush from "web-push";
 import { VAPID_PUBLIC_KEY } from "../../src/lib/push-public";
+import { rememberSofia } from "../../src/lib/sofia-last";
 
 const news = async () => {
+  // двете задачи не зависят една от друга: ако едната се провали, другата пак минава
+  const [sent, cars] = await Promise.allSettled([sendNews(), sofia()]);
+  if (cars.status === "rejected") console.error("sofia:", cars.reason);
+  if (sent.status === "rejected") throw sent.reason;
+  return sent.value;
+};
+
+const sofia = async () => {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.SUPABASE_SECRET_KEY;
+  if (url && key) await rememberSofia(createClient(url, key, { auth: { persistSession: false } }));
+};
+
+const sendNews = async () => {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.SUPABASE_SECRET_KEY;
   if (!url || !key) return new Response("missing env", { status: 500 });
