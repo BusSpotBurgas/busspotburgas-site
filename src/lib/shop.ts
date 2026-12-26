@@ -16,8 +16,11 @@ export const bgClass = (id: string | null | undefined) => (id ? `pbg ${id.replac
 export const coverClass = (id: string | null | undefined) => (id ? `cv ${id.replace("cv_", "cv-")}` : "");
 
 export const BADGE_EMOJI: Record<string, string> = {
-  bd_bus: "🚌", bd_fire: "🔥", bd_bolt: "⚡", bd_star: "⭐", bd_moon: "🌙", bd_gem: "💎", bd_crown: "👑", bd_tree: "🎄",
+  bd_bus: "🚌", bd_fire: "🔥", bd_bolt: "⚡", bd_star: "⭐", bd_moon: "🌙", bd_gem: "💎", bd_crown: "👑", bd_tree: "🎄", bd_admin: "🚦",
 };
+
+/** „Диспечерската“: комплект, който само админ може да носи (миграция 0054) */
+export const ADMIN_SET: Equip = { frame: "fr_admin", name: "nm_admin", cover: "cv_admin", title: "tt_admin", badge: "bd_admin", bg: "bg_admin" };
 
 /** Титли: купени (tt_*) и заслужени (et_*) */
 export const TITLES: Record<string, { bg: string; en: string }> = {
@@ -28,6 +31,8 @@ export const TITLES: Record<string, { bg: string; en: string }> = {
   tt_king18: { bg: "🚌 Кралят на 18-метровите", en: "🚌 King of the artics" },
   tt_legend: { bg: "🏆 Легенда на Бургасбус", en: "🏆 Burgasbus legend" },
   tt_santa: { bg: "🎅 Дядо Коледа на спотърите", en: "🎅 Spotters' Santa" },
+  tt_admin: { bg: "🎧 Дежурен диспечер", en: "🎧 Dispatcher on duty" },
+  tt_admin2: { bg: "🔑 Ключът от депото", en: "🔑 Keeper of the depot key" },
   et_night: { bg: "🌙 Нощен ловец", en: "🌙 Night hunter" },
   et_trolley: { bg: "🚎 Тролейбусен фен", en: "🚎 Trolleybus fan" },
   et_100: { bg: "💯 Сто снимки", en: "💯 Hundred shots" },

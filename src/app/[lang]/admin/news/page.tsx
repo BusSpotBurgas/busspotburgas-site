@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { AdminNews } from "@/components/AdminNews";
+import { AdminNews, CancelNews } from "@/components/AdminNews";
 import { requireUser } from "@/lib/auth";
 import { getDictionary, hasLocale, type Locale } from "@/lib/i18n";
 import { createSessionClient } from "@/lib/supabase/server";
@@ -38,6 +38,7 @@ async function News({ lang, searchParams }: { lang: Locale; searchParams: PagePr
     .eq("type", "news")
     .order("created_at", { ascending: false })
     .limit(20);
+  const { data: waiting } = await db.from("scheduled_news").select("id,text,send_at").eq("status", "waiting").order("send_at").limit(50);
   const n = t.adminNews;
   return (
     <div className="mx-auto max-w-3xl space-y-5 px-4 py-8">
@@ -47,10 +48,27 @@ async function News({ lang, searchParams }: { lang: Locale; searchParams: PagePr
       <h1 className="font-display text-3xl font-extrabold">📢 {n.title}</h1>
       <p className="text-muted">{n.lead}</p>
       <AdminNews
+        today={new Date().toLocaleDateString("en-CA", { timeZone: "Europe/Sofia" })}
         initialTo={users.some((u) => u.id === preTo) ? preTo : ""}
         users={users}
         t={{ placeholder: n.placeholder, send: n.send, confirm: n.confirm, confirmOne: n.confirmOne, sent: n.sent, sentOne: n.sentOne, error: t.errors.generic, preview: n.preview, to: n.to, everyone: n.everyone, filter: n.filter }}
       />
+      {waiting && waiting.length > 0 && (
+        <section className="space-y-2">
+          <h2 className="font-display text-lg font-bold">Насрочени</h2>
+          <ul className="space-y-2">
+            {waiting.map((w) => (
+              <li key={w.id} className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-line bg-surface p-3 text-sm shadow-card">
+                <div className="min-w-0 flex-1">
+                  <p className="font-semibold">📅 {new Date(w.send_at as string).toLocaleString("bg-BG", { timeZone: "Europe/Sofia", dateStyle: "medium", timeStyle: "short" })}</p>
+                  <p className="mt-1 break-words">{w.text as string}</p>
+                </div>
+                <CancelNews id={w.id as number} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {past && past.length > 0 && (
         <section className="space-y-2">
           <h2 className="font-display text-lg font-bold">{n.past}</h2>

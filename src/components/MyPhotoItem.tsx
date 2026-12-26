@@ -4,8 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import type { Dictionary } from "@/lib/i18n";
-import { completeApprovedPhotoAction, deletePhotoAction, editPhotoAction } from "@/lib/photo-actions";
-import { PHOTO_KINDS, publicPhotoUrl, sofiaDay, type PhotoKind, type PhotoRow } from "@/lib/photo-shared";
+import { askSecondLookAction, completeApprovedPhotoAction, deletePhotoAction, editPhotoAction } from "@/lib/photo-actions";
+import { PHOTO_KINDS, publicPhotoUrl, sofiaDay, type Appeal, type PhotoKind, type PhotoRow } from "@/lib/photo-shared";
 import { AdField } from "./AdInput";
 import { MapPicker } from "./MapPicker";
 import { FormError } from "./ui";
@@ -20,9 +20,11 @@ const STATUS_CLS = {
 
 const field = "block w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm outline-none focus:border-sea-400";
 
-export function MyPhotoItem({ p, t, lang, ads = [] }: { p: PhotoRow & { preview?: string }; t: T; lang: string; ads?: string[] }) {
+export function MyPhotoItem({ p, t, lang, ads = [] }: { p: PhotoRow & { preview?: string; appeal?: Appeal | null }; t: T; lang: string; ads?: string[] }) {
   const router = useRouter();
   const [edit, setEdit] = useState(false);
+  const [ask, setAsk] = useState(false);
+  const [why, setWhy] = useState("");
   const [err, setErr] = useState<string>();
   const [pending, start] = useTransition();
   const [f, setF] = useState({
@@ -68,8 +70,20 @@ export function MyPhotoItem({ p, t, lang, ads = [] }: { p: PhotoRow & { preview?
               {p.reject_note ? ` – ${p.reject_note}` : ""}
             </p>
           )}
+          {p.status === "rejected" && p.appeal?.status === "open" && <p className="text-sea-600">👀 {t.myPhotos.askOpen}</p>}
+          {p.status === "rejected" && p.appeal?.status === "refused" && (
+            <p className="text-muted">
+              👀 {t.myPhotos.askNo}
+              {p.appeal.note ? ` „${p.appeal.note}“` : ""}
+            </p>
+          )}
           <div className="flex flex-wrap gap-3 pt-1">
-            <button type="button" onClick={() => setEdit(!edit)} className="font-semibold text-sea-600 hover:underline">
+            {p.status === "rejected" && p.appeal === null && (
+              <button type="button" aria-expanded={ask} onClick={() => { setAsk(!ask); setEdit(false); setErr(undefined); }} className="font-semibold text-sea-600 hover:underline">
+                👀 {t.myPhotos.ask}
+              </button>
+            )}
+            <button type="button" onClick={() => { setEdit(!edit); setAsk(false); setErr(undefined); }} className="text-left font-semibold text-sea-600 hover:underline">
               {approved ? `✎ ${t.myPhotos.complete}` : t.myPhotos.fix}
             </button>
             <button
@@ -90,9 +104,36 @@ export function MyPhotoItem({ p, t, lang, ads = [] }: { p: PhotoRow & { preview?
         </div>
       </div>
 
+      {ask && p.appeal === null && (
+        <form
+          className="space-y-2 border-t border-line bg-canvas p-3"
+          onSubmit={(e) => {
+            e.preventDefault();
+            setErr(undefined);
+            if (why.trim().length < 5) return setErr(t.myPhotos.askShort);
+            start(async () => {
+              const r = await askSecondLookAction(p.id, why).catch(() => ({ error: "generic" }) as { ok?: boolean; error?: string });
+              if (r.ok) {
+                setAsk(false);
+                router.refresh();
+              } else setErr(r.error === "text" ? t.myPhotos.askShort : r.error === "already" ? t.myPhotos.askAlready : t.upload.errors.generic);
+            });
+          }}
+        >
+          <label className="block text-sm">
+            {t.myPhotos.askLead}
+            <textarea className={`${field} mt-2 text-base`} rows={3} value={why} maxLength={300} placeholder={t.myPhotos.askPh} onChange={(e) => setWhy(e.target.value)} />
+          </label>
+          <FormError message={err} />
+          <button disabled={pending} className="min-h-11 rounded-lg bg-sea-500 px-4 text-sm font-semibold text-white hover:bg-sea-600 disabled:opacity-60">
+            {t.myPhotos.askSend}
+          </button>
+        </form>
+      )}
+
       {edit && (
         <form
-          className="grid gap-3 border-t border-line bg-canvas p-3 sm:grid-cols-2"
+          className="grid grid-cols-1 gap-3 border-t border-line bg-canvas p-3 sm:grid-cols-2"
           onSubmit={(e) => {
             e.preventDefault();
             setErr(undefined);

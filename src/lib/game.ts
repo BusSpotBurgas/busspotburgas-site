@@ -92,7 +92,7 @@ export async function getMonthly() {
   if (!hasSupabase) return empty;
   const db = createPublicClient();
   const [{ data: award }, { data: win }] = await Promise.all([
-    db.from("monthly_awards").select("month,photo_id,photo_author,spotter_id").not("photo_id", "is", null).order("month", { ascending: false }).limit(1).maybeSingle(),
+    db.from("monthly_awards").select("month,photo_id,photo_author,spotter_id,photos!inner(id)").not("photo_id", "is", null).order("month", { ascending: false }).limit(1).maybeSingle(),
     db.rpc("potm_window"),
   ]);
   const w = (win as { month: string; voting: boolean; ends: string }[] | null)?.[0] ?? null;

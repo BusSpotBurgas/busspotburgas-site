@@ -36,7 +36,7 @@ async function OldModel({ params }: { params: Props["params"] }) {
       <Link href={`/${lang}/history`} className="text-sm font-semibold text-sea-600 hover:underline">
         ← {bg ? "История" : "History"}
       </Link>
-      <div className="mt-4 grid items-center gap-5 sm:grid-cols-[minmax(0,20rem)_1fr]">
+      <div className="mt-4 grid grid-cols-1 items-center gap-5 sm:grid-cols-[minmax(0,20rem)_1fr]">
         <div className="grid aspect-[2/1] place-items-center rounded-2xl" style={{ background: `linear-gradient(160deg, ${m.color}14, ${m.color}2e)` }}>
           <BusSilhouette kind={m.silhouette} color={m.color} className="w-3/4" />
         </div>
@@ -49,7 +49,7 @@ async function OldModel({ params }: { params: Props["params"] }) {
         </div>
       </div>
       <HashFocus />
-      <ul className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className="mt-8 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {m.cars.map((c) => {
           const years = period(c.since, c.end, bg);
           const extraNo = c.no && !c.plates.some((p) => p.replace(/\D/g, "") === c.no) ? c.no : null;

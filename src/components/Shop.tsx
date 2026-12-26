@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { buyItemAction, equipAction } from "@/lib/shop-actions";
-import { BADGE_EMOJI, EARNED_HOW, RARITY_UI, TITLES, bgClass, coverClass, frameClass, nameClass, titleText, type Equip, type Rarity, type Slot } from "@/lib/shop";
+import { ADMIN_SET, BADGE_EMOJI, EARNED_HOW, RARITY_UI, SLOTS, TITLES, bgClass, coverClass, frameClass, nameClass, titleText, type Equip, type Rarity, type Slot } from "@/lib/shop";
 import { EARN, GUIDE } from "@/lib/shop-guide";
 import { BusSilhouette } from "./BusSilhouette";
 import { Confetti } from "./GameClient";
@@ -97,7 +97,7 @@ export function ShopClient({
   const [coins, setCoins] = useState(startCoins);
   const [owned, setOwned] = useState<string[]>(startOwned);
   const [equip, setEquip] = useState<Equip>(startEquip);
-  const [tab, setTab] = useState<Slot>("frame");
+  const [tab, setTab] = useState<Slot | "admin">("frame");
   const [tryOn, setTryOn] = useState<Partial<Equip>>({});
   const [confirm, setConfirm] = useState<ShopItem | null>(null);
   const [toast, setToast] = useState<{ ok: boolean; t: string } | null>(null);
@@ -107,7 +107,7 @@ export function ShopClient({
   const [pending, run] = useTransition();
 
   const look: Equip = { ...equip, ...tryOn };
-  const list = useMemo(() => items.filter((i) => i.kind === tab), [items, tab]);
+  const list = useMemo(() => items.filter((i) => (tab === "admin" ? i.season === "admin" : i.kind === tab && i.season !== "admin")), [items, tab]);
   const unlocked = earned.filter((e) => e.progress >= e.goal).map((e) => e.id);
   const fmtUntil = (iso: string) => new Date(iso).toLocaleDateString(bg ? "bg-BG" : "en-GB", { day: "numeric", month: "short", timeZone: "Europe/Sofia" });
 
@@ -143,7 +143,23 @@ export function ShopClient({
     });
 
   const isEquipped = (it: { id: string; kind: Slot }) => equip[it.kind] === it.id;
-  const tabInfo = TABS.find((x) => x.slot === tab)!;
+  const tabInfo = TABS.find((x) => x.slot === tab);
+  const adminSet = isAdmin && items.some((i) => i.season === "admin");
+  const wearing = SLOTS.every((s) => equip[s] === ADMIN_SET[s]);
+  const doSet = (on: boolean) =>
+    run(async () => {
+      for (const s of SLOTS) {
+        const r = await equipAction(s, on ? (ADMIN_SET[s] ?? null) : null).catch(() => ({ error: "generic" as const }));
+        if ("error" in r) {
+          router.refresh();
+          return flash(false, bg ? "Не стана докрай. Опитай пак." : "Not everything was applied. Try again.");
+        }
+        setEquip((e) => ({ ...e, [s]: on ? (ADMIN_SET[s] ?? null) : null }));
+      }
+      setTryOn({});
+      flash(true, on ? (bg ? "Комплектът е сложен ✔" : "The set is on ✔") : bg ? "Свалено." : "Removed.");
+      router.refresh();
+    });
 
   return (
     <div className="mx-auto max-w-6xl space-y-6 px-4 py-8">
@@ -198,7 +214,7 @@ export function ShopClient({
         <p className="rounded-card border border-amber-300 bg-amber-50 p-4 text-sm">{bg ? "Магазинът се подготвя – опитай след малко." : "The shop is getting ready – try again soon."}</p>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-[22rem_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[22rem_minmax(0,1fr)]">
         {/* Преглед на профила – как изглеждаш с избраното */}
         <aside className="lg:sticky lg:top-24 lg:self-start">
           <div className={`relative overflow-hidden rounded-[1.4rem] ${look.bg ? "p-3" : ""}`}>
@@ -242,6 +258,16 @@ export function ShopClient({
         <section className="min-w-0 space-y-4">
           {/* Раздели */}
           <div className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {adminSet && (
+              <button
+                type="button"
+                onClick={() => setTab("admin")}
+                className={`flex shrink-0 items-center gap-2 rounded-2xl border px-4 py-2.5 text-sm font-bold transition ${tab === "admin" ? "border-[#0F1B26] bg-[#0F1B26] text-[#ffb000]" : "border-line bg-surface hover:border-sea-300"}`}
+              >
+                <span className="text-lg">🎧</span>
+                {bg ? "Диспечерската" : "Dispatch room"}
+              </button>
+            )}
             {TABS.map((x) => (
               <button
                 key={x.slot}
@@ -258,8 +284,16 @@ export function ShopClient({
             ))}
           </div>
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-sm text-muted">{bg ? tabInfo.hintBg : tabInfo.hintEn}</p>
-            {equip[tab] && (
+            <p className="text-sm text-muted">{tabInfo ? (bg ? tabInfo.hintBg : tabInfo.hintEn) : bg ? "Само за админи. Спотърите го виждат по профила ти, но не могат да го купят." : "For admins only. Spotters see it on your profile but cannot buy it."}</p>
+            {tab === "admin" && (
+              <span className="flex flex-wrap gap-2">
+                <button type="button" onClick={() => setTryOn(ADMIN_SET)} className="min-h-11 rounded-xl border border-line px-4 text-sm font-bold hover:border-sea-300">{bg ? "Пробвай комплекта" : "Try the set"}</button>
+                <button type="button" disabled={pending} onClick={() => doSet(!wearing)} className="min-h-11 rounded-xl bg-sea-500 px-4 text-sm font-bold text-white hover:bg-sea-600 disabled:opacity-60">
+                  {pending ? "…" : wearing ? (bg ? "Свали комплекта" : "Remove the set") : bg ? "Сложи комплекта" : "Wear the set"}
+                </button>
+              </span>
+            )}
+            {tab !== "admin" && equip[tab] && (
               <button type="button" disabled={pending} onClick={() => doEquip(tab, null)} className="text-sm font-semibold text-scrapped hover:underline">
                 ✕ {bg ? "Свали сложеното" : "Remove equipped"}
               </button>
@@ -271,7 +305,7 @@ export function ShopClient({
             <div className="rounded-card bg-canvas p-4">
               <p className="font-display text-lg font-bold">🏅 {bg ? "Заслужени титли" : "Earned titles"}</p>
               <p className="text-xs text-muted">{bg ? "Не се купуват – отключваш ги с това, което правиш. Безплатни са." : "Not for sale – you unlock them by what you do. Free."}</p>
-              <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+              <ul className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
                 {earned.map((e) => {
                   const done = e.progress >= e.goal;
                   const on = equip.title === e.id;
@@ -319,7 +353,7 @@ export function ShopClient({
                   >
                     {it.rarity === "legendary" && <span className="pointer-events-none absolute inset-0 bg-gradient-to-tr from-transparent via-amber-200/25 to-transparent opacity-0 transition duration-500 group-hover:opacity-100" />}
                     <div className="flex items-center justify-between gap-1">
-                      <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${R.chip}`}>{bg ? R.bg : R.en}</span>
+                      <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${it.season === "admin" ? "bg-[#0F1B26] text-[#ffb000]" : R.chip}`}>{it.season === "admin" ? (bg ? "Админ" : "Admin") : bg ? R.bg : R.en}</span>
                       {it.season && it.until && <span className="text-[10px] font-bold text-red-600">🎄 {bg ? "до" : "until"} {fmtUntil(it.until)}</span>}
                     </div>
                     <div className="my-3 grid min-h-20 place-items-center">
@@ -443,7 +477,7 @@ function Guide({ lang, onClose }: { lang: string; onClose: () => void }) {
         </div>
         <div className="overflow-y-auto p-5">
           {tab === "shop" ? (
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               {GUIDE[L].map((b) => (
                 <section key={b.title} className="rounded-2xl border border-line bg-canvas p-4">
                   <h3 className="font-display font-bold">

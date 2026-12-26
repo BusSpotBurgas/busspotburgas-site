@@ -17,7 +17,9 @@ import { fmt } from "@/lib/fmt";
 import { getDictionary, hasLocale, type Dictionary, type Locale } from "@/lib/i18n";
 import { PHOTO_KINDS, publicPhotoUrl } from "@/lib/photo-shared";
 import { getVehiclePage, type Holder } from "@/lib/photos";
-import { adsTimeline, getVehicleSocial, getViewerVehicle, type RatingStats } from "@/lib/social";
+import { HashFocus } from "@/components/HashFocus";
+import { RatingAccess } from "@/components/RatingAccess";
+import { adsTimeline, getRatingAccess, getVehicleSocial, getViewerVehicle, type RatingStats } from "@/lib/social";
 import { createSessionClient, createPublicClient } from "@/lib/supabase/server";
 import { VideoForm } from "@/components/GameClient";
 import { FavoriteButton } from "@/components/Extras";
@@ -206,13 +208,16 @@ async function Bus({ params }: { params: PageProps<"/[lang]/bus/[number]">["para
             </Suspense>
           </Card>
 
-          <Card title={t.social.ratings}>
+          <Card title={t.social.ratings} id="ratings">
             <RatingSummary stats={social.stats} t={t.social} />
             <div className="mt-4 border-t border-line pt-4">
               <Suspense>
                 <ViewerRating vehicleId={v.id} fleet={v.fleet_number} lang={lang} t={t} />
               </Suspense>
             </div>
+            <Suspense>
+              <ViewerRatingAccess vehicleId={v.id} fleet={v.fleet_number} lang={lang} holders={holders.map((h) => h.user_id)} />
+            </Suspense>
           </Card>
           </div>
           </MembersOnly>
@@ -473,6 +478,21 @@ async function ViewerRating({ vehicleId, fleet, lang, t }: { vehicleId: number; 
   if (!user.perms.includes("rate")) return null; // ролята не позволява оценки
   const view = await getViewerVehicle(user.id, vehicleId, fleet);
   return <RateForm fleet={fleet} initial={view.rating} t={t.social} />;
+}
+
+/** Кой е оценил: разрешението на влезлия + чакащите въпроси към титуляря. */
+async function ViewerRatingAccess({ vehicleId, fleet, lang, holders }: { vehicleId: number; fleet: string; lang: string; holders: string[] }) {
+  const user = await getCurrentUser();
+  if (!user || (user.profile.role !== "admin" && !user.profile.approved)) return null;
+  const data = await getRatingAccess(user.id, vehicleId, user.profile.role === "admin" && user.aal === "aal2");
+  if (!data) return null;
+  const isHolder = holders.includes(user.id);
+  return (
+    <div className="mt-4 border-t border-line pt-4">
+      <HashFocus />
+      <RatingAccess fleet={fleet} lang={lang} isHolder={isHolder} hasHolder={holders.length > 0} access={data.access} asks={isHolder ? data.asks : []} />
+    </div>
+  );
 }
 
 function VideoList({ videos, t }: { videos: Video[]; t: Dictionary }) {

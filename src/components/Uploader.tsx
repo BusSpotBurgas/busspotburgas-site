@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import Cropper from "react-easy-crop";
+import type { MateOption } from "@/lib/mates";
 import type { Dictionary } from "@/lib/i18n";
 import {
   INPUT_TYPES,
@@ -21,11 +22,16 @@ import {
 } from "@/lib/image";
 import { claimPhotoAction, findSimilarAction, submitPhotoAction, discardUploadAction, uploadUrlsAction } from "@/lib/photo-actions";
 import { FILE_LIMITS, LINE_RE, MAX_ALSO, PHOTO_KINDS, saysNoAd, sofiaDay, type PhotoKind } from "@/lib/photo-shared";
+import { clearDraft, readDraft, saveDraftFields, saveDraftFiles } from "@/lib/draft";
+import { takeShared } from "@/lib/shared-photos";
+import { NO_EDIT, isEdited, moveBoxes, renderEdit, type Edit } from "@/lib/photo-edit";
 import { holdReload } from "@/lib/reload-lock";
 import { createClient } from "@/lib/supabase/client";
 import { AdInput } from "./AdInput";
+import { MatePicker } from "./Mates";
 import { Confetti } from "./GameClient";
 import { MapPicker, type Point } from "./MapPicker";
+import { PhotoEdit } from "./PhotoEdit";
 import { FormError, fmt } from "./ui";
 
 type T = { upload: Dictionary["upload"]; kinds: Dictionary["kinds"] };
@@ -41,6 +47,14 @@ function matchesChallenge(c: UploadChallenge, v: VehicleOption | undefined, line
   if (c.kind === "night") return night;
   return null;
 }
+/** Какво пази черновата освен самите снимки. */
+type Draft = {
+  pos: number; sent: number; step: 1 | 2 | 3 | 4; edit: Edit; boxes: Box[]; crop: { x: number; y: number }; zoom: number; area: Area | null;
+  fleet: string; line: string; place: string; kind: PhotoKind | ""; night: boolean; rain: boolean; ad: string; noAd: boolean; detour: boolean; detourNote: string;
+  newAd: boolean; breakdown: boolean; breakdownNote: string; joined: number[]; shotOn: string; point: Point; also: string[]; description: string;
+  /** липсва в черновите отпреди „Снимахме заедно“ */
+  mates?: string[];
+};
 type Similar = { photo_id: string; author_name: string; fleet_number: string };
 
 // Най-много снимки, избрани наведнъж
@@ -70,6 +84,7 @@ export function Uploader({
   ads = [],
   challenges = [],
   pausedUntil = null,
+  spotters = [],
 }: {
   t: T;
   lang: string;
@@ -86,14 +101,20 @@ export function Uploader({
   challenges?: UploadChallenge[];
   /** админът е спрял качването до… (съобщение за обновяване) */
   pausedUntil?: string | null;
+  /** 🤝 кого може да отбележи */
+  spotters?: MateOption[];
 }) {
   const u = t.upload;
   const [step, setStep] = useState<1 | 2 | 3 | 4 | 5>(1);
-  const [phase, setPhase] = useState<"pick" | "busy" | "faces" | "crop">("pick");
+  const [phase, setPhase] = useState<"pick" | "busy" | "faces" | "edit" | "crop">("pick");
   const [busyText, setBusyText] = useState("");
   const [err, setErr] = useState<string>();
 
   const base = useRef<HTMLCanvasElement | null>(null);
+  // снимката преди изправянето – така промяната може да се върне без загуба
+  const [source, setSource] = useState<HTMLCanvasElement | null>(null);
+  const [edit, setEdit] = useState<Edit>(NO_EDIT);
+  const [draft, setDraft] = useState<{ files: File[]; fields: Draft } | null>(null);
   const [takenAt, setTakenAt] = useState<string | null>(null);
   const [boxes, setBoxes] = useState<Box[]>([]);
   const [preview, setPreview] = useState<string>();
@@ -127,6 +148,7 @@ export function Uploader({
   const [also, setAlso] = useState<string[]>([]);
   const [alsoInput, setAlsoInput] = useState("");
   const [description, setDescription] = useState("");
+  const [mates, setMates] = useState<string[]>([]);
   const [rights, setRights] = useState(false);
   const [result, setResult] = useState<"pending" | "approved">();
 
@@ -166,6 +188,8 @@ export function Uploader({
       const [c, taken] = await Promise.all([loadScaled(file), readTakenAt(file)]);
       if (Math.max(c.width, c.height) < 800) return u.errors.small;
       base.current = c;
+      setSource(c);
+      setEdit(NO_EDIT);
       setTakenAt(taken);
       // Датата от снимката (ако я има) – спотърът може да я смени
       setShotOn(taken ? sofiaDay(taken) : "");
@@ -205,15 +229,97 @@ export function Uploader({
     return false;
   }
 
-  async function pick(list?: FileList | null) {
+  async function pick(list?: FileList | File[] | null) {
     setErr(undefined);
     const files = Array.from(list ?? []).slice(0, MAX_BATCH);
     if (!files.length) return;
     setQueue(files);
     setSkipped([]);
     setSent(0);
+    setDraft(null);
     const ok = await openFrom(files, 0);
+    if (ok) await saveDraftFiles(uid, files);
     if (!ok && files.length > 1) setErr(u.errors.noneUsable);
+  }
+
+  const openShared = useRef(pick);
+
+  // 📝 Чернова: ако спотърът излезе или телефонът затвори сайта, снимката и попълненото го чакат
+  useEffect(() => {
+    let gone = false;
+    void (async () => {
+      const shared = await takeShared(); // „Сподели → busspot“ от галерията
+      if (shared.length) return openShared.current(shared);
+      const d = await readDraft<Draft>(uid);
+      if (!gone) setDraft(d);
+    })();
+    return () => {
+      gone = true;
+    };
+  }, [uid]);
+
+  useEffect(() => {
+    if (step === 5 || !source || (phase !== "faces" && phase !== "crop")) return;
+    const fields: Draft = { pos, sent, step, edit, boxes, crop, zoom, area, fleet, line, place, kind, night, rain, ad, noAd, detour, detourNote, newAd, breakdown, breakdownNote, joined, shotOn, point, also, description, mates };
+    const id = setTimeout(() => void saveDraftFields(uid, fields), 300);
+    return () => clearTimeout(id);
+  }, [uid, source, phase, pos, sent, step, edit, boxes, crop, zoom, area, fleet, line, place, kind, night, rain, ad, noAd, detour, detourNote, newAd, breakdown, breakdownNote, joined, shotOn, point, also, description, mates]);
+
+  async function resume({ files, fields: f }: { files: File[]; fields: Draft }) {
+    setErr(undefined);
+    setPhase("busy");
+    setBusyText(u.processing);
+    const e = await load(files[f.pos]);
+    setDraft(null);
+    if (e || !base.current) {
+      setPhase("pick");
+      setErr(e ?? u.errors.generic);
+      void clearDraft(uid);
+      return;
+    }
+    if (isEdited(f.edit)) base.current = renderEdit(base.current, f.edit);
+    setQueue(files);
+    setPos(f.pos);
+    setSent(f.sent);
+    setEdit(f.edit);
+    setBoxes(f.boxes);
+    setCrop(f.crop);
+    setZoom(f.zoom);
+    setArea(f.area);
+    setFleet(f.fleet);
+    setSearch(f.fleet);
+    setLine(f.line);
+    setPlace(f.place);
+    setKind(f.kind);
+    setNight(f.night);
+    setRain(f.rain);
+    setAd(f.ad);
+    setNoAd(f.noAd);
+    setDetour(f.detour);
+    setDetourNote(f.detourNote);
+    setNewAd(f.newAd);
+    setBreakdown(f.breakdown);
+    setBreakdownNote(f.breakdownNote);
+    setJoined(f.joined.filter((id) => challenges.some((c) => c.id === id)));
+    setShotOn(f.shotOn);
+    setPoint(f.point);
+    setAlso(f.also);
+    setDescription(f.description);
+    setMates((f.mates ?? []).filter((id) => spotters.some((x) => x.id === id)));
+    setStep(f.area ? f.step : 1);
+    setPhase(f.step > 1 && f.area ? "crop" : "faces");
+  }
+
+  function applyEdit(next: Edit) {
+    if (source) {
+      base.current = isEdited(next) ? renderEdit(source, next) : source;
+      setBoxes(moveBoxes(source, edit, next, boxes));
+      setEdit(next);
+      setArea(null);
+      setZoom(1);
+      setCrop({ x: 0, y: 0 });
+    }
+    setPhase("faces");
   }
 
   // Следваща снимка от опашката – колата, линията, мястото и видът остават от предишната
@@ -343,12 +449,21 @@ export function Uploader({
         also,
         lat: point?.lat ?? null,
         lon: point?.lon ?? null,
+        mates,
       });
       if (!r.ok) throw new Error(r.error ?? "generic");
       setEarned(pointsMax);
       setResult(r.status === "approved" ? "approved" : "pending");
       setSent((n) => n + 1);
+      // черновата: следващата снимка от опашката или нищо
+      if (hasNext)
+        void saveDraftFields(uid, {
+          pos: pos + 1, sent: sent + 1, step: 1, edit: NO_EDIT, boxes: [], crop: { x: 0, y: 0 }, zoom: 1, area: null, fleet: initialFleet ?? "", line: "", place, kind, night, rain, ad: "", noAd: false,
+          detour: false, detourNote: "", newAd: false, breakdown: false, breakdownNote: "", joined: [], shotOn: "", point, also: [], description: "", mates,
+        } satisfies Draft);
+      else void clearDraft(uid);
       if (r.flagsFailed) setErr(u.errors.flags);
+      else if (r.matesFailed) setErr(u.errors.mates);
       setStep(5);
       setPhase("pick"); // край на „Качвам…“ – иначе кръгчето остава да се върти над готовия екран
     } catch (e) {
@@ -363,7 +478,10 @@ export function Uploader({
   }
 
   function reset() {
+    void clearDraft(uid);
     base.current = null;
+    setSource(null);
+    setEdit(NO_EDIT);
     setStep(1);
     setPhase("pick");
     setBoxes([]);
@@ -391,6 +509,7 @@ export function Uploader({
     setAlso([]);
     setAlsoInput("");
     setDescription("");
+    setMates([]);
     setRights(false);
     setResult(undefined);
     setErr(undefined);
@@ -478,6 +597,21 @@ export function Uploader({
           </div>
         )}
 
+        {!busy && step === 1 && phase === "pick" && draft && (
+          <div className="mb-4 rounded-xl bg-sea-50 p-4">
+            <p className="font-semibold">📝 {lang === "en" ? "You have an unfinished photo" : "Имаш недовършена снимка"}{draft.fields.fleet && <span className="num"> · {draft.fields.fleet}</span>}</p>
+            <p className="mt-0.5 text-sm text-muted">{lang === "en" ? "The photo and what you filled in are kept on this device." : "Снимката и попълненото се пазят на това устройство."}</p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <button type="button" onClick={() => resume(draft)} className="min-h-11 rounded-xl bg-sea-500 px-5 font-semibold text-white hover:bg-sea-600">
+                {lang === "en" ? "Continue" : "Продължи"}
+              </button>
+              <button type="button" onClick={() => (setDraft(null), void clearDraft(uid))} className="min-h-11 rounded-xl px-4 font-semibold text-scrapped">
+                {lang === "en" ? "Delete it" : "Изтрий я"}
+              </button>
+            </div>
+          </div>
+        )}
+
         {!busy && step === 1 && phase === "pick" && (
           <label className="flex cursor-pointer flex-col items-center gap-3 rounded-xl border-2 border-dashed border-sea-200 bg-sea-50/50 px-4 py-14 text-center transition hover:border-sea-400">
             <span className="text-4xl" aria-hidden="true">📷</span>
@@ -515,11 +649,16 @@ export function Uploader({
           </div>
         )}
 
+        {!busy && step === 1 && phase === "edit" && source && <PhotoEdit source={source} initial={edit} lang={lang} onCancel={() => setPhase("faces")} onDone={applyEdit} />}
+
         {!busy && step === 1 && phase === "faces" && preview && (
           <div className="space-y-4">
             <p className="text-sm text-muted">{boxes.length ? fmt(u.facesFound, { n: boxes.length }) : u.facesNone}</p>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={preview} alt={u.faceTap} onClick={tapFace} className="w-full cursor-crosshair rounded-xl" />
+            <button type="button" onClick={() => setPhase("edit")} className="min-h-11 w-full rounded-xl border border-line px-4 font-semibold hover:bg-canvas">
+              ✂️ {lang === "en" ? "Straighten and crop" : "Изправи и изрежи"}{isEdited(edit) && " ✓"}
+            </button>
             {similar.length > 0 && (
               <div className="rounded-xl border border-stop/30 bg-sand p-4 text-sm">
                 <p className="font-semibold">{u.duplicateTitle}</p>
@@ -546,7 +685,7 @@ export function Uploader({
                 </ul>
               </div>
             )}
-            <div className="flex gap-3">
+            <div className="flex flex-wrap gap-3">
               <button type="button" onClick={reset} className="rounded-xl border border-line px-5 py-3 font-semibold hover:bg-canvas">
                 {u.back}
               </button>
@@ -801,6 +940,13 @@ export function Uploader({
               <span className="mb-1.5 block text-sm font-medium">{u.description}</span>
               <textarea className={`${input} min-h-24`} value={description} maxLength={500} onChange={(e) => setDescription(e.target.value)} />
             </label>
+            {spotters.length > 0 && (
+              <fieldset>
+                <legend className="mb-1.5 text-sm font-medium">🤝 {u.mates}</legend>
+                <MatePicker options={spotters} value={mates} onChange={setMates} lang={lang} />
+                <p className="mt-1.5 text-sm text-muted">{u.matesHint}</p>
+              </fieldset>
+            )}
             <label className="flex items-start gap-2.5 text-sm">
               <input type="checkbox" checked={rights} onChange={(e) => setRights(e.target.checked)} className="mt-0.5 size-4.5 shrink-0 accent-sea-500" />
               <span>{u.rights}</span>

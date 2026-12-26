@@ -1,12 +1,13 @@
 import "server-only";
 
 import { cache } from "react";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { connection } from "next/server";
 import { redirect } from "next/navigation";
 import { hasSupabase } from "./supabase/env";
 import { createSessionClient } from "./supabase/server";
 import { PERMS, isPerm, type Perm } from "./perms";
+import { VIEW_COOKIE, asView } from "./view-as";
 
 export type OnboardingStep = "consent" | "profile" | "holders" | "tour" | "done";
 
@@ -52,6 +53,8 @@ const PROFILE_COLS ="id,display_name,avatar_url,tiktok,role,locale,age_confirmed
 export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
   if (!hasSupabase) return null;
   await connection(); // винаги при заявка (сесията зависи от часа и бисквитката)
+  const view = asView((await cookies()).get(VIEW_COOKIE)?.value);
+  if (view === "guest") return null;
   const db = await createSessionClient();
   const { data: c } = await db.auth.getClaims();
   const uid = c?.claims?.sub;
@@ -63,6 +66,10 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
     db.auth.getSession(), // само за „потвърден ли е имейлът“ – самоличността идва от проверения JWT
   ]);
   if (!profile) return null;
+
+  // „Виж като спотър“: админът получава само правата на обикновен одобрен спотър
+  const asSpotter = view === "spotter" && profile.role === "admin";
+  if (asSpotter) Object.assign(profile, { role: "spotter", approved: true, roles: null, role_id: null });
 
   // Разрешенията от ролята; без роля → ролята по подразбиране
   let rolePerms = ((profile as unknown as { roles: { perms: string[] } | null }).roles?.perms ?? null) as string[] | null;
@@ -87,8 +94,8 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
     id: uid,
     email: (c.claims.email as string | undefined) ?? "",
     emailConfirmed: confirmed,
-    aal: aal?.currentLevel === "aal2" ? "aal2" : "aal1",
-    needsMfa: aal?.nextLevel === "aal2" && aal.currentLevel !== "aal2",
+    aal: !asSpotter && aal?.currentLevel === "aal2" ? "aal2" : "aal1",
+    needsMfa: !asSpotter && aal?.nextLevel === "aal2" && aal.currentLevel !== "aal2",
     profile: profile as unknown as Profile,
     perms,
   };

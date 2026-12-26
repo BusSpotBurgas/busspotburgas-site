@@ -1,0 +1,60 @@
+// На всеки 15 минути: насрочените новини, чийто час е дошъл, и последните места на колите в София (за картата).
+// Базата (send_due_news) записва известията в камбанката точно веднъж; тук се пращат и на телефоните (push).
+import type { Config } from "@netlify/functions";
+import { createClient } from "@supabase/supabase-js";
+import * as webpush from "web-push";
+import { VAPID_PUBLIC_KEY } from "../../src/lib/push-public";
+import { rememberSofia } from "../../src/lib/sofia-last";
+
+const news = async () => {
+  // двете задачи не зависят една от друга: ако едната се провали, другата пак минава
+  const [sent, cars] = await Promise.allSettled([sendNews(), sofia()]);
+  if (cars.status === "rejected") console.error("sofia:", cars.reason);
+  if (sent.status === "rejected") throw sent.reason;
+  return sent.value;
+};
+
+const sofia = async () => {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.SUPABASE_SECRET_KEY;
+  if (url && key) await rememberSofia(createClient(url, key, { auth: { persistSession: false } }));
+};
+
+const sendNews = async () => {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.SUPABASE_SECRET_KEY;
+  if (!url || !key) return new Response("missing env", { status: 500 });
+  const db = createClient(url, key, { auth: { persistSession: false } });
+  const { data: due, error } = await db.rpc("send_due_news");
+  if (error) {
+    console.error("send_due_news:", error.message);
+    return new Response("db", { status: 500 });
+  }
+  const priv = process.env.VAPID_PRIVATE_KEY;
+  if (!due?.length || !priv) return new Response("ok");
+  webpush.setVapidDetails("mailto:busspotburgas@gmail.com", VAPID_PUBLIC_KEY, priv);
+  for (let from = 0; ; from += 1000) {
+    const { data: subs } = await db.from("push_subscriptions").select("id,user_id,endpoint,p256dh,auth").order("id").range(from, from + 999);
+    const { data: unread } = await db.rpc("unread_counts", { p_ids: [...new Set((subs ?? []).map((s) => s.user_id))] });
+    const badge = new Map(((unread ?? []) as { user_id: string; n: number }[]).map((x) => [x.user_id, x.n]));
+    for (const n of due as { text: string }[]) {
+      await Promise.all(
+        (subs ?? []).map(async (s) => {
+          const payload = JSON.stringify({ title: "busspotburgas", body: `📢 ${n.text}`, url: "/bg/notifications", badge: badge.get(s.user_id) });
+          try {
+            await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload, { TTL: 86400 });
+          } catch (e) {
+            const code = (e as { statusCode?: number }).statusCode;
+            if (code === 404 || code === 410) await db.from("push_subscriptions").delete().eq("id", s.id);
+          }
+        })
+      );
+    }
+    if ((subs ?? []).length < 1000) break;
+  }
+  return new Response("ok");
+};
+
+export default news;
+
+export const config: Config = { schedule: "*/15 * * * *" };

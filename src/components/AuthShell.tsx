@@ -4,7 +4,7 @@ import { BusSilhouette } from "./BusSilhouette";
 /** Страници за вход/регистрация: картина отляво + форма. */
 export function AuthShell({ title, lead, children, footer }: { title: string; lead?: string; children: ReactNode; footer?: ReactNode }) {
   return (
-    <div className="mx-auto grid max-w-5xl gap-8 px-4 py-8 sm:py-12 lg:grid-cols-2 lg:items-center">
+    <div className="mx-auto grid grid-cols-1 max-w-5xl gap-8 px-4 py-8 sm:py-12 lg:grid-cols-2 lg:items-center">
       <div aria-hidden="true" className="relative hidden aspect-[4/5] overflow-hidden rounded-[28px] bg-sea-500 lg:block">
         <div className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-sea-900/40" />
         {/* „Път“ + два автобуса в светли морски тонове, за да се виждат прозорците */}

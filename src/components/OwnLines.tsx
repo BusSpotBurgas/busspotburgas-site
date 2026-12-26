@@ -190,7 +190,7 @@ export function OwnLines({ lang, saved, admin }: { lang: string; saved: OwnLine[
   return (
     <>
       <Defs />
-      <div className="mt-5 grid gap-5 lg:grid-cols-[1fr_22rem]">
+      <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-[1fr_22rem]">
         <div className="min-w-0 space-y-4">
           <div className="site-map relative isolate h-[58dvh] min-h-[380px] overflow-hidden rounded-card">
             <div ref={box} className="size-full" role="application" aria-label={bg ? "Карта на спирките" : "Map of the stops"} />
@@ -289,7 +289,7 @@ export function OwnLines({ lang, saved, admin }: { lang: string; saved: OwnLine[
         <section className="mt-10">
           <h2 className="font-display text-2xl">{bg ? "Линиите на спотърите" : "Lines by spotters"}</h2>
           {!saved.length && <p className="mt-2 text-muted">{bg ? "Още няма публикувани линии. Твоята може да е първата." : "No lines yet. Yours can be the first."}</p>}
-          <ul className="mt-4 grid gap-4 md:grid-cols-2">
+          <ul className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
             {saved.map((x) => {
               const mineVote = x.id in votes ? votes[x.id] : x.my_vote;
               const yes = x.yes - Number(x.my_vote === true) + Number(mineVote === true);

@@ -4,12 +4,15 @@ import { notFound } from "next/navigation";
 import { Footer, Header } from "@/components/Header";
 import { BottomNav, BottomNavView } from "@/components/Nav";
 import { Suspense } from "react";
+import { ViewAsBar } from "@/components/ViewAs";
 import { Presence } from "@/components/Presence";
 import { AutoUpdate } from "@/components/AutoUpdate";
 import { RegisterSW } from "@/components/RegisterSW";
 import { LiveIntro } from "@/components/LiveIntro";
 import { SiteNotices } from "@/components/SiteNotices";
 import { Analytics } from "@/components/Analytics";
+import { ErrorReporter } from "@/components/ErrorReporter";
+import { Usage } from "@/components/Usage";
 import { Snow } from "@/components/Xmas";
 import { getDictionary, hasLocale, locales } from "@/lib/i18n";
 import { CosmeticsProvider } from "@/components/Cosmetics";
@@ -91,12 +94,13 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
             0) Пазим поканата на браузъра за инсталиране – идва веднъж и рано (lib/install.ts) */}
         <script
           dangerouslySetInnerHTML={{
-            __html: `addEventListener("beforeinstallprompt",function(e){e.preventDefault();window.__bip=e;dispatchEvent(new Event("bip"))});try{for(var n=document.head.firstChild;n;){var x=n.nextSibling;if(n.nodeType===8||(n.nodeType===3&&!n.data.trim()))n.remove();n=x}}catch(e){}try{var t=localStorage.getItem("theme");if(t==="dark"||(!t&&matchMedia("(prefers-color-scheme: dark)").matches))document.documentElement.classList.add("dark")}catch(e){}try{var d=new Date();if((d.getMonth()===11||(d.getMonth()===0&&d.getDate()<=7))&&localStorage.getItem("xmas")!=="off")document.documentElement.classList.add("xmas")}catch(e){}`,
+            __html: `var __errs=[];addEventListener("error",function(e){if(__errs&&__errs.length<5)__errs.push(e)});addEventListener("beforeinstallprompt",function(e){e.preventDefault();window.__bip=e;dispatchEvent(new Event("bip"))});try{for(var n=document.head.firstChild;n;){var x=n.nextSibling;if(n.nodeType===8||(n.nodeType===3&&!n.data.trim()))n.remove();n=x}}catch(e){}try{var t=localStorage.getItem("theme");if(t==="dark"||(!t&&matchMedia("(prefers-color-scheme: dark)").matches))document.documentElement.classList.add("dark")}catch(e){}try{var d=new Date();if((d.getMonth()===11||(d.getMonth()===0&&d.getDate()<=7))&&localStorage.getItem("xmas")!=="off")document.documentElement.classList.add("xmas")}catch(e){}`,
           }}
         />
       </head>
       <body className="flex min-h-dvh flex-col">
         <CosmeticsProvider map={cosmetics}>
+        <ViewAsBar lang={lang} />
         <Header lang={lang} t={t} />
         <Suspense>
           <SiteNotices lang={lang} />
@@ -112,7 +116,9 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
         <RegisterSW />
         <Suspense fallback={null}>
           <AutoUpdate />
+          <Usage />
         </Suspense>
+        <ErrorReporter />
         <Presence />
         <Analytics />
       </body>

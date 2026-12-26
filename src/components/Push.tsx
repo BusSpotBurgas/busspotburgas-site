@@ -4,6 +4,7 @@ import { useEffect, useState, useTransition } from "react";
 import type { Dictionary } from "@/lib/i18n";
 import { VAPID_PUBLIC_KEY } from "@/lib/push-public";
 import { markAllReadAction, removePushAction, savePushAction } from "@/lib/social-actions";
+import { setBadge } from "./AppBadge";
 
 function b64ToUint8(base64: string) {
   const pad = "=".repeat((4 - (base64.length % 4)) % 4);
@@ -80,7 +81,7 @@ export function PushToggle({ t }: { t: Dictionary["notif"] }) {
 /** Маркира всички известия като прочетени при отваряне на страницата. */
 export function MarkRead() {
   useEffect(() => {
-    markAllReadAction();
+    void markAllReadAction().then(() => setBadge(0));
   }, []);
   return null;
 }

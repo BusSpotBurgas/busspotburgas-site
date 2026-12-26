@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { BurgasScene } from "@/components/BurgasScene";
 import { BusSilhouette } from "@/components/BusSilhouette";
 import { LedSign } from "@/components/LedSign";
+import { SofiaNow } from "@/components/SofiaNow";
 import { PhotoCard } from "@/components/PhotoCard";
 import { HeroMonthCard, MonthlyBlock } from "@/components/Monthly";
 import { MembersOnly } from "@/components/MembersOnly";
@@ -17,6 +18,16 @@ import { MissionCard } from "@/components/Mission";
 import { getDictionary, hasLocale } from "@/lib/i18n";
 import { getCurrentUser } from "@/lib/auth";
 
+/** Името на сайта за Google – иначе над резултата пише „Netlify“ (developers.google.com/search/docs/appearance/site-names). */
+const SITE = process.env.URL ?? "https://busspotburgas.netlify.app";
+const SITE_NAME = JSON.stringify({
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  name: "busspotburgas",
+  alternateName: ["BusSpot Burgas", new URL(SITE).host],
+  url: `${SITE}/`,
+});
+
 export default async function HomePage({ params }: PageProps<"/[lang]">) {
   const { lang } = await params;
   if (!hasLocale(lang)) notFound();
@@ -30,6 +41,7 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
 
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: SITE_NAME }} />
       <div className="lg:bg-[var(--sc-sky)]">
       <section className="relative mx-auto grid grid-cols-1 max-w-6xl lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:grid-rows-[1fr_auto_auto_1fr] lg:gap-x-14 lg:px-4 lg:pt-10">
         <h1 className="bg-[var(--sc-sky)] px-5 pb-1 pt-7 font-display text-[clamp(1.5rem,7vw,2.6rem)] leading-[1.22] lg:row-start-2 lg:bg-transparent lg:p-0 lg:text-[clamp(2.3rem,3.6vw,3.2rem)]">
@@ -63,6 +75,8 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
       </section>
       <BurgasScene models={fleet.models} className="-mt-8 hidden h-[clamp(230px,21vw,330px)] lg:block" />
       </div>
+
+      <SofiaNow lang={lang} />
 
       {fleet.ok && (
         <p className="mx-auto max-w-6xl px-5 pt-16 font-display text-[clamp(1.25rem,5.4vw,2.2rem)] leading-[1.4] text-muted lg:px-4 lg:pt-24">

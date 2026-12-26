@@ -67,7 +67,7 @@ export function RequestForm({ lang, fleet: initial = "" }: { lang: string; fleet
       }}
     >
       <h2 className="font-display text-lg font-bold">{t.title}</h2>
-      <div className="grid gap-2 sm:grid-cols-[10rem_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-[10rem_minmax(0,1fr)]">
         <input value={fleet} onChange={(e) => setFleet(e.target.value.replace(/\D/g, "").slice(0, 6))} inputMode="numeric" placeholder={t.fleet} aria-label={t.fleet} className={input} required />
         <input value={text} onChange={(e) => setText(e.target.value)} maxLength={200} placeholder={t.text} aria-label={t.text} className={input} required />
       </div>

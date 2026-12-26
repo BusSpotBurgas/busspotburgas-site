@@ -3,6 +3,7 @@
 // Етап 4: push известия (показване + отваряне на правилната страница).
 const CACHE = "busspot-v2";
 const OFFLINE = "/offline.html";
+const SHARED = "busspot-shared"; // снимки, споделени от галерията (взима ги src/lib/shared-photos.ts)
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -14,14 +15,28 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE && k !== SHARED).map((k) => caches.delete(k))))
       .then(() => self.registration.navigationPreload?.enable())
       .then(() => self.clients.claim())
   );
 });
 
+/** Снимките от „Сподели → busspot“ остават на телефона и се отваря качването. */
+async function share(req) {
+  try {
+    const files = (await req.formData()).getAll("photos").filter((f) => f.size);
+    await caches.delete(SHARED);
+    const box = await caches.open(SHARED);
+    await Promise.all(files.map((f, i) => box.put("/shared/" + String(i).padStart(3, "0"), new Response(f, { headers: { "content-type": f.type, "x-name": encodeURIComponent(f.name), "x-at": String(Date.now()) } }))));
+  } catch {
+    // отваряме качването и без снимката
+  }
+  return Response.redirect("/upload", 303);
+}
+
 self.addEventListener("fetch", (event) => {
   const req = event.request;
+  if (req.method === "POST" && new URL(req.url).pathname === "/api/share") return event.respondWith(share(req));
   if (req.method !== "GET" || new URL(req.url).origin !== self.location.origin) return;
 
   // Страници: първо мрежата, без интернет – последната запазена версия или офлайн страницата
@@ -63,6 +78,7 @@ self.addEventListener("push", (event) => {
   } catch {
     data = { body: event.data ? event.data.text() : "" };
   }
+  if (data.badge > 0) event.waitUntil(Promise.resolve(self.navigator.setAppBadge?.(data.badge)).catch(() => {}));
   event.waitUntil(
     self.registration.showNotification(data.title || "busspotburgas", {
       body: data.body || "",

@@ -81,7 +81,7 @@ export async function MonthlyBlock({ lang, t }: { lang: string; t: Dictionary })
   const myVote = voting && user && m.window ? await getMyPotmVote(user.id, m.window.month) : null;
 
   return (
-    <section className="mx-auto grid max-w-6xl gap-4 px-5 pt-10 lg:px-4 lg:grid-cols-[2fr_1fr]">
+    <section className="mx-auto grid grid-cols-1 max-w-6xl gap-4 px-5 pt-10 lg:px-4 lg:grid-cols-[2fr_1fr]">
       <div className="rounded-card border border-line bg-surface p-5 shadow-card">
         <h2 className="font-display text-xl font-bold">🗳 {t.game.potmVote}</h2>
         <p className="mt-1 text-sm text-muted">{voting ? t.game.potmVoteLead : t.game.potmSoon}</p>

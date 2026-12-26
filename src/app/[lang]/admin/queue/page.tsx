@@ -3,11 +3,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { QueueItem, ResolveClaim } from "@/components/QueueItem";
+import { AppealItem } from "@/components/AppealItem";
 import { allRows } from "@/lib/all-rows";
 import { fmt } from "@/lib/fmt";
 import { requireUser } from "@/lib/auth";
 import { getDictionary, hasLocale, type Locale } from "@/lib/i18n";
-import { getAds, getQueue, getRejectNotes } from "@/lib/photos";
+import { getAds, getAppeals, getQueue, getRejectNotes } from "@/lib/photos";
 import { photoStorage } from "@/lib/photo-store";
 import { CommentReview, DescriptionReview, ElectionDecide, ReportResolve } from "@/components/AdminSocial";
 import { getAdminSocialQueue } from "@/lib/social";
@@ -42,7 +43,7 @@ async function Queue({ lang }: { lang: Locale }) {
       </div>
     );
   }
-  const [{ photos, claims, usage }, social, ads, notes] = await Promise.all([getQueue(), getAdminSocialQueue(), getAds(), getRejectNotes(user.id)]);
+  const [{ photos, claims, usage }, social, ads, notes, appeals] = await Promise.all([getQueue(), getAdminSocialQueue(), getAds(), getRejectNotes(user.id), getAppeals(user.id)]);
   const labels = { approve: t.adminQ.approve, reject: t.adminQ.reject };
   // Предизвикателствата, в които участват снимките в опашката
   const chIds = [...new Set(photos.flatMap((p) => p.challenge_ids ?? []))];
@@ -78,6 +79,19 @@ async function Queue({ lang }: { lang: Locale }) {
             <QueueItem key={p.id} p={p} lang={lang} ads={ads} notes={notes} challenges={chMap} prevAd={prevAd[p.vehicle_id] ?? null} t={{ queue: t.queue, reasons: t.reasons, kinds: t.kinds, upload: t.upload, bonuses: t.bonuses, bonusUi: t.bonusUi }} />
           ))}
         </ul>
+      )}
+
+      {appeals.length > 0 && (
+        <section id="appeals" className="scroll-mt-20 rounded-card border border-line bg-surface p-4 shadow-card">
+          <h2 className="mb-3 font-display text-lg font-bold">
+            👀 {lang === "en" ? "Second look requests" : "Молби за втори поглед"} <span className="text-muted">· {appeals.length}</span>
+          </h2>
+          <ul className="divide-y divide-line text-sm">
+            {appeals.map((a) => (
+              <AppealItem key={a.photo.id} a={a} lang={lang} t={{ reasons: t.reasons, kinds: t.kinds, upload: t.upload }} />
+            ))}
+          </ul>
+        </section>
       )}
 
       <section className="rounded-card border border-line bg-surface p-4 shadow-card">

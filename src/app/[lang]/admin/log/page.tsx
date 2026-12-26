@@ -34,6 +34,7 @@ const TABLES: Record<string, string> = {
   photo_comments: "🗨️ Коментар",
   videos: "🎥 Видео",
   reports: "🚩 Сигнал",
+  photo_appeals: "👀 Молба за втори поглед",
   photo_claims: "⚖️ Спор за авторство",
   owner_elections: "🗳 Гласуване за собственик",
   monthly_awards: "🏆 Награда на месеца",
@@ -74,15 +75,17 @@ function summary(r: Row): string {
     case "login": return `влезе в профила (${r.details.method === "google" ? "Google" : "имейл и парола"})`;
     case "news": return `изпрати новина до всички (${r.details.count ?? 0} души): „${show(r.details.text)}“`;
     case "delete_user": return `ИЗТРИ профила на ${a.name ?? "?"}${a.email ? ` (${a.email})` : ""}`;
-    case "delete_photo": return `ИЗТРИ снимка${a.fleet ? ` на ${a.fleet}` : ""}${a.user ? ` от ${a.user}` : ""} – причина: ${r.details.reason ?? "?"}${r.details.note ? ` (${r.details.note})` : ""}${r.details.emailed ? " · имейл до автора" : ""}`;
+    case "delete_photo": return `премести в кошчето снимка${a.fleet ? ` на ${a.fleet}` : ""}${a.user ? ` от ${a.user}` : ""} – причина: ${r.details.reason ?? "?"}${r.details.note ? ` (${r.details.note})` : ""}${r.details.emailed ? " · имейл до автора" : ""}`;
     case "scrap_holders": return `бракува ${a.fleet ?? "?"} и махна титулярите ѝ (${r.details.count ?? 0})`;
   }
   const t = r.target_table ?? "";
   if (t === "photos" && r.action === "update") {
     const st = ch("status");
+    if (st?.to === "approved" && st.from === "rejected") return `върна снимка${a.fleet ? ` на ${a.fleet}` : ""}${a.user ? ` от ${a.user}` : ""}`;
     if (st?.to === "approved") return `одобри снимка${a.fleet ? ` на ${a.fleet}` : ""}${a.user ? ` от ${a.user}` : ""}`;
     if (st?.to === "rejected") return `отказа снимка${a.fleet ? ` на ${a.fleet}` : ""}${a.user ? ` от ${a.user}` : ""}`;
   }
+  if (t === "photo_appeals") return `погледна пак отказана снимка${a.user ? ` от ${a.user}` : ""} и ${ch("status")?.to === "accepted" ? "я одобри" : "остави отказа"}`;
   if (t === "profiles" && r.action === "update") {
     const ap = ch("approved");
     if (ap?.to === true) return `одобри профила на ${a.name ?? "?"}`;
@@ -99,7 +102,7 @@ function summary(r: Row): string {
 function link(r: Row, lang: string): string | null {
   const a = r.details.about ?? {};
   const c = r.details.changes ?? {};
-  if (r.target_table === "photos" && r.target_id && r.action !== "delete") return `/${lang}/photo/${r.target_id}`;
+  if ((r.target_table === "photos" || r.target_table === "photo_appeals") && r.target_id && r.action !== "delete") return `/${lang}/photo/${r.target_id}`;
   if (r.target_table === "profiles" && r.target_id && r.action !== "delete" && r.action !== "delete_user") return `/${lang}/spotter/${r.target_id}`;
   if (r.target_table === "admin_messages") {
     const uid = (c.user_id as string | undefined) ?? null;
@@ -202,7 +205,7 @@ async function Log({ lang, searchParams }: { lang: Locale; searchParams: PagePro
                 {changes.length > 0 && (
                   <details className="mt-1.5">
                     <summary className="cursor-pointer text-xs text-muted">подробно ({changes.length})</summary>
-                    <dl className="mt-1.5 grid gap-x-3 gap-y-0.5 text-xs sm:grid-cols-[auto_1fr]">
+                    <dl className="mt-1.5 grid grid-cols-1 gap-x-3 gap-y-0.5 text-xs sm:grid-cols-[auto_1fr]">
                       {changes.map(([k, v]) => {
                         const fv = r.action === "update" && v && typeof v === "object" && "to" in (v as object) ? (v as { from: unknown; to: unknown }) : null;
                         return [

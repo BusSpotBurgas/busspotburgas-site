@@ -6,6 +6,7 @@ import type { Dictionary, Locale } from "@/lib/i18n";
 import { IconBell, IconSearch } from "./icons";
 import { InstallApp, ThemeToggle } from "./Extras";
 import { XmasToggle } from "./Xmas";
+import { AppBadge } from "./AppBadge";
 import { Logo } from "./Logo";
 import { DesktopMenu, LangSwitch, LangSwitchView, MobileMenu, TopNav, TopNavView, type MenuGroup } from "./Nav";
 import { Avatar } from "./Avatar";
@@ -174,6 +175,7 @@ async function Bell({ lang, label }: { lang: Locale; label: string }) {
       className="relative grid size-8 place-items-center rounded-full text-muted hover:bg-canvas hover:text-ink min-[400px]:size-9"
     >
       <IconBell className="size-5" />
+      {user && <AppBadge count={count} />}
       {count > 0 && (
         <span className="absolute -right-0.5 -top-0.5 grid min-w-4.5 place-items-center rounded-full bg-scrapped px-1 text-[10px] font-bold leading-4.5 text-white">
           {count > 99 ? "99+" : count}

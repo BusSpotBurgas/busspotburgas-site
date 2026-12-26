@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { reportError } from "@/lib/report-error";
 
 /**
  * Картата „София на живо“ (sofia-map/ → public/sofia/karta.html) в собствена рамка, за да не тежи на останалите страници.
@@ -17,6 +18,11 @@ export function SofiaMap({ title, loading, src }: { title: string; loading: stri
     f.allow = "geolocation; screen-wake-lock; web-share; clipboard-write";
     f.className = "absolute inset-0 size-full border-0";
     el.append(f);
+    // рамката е отделна страница – грешките ѝ не стигат до ErrorReporter
+    f.onload = () => {
+      f.contentWindow?.addEventListener("error", (e) => void reportError("map", e.error ?? e.message, e.filename ? `${e.filename}:${e.lineno}:${e.colno}` : ""));
+      f.contentWindow?.addEventListener("unhandledrejection", (e) => void reportError("map", e.reason));
+    };
     return () => f.remove();
   }, [title]);
   return (

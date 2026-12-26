@@ -16,7 +16,9 @@ export function AdminHolders({
   holders,
   users,
   t,
+  onSaved,
 }: {
+  onSaved?: () => void;
   fleet: string;
   holders: { user_id: string; name: string; role: Role }[];
   users: { id: string; name: string }[];
@@ -35,7 +37,7 @@ export function AdminHolders({
     start(async () => {
       const r = await fn();
       setMsg("ok" in r ? t.saved : t.error);
-      if ("ok" in r) router.refresh();
+      if ("ok" in r) (onSaved ?? router.refresh)();
     });
 
   return (

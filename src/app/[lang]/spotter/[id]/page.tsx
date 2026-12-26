@@ -17,7 +17,9 @@ import { CrownBadge } from "@/components/Crown";
 import { SeenBadge } from "@/components/Presence";
 import { getMonthCrowns } from "@/lib/crowns";
 import { ProfileBg } from "@/components/Cosmetics";
+import { PhotoCard } from "@/components/PhotoCard";
 import { Showcase } from "@/components/Showcase";
+import { getMatePhotos } from "@/lib/mates";
 import { fmt } from "@/lib/fmt";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -48,7 +50,7 @@ async function Spotter({ params }: { params: PageProps<"/[lang]/spotter/[id]">["
   ]);
   const p = profile.data;
   if (!p || !p.display_name) notFound();
-  const [game, albums, crowns] = await Promise.all([getSpotterGame(id), getAlbums(id), getMonthCrowns()]);
+  const [game, albums, crowns, together] = await Promise.all([getSpotterGame(id), getAlbums(id), getMonthCrowns(), getMatePhotos(id)]);
   const numbers = ((holders.data ?? []) as unknown as { vehicles: { fleet_number: string; model_id: string } | null }[])
     .map((h) => h.vehicles)
     .filter((v): v is { fleet_number: string; model_id: string } => Boolean(v));
@@ -113,6 +115,27 @@ async function Spotter({ params }: { params: PageProps<"/[lang]/spotter/[id]">["
         <section>
           <h2 className="mb-3 font-display text-xl font-bold">{t.collect.albumsTitle}</h2>
           <AlbumGrid albums={albums} lang={lang} countLabel={t.collect.photosCount} />
+        </section>
+      )}
+
+      {together.length > 0 && (
+        <section>
+          <h2 className="mb-3 font-display text-xl font-bold">🤝 {lang === "bg" ? "Снимано заедно с други" : "Photographed with others"}</h2>
+          <div className="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3">
+            {together.slice(0, 6).map((x) => (
+              <PhotoCard key={x.id} p={x} lang={lang} former={t.photo.formerSpotter} />
+            ))}
+          </div>
+          {together.length > 6 && (
+            <details className="mt-4">
+              <summary className="cursor-pointer font-semibold text-sea-600">{lang === "bg" ? `Още ${together.length - 6}` : `${together.length - 6} more`}</summary>
+              <div className="mt-4 grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3">
+                {together.slice(6).map((x) => (
+                  <PhotoCard key={x.id} p={x} lang={lang} former={t.photo.formerSpotter} />
+                ))}
+              </div>
+            </details>
+          )}
         </section>
       )}
 

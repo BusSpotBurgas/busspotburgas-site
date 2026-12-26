@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { AdminFind } from "@/components/AdminFind";
+import { ViewAsButtons } from "@/components/ViewAs";
 import { AdminAttention } from "@/components/AdminAttention";
 import { MfaEnroll, MfaFactors } from "@/components/Mfa";
 import { requireUser } from "@/lib/auth";
@@ -45,9 +47,15 @@ async function Admin({ lang }: { lang: Locale }) {
   return (
     <div className="mx-auto max-w-3xl space-y-6 px-4 py-8">
       <h1 className="font-display text-3xl font-extrabold">🛡 {t.admin.title}</h1>
+      <AdminFind lang={lang} t={{ holders: t.adminHolders, status: t.status }} />
       <Suspense fallback={<div className="h-32 animate-pulse rounded-card bg-surface" />}>
         <AdminAttention lang={lang} userId={user.id} />
       </Suspense>
+      <ViewAsButtons lang={lang} />
+      <Link href={`/${lang}/admin/trash`} className="flex items-center justify-between rounded-card border border-line bg-surface p-5 shadow-card transition hover:border-sea-300">
+        <span className="font-display text-lg font-bold">🗑 {lang === "bg" ? "Кошче за снимки" : "Photo trash"}</span>
+        <span className="font-semibold text-sea-600">→</span>
+      </Link>
       <Link href={`/${lang}/admin/notices`} className="flex items-center justify-between rounded-card border border-line bg-surface p-5 shadow-card transition hover:border-sea-300">
         <span className="font-display text-lg font-bold">📣 {lang === "bg" ? "Съобщения за сайта (обновяване, новини)" : "Site notices"}</span>
         <span className="font-semibold text-sea-600">→</span>
@@ -58,6 +66,10 @@ async function Admin({ lang }: { lang: Locale }) {
       </Link>
       <Link href={`/${lang}/admin/vehicle-reports`} className="flex items-center justify-between rounded-card border border-line bg-surface p-5 shadow-card transition hover:border-sea-300">
         <span className="font-display text-lg font-bold">⚠️ {lang === "bg" ? "Сигнали за грешни данни" : "Wrong data reports"}</span>
+        <span className="font-semibold text-sea-600">→</span>
+      </Link>
+      <Link href={`/${lang}/admin/ratings`} className="flex items-center justify-between rounded-card border border-line bg-surface p-5 shadow-card transition hover:border-sea-300">
+        <span className="font-display text-lg font-bold">👁 {lang === "bg" ? "Кой е оценил: искания" : "Who rated: requests"}</span>
         <span className="font-semibold text-sea-600">→</span>
       </Link>
       <Link href={`/${lang}/admin/tasks`} className="flex items-center justify-between rounded-card border border-line bg-surface p-5 shadow-card transition hover:border-sea-300">
@@ -110,6 +122,14 @@ async function Admin({ lang }: { lang: Locale }) {
       </Link>
       <Link href={`/${lang}/admin/stats`} className="flex items-center justify-between rounded-card border border-line bg-surface p-5 shadow-card transition hover:border-sea-300">
         <span className="font-display text-lg font-bold">📊 {t.adminStats.title}</span>
+        <span className="font-semibold text-sea-600">→</span>
+      </Link>
+      <Link href={`/${lang}/admin/usage`} className="flex items-center justify-between rounded-card border border-line bg-surface p-5 shadow-card transition hover:border-sea-300">
+        <span className="font-display text-lg font-bold">📱 {lang === "bg" ? "Карта и приложение" : "Map and app use"}</span>
+        <span className="font-semibold text-sea-600">→</span>
+      </Link>
+      <Link href={`/${lang}/admin/errors`} className="flex items-center justify-between rounded-card border border-line bg-surface p-5 shadow-card transition hover:border-sea-300">
+        <span className="font-display text-lg font-bold">🧯 {lang === "bg" ? "Какво се чупи" : "What breaks"}</span>
         <span className="font-semibold text-sea-600">→</span>
       </Link>
       <Link href={`/${lang}/admin/roles`} className="flex items-center justify-between rounded-card border border-line bg-surface p-5 shadow-card transition hover:border-sea-300">

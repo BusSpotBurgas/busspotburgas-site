@@ -4,6 +4,7 @@ import { updateTag } from "next/cache";
 import { after } from "next/server";
 import { getCurrentUser } from "./auth";
 import { layout, sendMail, SITE } from "./mail";
+import { askMates } from "./mates";
 import { deliver, notifyUsers, pingAdmins } from "./notify";
 import {
   BONUSES,
@@ -12,6 +13,7 @@ import {
   FILE_LIMITS,
   LINE_RE,
   MAX_ALSO,
+  MAX_MATES,
   sofiaDay,
   PHOTO_FILES,
   PHOTO_KINDS,
@@ -27,7 +29,7 @@ import * as store from "./photo-store";
 import { logAdmin } from "./admin-log";
 import { createAdminClient, createSessionClient } from "./supabase/server";
 
-export type ActionResult = { ok?: boolean; error?: string; id?: string; status?: string; /** снимката е качена, но „нощна“/„дъждовна“ не се записа */ flagsFailed?: boolean };
+export type ActionResult = { ok?: boolean; error?: string; id?: string; status?: string; /** снимката е качена, но „нощна“/„дъждовна“ не се записа */ flagsFailed?: boolean; /** снимката е качена, но „с кого снима“ не се записа */ matesFailed?: boolean };
 
 const clean = (v: unknown, max: number) => String(v ?? "").trim().replace(/\s+/g, " ").slice(0, max);
 
@@ -144,6 +146,7 @@ async function fanOutApproved(photoId: string, note = "") {
   } catch (e) {
     console.error("fanout:", e);
   }
+  await askMates(photoId);
 }
 
 function refresh() {
@@ -211,6 +214,8 @@ export async function submitPhotoAction(input: {
   also?: string[];
   lat?: number | null;
   lon?: number | null;
+  /** 🤝 с кого е снимано (излизат чак след като потвърдят) */
+  mates?: string[];
 }): Promise<ActionResult> {
   const user = await getCurrentUser();
   if (!user) return { error: "not_authenticated" };
@@ -279,6 +284,13 @@ export async function submitPhotoAction(input: {
 
   const taken = input.takenAt && !isNaN(Date.parse(input.takenAt)) ? new Date(input.takenAt).toISOString() : null;
   await db.from("photo_private").insert({ photo_id: row.id, taken_at: taken });
+  const mates = (Array.isArray(input.mates) ? input.mates : []).filter((x) => typeof x === "string" && UUID_RE.test(x)).slice(0, MAX_MATES);
+  let matesFailed = false;
+  if (mates.length) {
+    const { error: e } = await db.rpc("tag_mates", { p_photo: row.id, p_users: mates });
+    matesFailed = Boolean(e);
+    if (e) console.error("tag_mates:", e.message);
+  }
 
   if (row.status === "approved") {
     // снимка на админа – веднага; ако файловете не станат публични, не оставяме запис със счупена снимка
@@ -307,11 +319,11 @@ export async function submitPhotoAction(input: {
       await notifyNewAd(row.id);
       await pushFulfilledRequests(row.id);
     });
-    return { ok: true, id: row.id, status: row.status, flagsFailed };
+    return { ok: true, id: row.id, status: row.status, flagsFailed, matesFailed };
   } else {
     after(() => pingAdmins()); // push до админите: ново за одобрение
   }
-  return { ok: true, id: row.id, status: row.status };
+  return { ok: true, id: row.id, status: row.status, matesFailed };
 }
 
 /** Авторът поправя отказана/чакаща снимка → отива отново за одобрение. */
@@ -513,10 +525,11 @@ export async function adminDeletePhotoAction(id: string, reason: string, note: s
   const email = row.user_id ? (await admin.auth.admin.getUserById(row.user_id)).data.user?.email ?? null : null;
 
   const db = await createSessionClient(); // през входа на админа – така се записва и в дневника
-  const { error } = await db.from("photos").delete().eq("id", id);
+  // В кошчето за 30 дни: базата пази точките и какво е била снимката (миграция 0053)
+  const { error } = await db.rpc("trash_photo", { p_id: id, p_reason: reason, p_note: why });
   if (error) return { error: "generic" };
-  if (row.user_id) await store.removePrivate(row.user_id, id);
-  await unpublish(id);
+  // Частните файлове остават за връщане. Снимка без автор има само публични файлове, затова те не се пипат.
+  if (row.user_id) await unpublish(id);
   refresh();
   updateTag(`photo:${id}`);
   for (const n of new Set([fleet, ...(row.also_fleet ?? [])])) if (n) updateTag(`vehicle:${n}`);
@@ -548,6 +561,57 @@ export async function adminDeletePhotoAction(id: string, reason: string, note: s
       emailed: Boolean(email),
     });
   });
+  return { ok: true };
+}
+
+/** Връща снимка от кошчето: файловете, точките и статуса ѝ. */
+export async function restorePhotoAction(id: string): Promise<ActionResult> {
+  await requireAdmin();
+  if (!UUID_RE.test(id)) return { error: "generic" };
+  const admin = createAdminClient();
+  const [{ data: t }, { data: p }] = await Promise.all([
+    admin.from("photo_trash").select("was").eq("photo_id", id).maybeSingle(),
+    admin.from("photos").select("user_id,also_fleet,vehicles(fleet_number)").eq("id", id).maybeSingle(),
+  ]);
+  if (!t || !p) return { error: "generic" };
+  const live = (t.was as { status?: string }).status === "approved";
+  const author = p.user_id as string | null;
+  // Първо файловете, после записът – иначе остава видима, но счупена снимка
+  if (live && author) {
+    try {
+      await publish(author, id);
+    } catch (e) {
+      console.error("restore publish:", e);
+      return { error: "generic" };
+    }
+  }
+  const db = await createSessionClient();
+  const { error } = await db.rpc("restore_photo", { p_id: id });
+  if (error) {
+    if (live && author) await unpublish(id).catch(() => {});
+    return { error: "generic" };
+  }
+  const fleet = (p.vehicles as unknown as { fleet_number: string } | null)?.fleet_number ?? "";
+  refresh();
+  updateTag(`photo:${id}`);
+  for (const n of new Set([fleet, ...((p.also_fleet as string[] | null) ?? [])])) if (n) updateTag(`vehicle:${n}`);
+  if (author) after(() => notifyUsers([author], "photo_restored", { fleet, photo: live ? id : undefined }));
+  return { ok: true };
+}
+
+/** Изтрива снимка от кошчето завинаги, заедно с файловете. */
+export async function purgePhotoAction(id: string): Promise<ActionResult> {
+  await requireAdmin();
+  if (!UUID_RE.test(id)) return { error: "generic" };
+  const { data: t } = await createAdminClient().from("photo_trash").select("photo_id,photos(user_id)").eq("photo_id", id).maybeSingle();
+  if (!t) return { error: "generic" };
+  const uid = (t.photos as unknown as { user_id: string | null } | null)?.user_id;
+  const db = await createSessionClient();
+  const { error } = await db.from("photos").delete().eq("id", id);
+  if (error) return { error: "generic" };
+  if (uid) await store.removePrivate(uid, id);
+  await unpublish(id);
+  refresh();
   return { ok: true };
 }
 
@@ -604,17 +668,79 @@ export async function approvePhotoAction(id: string, flags: { night: boolean; ra
   }
   const bonus = await setBonuses(db, id, bonuses);
   refresh();
-  // Известия, push и имейл – след като админът вече е получил отговор
+  announceApproved(id, note, p.user_id, bonus);
+  return { ok: true };
+}
+
+/** Известия, push и имейл за одобрена снимка – след като админът вече е получил отговор. */
+function announceApproved(id: string, note: string, author: string | null, bonus: number | null = 0) {
   after(async () => {
-    if (bonus && p.user_id) {
-      const { data: v } = await db.from("photos").select("vehicles(fleet_number)").eq("id", id).maybeSingle();
-      await notifyUsers([p.user_id], "bonus", { fleet: (v?.vehicles as unknown as { fleet_number: string } | null)?.fleet_number ?? "", photo: id, count: bonus });
+    if (bonus && author) {
+      const { data: v } = await createAdminClient().from("photos").select("vehicles(fleet_number)").eq("id", id).maybeSingle();
+      await notifyUsers([author], "bonus", { fleet: (v?.vehicles as unknown as { fleet_number: string } | null)?.fleet_number ?? "", photo: id, count: bonus });
     }
     await fanOutApproved(id, note);
     await notifyNewAd(id);
     await notifyAuthor(id, "approved", note);
     await pushFulfilledRequests(id);
   });
+}
+
+/** 👀 „Погледнете пак“: спотърът моли друг админ да види отказаната му снимка (веднъж за снимка). */
+export async function askSecondLookAction(id: string, text: string): Promise<ActionResult> {
+  const user = await getCurrentUser();
+  if (!user || !UUID_RE.test(id)) return { error: "generic" };
+  const t = clean(text, 300);
+  if (t.length < 5) return { error: "text" };
+  const db = await createSessionClient();
+  const { error } = await db.rpc("ask_second_look", { p_photo: id, p_text: t });
+  if (error) return { error: error.message.includes("already") ? "already" : "generic" };
+  after(async () => {
+    const admin = createAdminClient();
+    const [{ data: p }, { data: admins }] = await Promise.all([
+      admin.from("photos").select("reviewed_by,vehicles(fleet_number)").eq("id", id).maybeSingle(),
+      admin.from("profiles").select("id").eq("role", "admin"),
+    ]);
+    const all = (admins ?? []).map((a) => a.id as string);
+    const others = all.filter((a) => a !== p?.reviewed_by);
+    await notifyUsers(others.length ? others : all, "appeal_new", { fleet: (p?.vehicles as unknown as { fleet_number: string } | null)?.fleet_number ?? "", author: user.profile.display_name ?? "", text: t });
+  });
+  return { ok: true };
+}
+
+/** 👀 Решението на другия админ. Базата не дава да решава този, който я е отказал. */
+export async function judgeSecondLookAction(id: string, yes: boolean, comment: string, flags: { night: boolean; rain: boolean }): Promise<ActionResult> {
+  await requireAdmin();
+  if (!UUID_RE.test(id)) return { error: "generic" };
+  const note = clean(comment, 300);
+  const db = await createSessionClient();
+  if (yes) {
+    // Файловете стават публични преди одобрението, както при approvePhotoAction
+    const { data: open } = await db.from("photo_appeals").select("user_id").eq("photo_id", id).eq("status", "open").maybeSingle();
+    if (!open) return { error: "gone" };
+    try {
+      await publish(open.user_id as string, id);
+    } catch (e) {
+      console.error("publish:", e);
+      return { error: "generic" };
+    }
+  }
+  const { data: author, error } = await db.rpc("judge_second_look", { p_photo: id, p_yes: yes, p_note: note, p_night: !!flags.night, p_rain: !!flags.rain });
+  if (error) {
+    if (yes) {
+      // може междувременно друг да я е одобрил – тогава файловете остават публични
+      const { data: cur } = await db.from("photos").select("status").eq("id", id).maybeSingle();
+      if (cur && cur.status !== "approved") await unpublish(id).catch(() => {});
+    }
+    return { error: error.message.includes("same_admin") ? "same_admin" : error.message.includes("gone") ? "gone" : "generic" };
+  }
+  refresh();
+  if (yes) announceApproved(id, note, author as string);
+  else
+    after(async () => {
+      const { data: p } = await createAdminClient().from("photos").select("vehicles(fleet_number)").eq("id", id).maybeSingle();
+      await notifyUsers([author as string], "appeal_no", { fleet: (p?.vehicles as unknown as { fleet_number: string } | null)?.fleet_number ?? "", text: note || undefined });
+    });
   return { ok: true };
 }
 

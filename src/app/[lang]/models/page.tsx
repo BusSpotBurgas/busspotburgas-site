@@ -24,18 +24,23 @@ async function getModelRatings() {
   cacheLife("minutes");
   cacheTag("ratings");
   if (!hasSupabase) return new Map<string, ModelStat["rating"]>();
-  const data = await allRows<{ look: number; comfort: number; sound: number; rarity: number; vehicles: { model_id: string } | null }>((a, b) =>
-    createPublicClient().from("vehicle_ratings").select("look,comfort,sound,rarity,vehicles(model_id)").order("vehicle_id").order("user_id").range(a, b)
-  );
-  const acc = new Map<string, { look: number; comfort: number; sound: number; rarity: number; votes: number }>();
+  // Само средните стойности по кола: кой каква оценка е дал не е публично
+  type Row = { vehicle_id: number; votes: number; look: number; comfort: number; sound: number };
+  const [data, vehicles] = await Promise.all([
+    allRows<Row>((a, b) => createPublicClient().from("vehicle_rating_stats").select("vehicle_id,votes,look,comfort,sound").order("vehicle_id").range(a, b)),
+    allRows<{ id: number; model_id: string }>((a, b) => createPublicClient().from("vehicles").select("id,model_id").order("id").range(a, b)),
+  ]);
+  const model = new Map(vehicles.map((v) => [v.id, v.model_id]));
+  const acc = new Map<string, { look: number; comfort: number; sound: number; votes: number }>();
   for (const r of data) {
-    const id = r.vehicles?.model_id;
+    const id = model.get(r.vehicle_id);
     if (!id) continue;
-    const a = acc.get(id) ?? { look: 0, comfort: 0, sound: 0, rarity: 0, votes: 0 };
-    a.look += r.look; a.comfort += r.comfort; a.sound += r.sound; a.rarity += r.rarity; a.votes++;
+    const n = Number(r.votes);
+    const a = acc.get(id) ?? { look: 0, comfort: 0, sound: 0, votes: 0 };
+    a.look += Number(r.look) * n; a.comfort += Number(r.comfort) * n; a.sound += Number(r.sound) * n; a.votes += n;
     acc.set(id, a);
   }
-  return new Map([...acc].map(([id, a]) => [id, { look: a.look / a.votes, comfort: a.comfort / a.votes, sound: a.sound / a.votes, rarity: a.rarity / a.votes, votes: a.votes }]));
+  return new Map([...acc].map(([id, a]) => [id, { look: a.look / a.votes, comfort: a.comfort / a.votes, sound: a.sound / a.votes, votes: a.votes }]));
 }
 
 /** Сравнение на моделите – отворено за всички; оценките виждат само влезлите. */

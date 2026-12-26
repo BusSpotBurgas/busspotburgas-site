@@ -34,11 +34,15 @@ export async function deliver(ids: string[], type: string, data: NotifData, emai
 
   // Push
   if (VAPID_PRIVATE) {
-    const { data: subs } = await db.from("push_subscriptions").select("id,user_id,endpoint,p256dh,auth").in("user_id", ids);
+    const [{ data: subs }, { data: unread }] = await Promise.all([
+      db.from("push_subscriptions").select("id,user_id,endpoint,p256dh,auth").in("user_id", ids),
+      db.rpc("unread_counts", { p_ids: ids }), // за числото върху иконата
+    ]);
+    const badge = new Map(((unread ?? []) as { user_id: string; n: number }[]).map((x) => [x.user_id, x.n]));
     await Promise.all(
       (subs ?? []).map(async (s) => {
         const l = locale.get(s.user_id) ?? "bg";
-        const payload = JSON.stringify({ title: "busspotburgas", body: notifText(type, data, l), url: notifHref(type, data, l) });
+        const payload = JSON.stringify({ title: "busspotburgas", body: notifText(type, data, l), url: notifHref(type, data, l), badge: badge.get(s.user_id) });
         try {
           await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload, { TTL: 86400 });
         } catch (e) {

@@ -54,7 +54,7 @@ export function NoticeForm() {
           </button>
         ))}
       </div>
-      <div className="grid gap-2 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
         {([
           ["maintenance", "🛠 Обновяване", "жълта лента + прозорец"],
           ["info", "📢 Съобщение", "синя лента горе"],
@@ -68,7 +68,7 @@ export function NoticeForm() {
       </div>
       <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} placeholder="Заглавие" className={input} />
       <textarea value={body} onChange={(e) => setBody(e.target.value)} maxLength={500} rows={2} placeholder="Текст (по желание)" className={input} />
-      <div className="grid gap-2 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         <label className="text-sm">
           <span className="mb-1 block text-muted">Кога да излезе</span>
           <select value={start} onChange={(e) => setStart(Number(e.target.value))} className={input}>
@@ -86,7 +86,7 @@ export function NoticeForm() {
           </select>
         </label>
       </div>
-      <div className="grid gap-2 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         <input value={link} onChange={(e) => setLink(e.target.value)} maxLength={300} placeholder="Връзка за копче (по желание), напр. /updates" className={input} />
         <input value={linkLabel} onChange={(e) => setLinkLabel(e.target.value)} maxLength={40} placeholder="Надпис на копчето" className={input} />
       </div>
