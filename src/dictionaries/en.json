@@ -443,6 +443,14 @@
     "also": "Also in the photo"
   },
   "myPhotos": {
+    "ask": "Look again",
+    "askLead": "Think it was rejected by mistake? Explain briefly why and another admin will see it. Only once per photo.",
+    "askPh": "E.g. “The number can be read at the bottom right of the windscreen”",
+    "askSend": "Send request",
+    "askShort": "Write at least a few words.",
+    "askAlready": "There is already a request for this photo.",
+    "askOpen": "Your request was sent. You will get a notification when another admin has seen it.",
+    "askNo": "A second admin looked at it and the rejection stays.",
     "title": "My photos",
     "empty": "You haven't uploaded any photos yet.",
     "reason": "Reason",

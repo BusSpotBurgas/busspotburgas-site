@@ -34,6 +34,7 @@ const TABLES: Record<string, string> = {
   photo_comments: "🗨️ Коментар",
   videos: "🎥 Видео",
   reports: "🚩 Сигнал",
+  photo_appeals: "👀 Молба за втори поглед",
   photo_claims: "⚖️ Спор за авторство",
   owner_elections: "🗳 Гласуване за собственик",
   monthly_awards: "🏆 Награда на месеца",
@@ -84,6 +85,7 @@ function summary(r: Row): string {
     if (st?.to === "approved") return `одобри снимка${a.fleet ? ` на ${a.fleet}` : ""}${a.user ? ` от ${a.user}` : ""}`;
     if (st?.to === "rejected") return `отказа снимка${a.fleet ? ` на ${a.fleet}` : ""}${a.user ? ` от ${a.user}` : ""}`;
   }
+  if (t === "photo_appeals") return `погледна пак отказана снимка${a.user ? ` от ${a.user}` : ""} и ${ch("status")?.to === "accepted" ? "я одобри" : "остави отказа"}`;
   if (t === "profiles" && r.action === "update") {
     const ap = ch("approved");
     if (ap?.to === true) return `одобри профила на ${a.name ?? "?"}`;
@@ -100,7 +102,7 @@ function summary(r: Row): string {
 function link(r: Row, lang: string): string | null {
   const a = r.details.about ?? {};
   const c = r.details.changes ?? {};
-  if (r.target_table === "photos" && r.target_id && r.action !== "delete") return `/${lang}/photo/${r.target_id}`;
+  if ((r.target_table === "photos" || r.target_table === "photo_appeals") && r.target_id && r.action !== "delete") return `/${lang}/photo/${r.target_id}`;
   if (r.target_table === "profiles" && r.target_id && r.action !== "delete" && r.action !== "delete_user") return `/${lang}/spotter/${r.target_id}`;
   if (r.target_table === "admin_messages") {
     const uid = (c.user_id as string | undefined) ?? null;

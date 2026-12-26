@@ -11,10 +11,11 @@ type Item = { icon: string; label: string; n: number; href: string };
 export async function AdminAttention({ lang, userId }: { lang: string; userId?: string }) {
   const bg = lang !== "en";
   // Една заявка за всички бройки (admin_counts) – 13 отделни бавеха панела
-  const [{ data, error }, map, asks] = await Promise.all([
+  const [{ data, error }, map, asks, looks] = await Promise.all([
     createAdminClient().rpc("admin_counts", { p_user: userId ?? null }),
     getPhotoMap().then((m) => m.unplaced.length).catch(() => 0),
     createAdminClient().from("rating_requests").select("id", { count: "exact" }).eq("status", "open").limit(1).then((r) => r.count ?? 0),
+    createAdminClient().from("photo_appeals").select("photo_id", { count: "exact" }).eq("status", "open").limit(1).then((r) => r.count ?? 0),
   ]);
   if (error || !data) {
     console.error("admin_counts", error?.message);
@@ -25,6 +26,7 @@ export async function AdminAttention({ lang, userId }: { lang: string; userId?: 
   const items: Item[] = [
     { icon: "🗂", label: bg ? "Мои задачи" : "My tasks", n: tasks, href: `/${lang}/admin/tasks` },
     { icon: "📥", label: bg ? "Снимки за одобрение" : "Photos to review", n: photos, href: q },
+    { icon: "👀", label: bg ? "Молби за втори поглед" : "Second look requests", n: looks, href: `${q}#appeals` },
     { icon: "👤", label: bg ? "Профили чакат одобрение" : "Profiles waiting", n: users, href: `/${lang}/admin/users` },
     { icon: "💬", label: bg ? "Непрочетени съобщения" : "Unread messages", n: messages, href: `/${lang}/admin/messages` },
     { icon: "⚖️", label: bg ? "Спорове за авторство" : "Authorship disputes", n: claims, href: q },

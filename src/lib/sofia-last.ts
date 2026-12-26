@@ -62,24 +62,59 @@ export function mergeLast(old: Last, now: Last, t: number): Last {
   return out;
 }
 
-/** Обновява sofia/koli.json в Storage (вика се на всеки 15 минути). */
+/** Дневник: ден → колко пъти е гледано (n) и по коя линия кои коли са карали (l). */
+export type Diary = Record<string, { n: number; l: Record<string, string[]> }>;
+const DAYS = 14;
+const dayName = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Sofia" });
+/** Денят тече от 4 до 4 ч., за да остане нощната линия при вечерта, в която е тръгнала. */
+export const diaryDay = (t: number) => dayName.format((t - 4 * 3600) * 1000);
+
+/** Добавя колите, които карат в момента; пазят се последните 14 дни. */
+export function addToDiary(old: Diary, now: Last, t: number): Diary {
+  const day = diaryDay(t);
+  const cur = old[day] ?? { n: 0, l: {} };
+  const l: Record<string, Set<string>> = Object.fromEntries(Object.entries(cur.l).map(([k, v]) => [k, new Set(v)]));
+  for (const [id, [ts, , , line]] of Object.entries(now)) {
+    // стар сигнал не значи, че колата още е на тази линия
+    if (line && ts > t - 1800 && ts < t + 300) (l[line] ??= new Set()).add(id);
+  }
+  const all: Diary = { ...old, [day]: { n: cur.n + 1, l: Object.fromEntries(Object.entries(l).map(([k, v]) => [k, [...v].sort()])) } };
+  const from = diaryDay(t - (DAYS - 1) * 86400);
+  return Object.fromEntries(Object.entries(all).filter(([d]) => d >= from).sort(([a], [b]) => (a < b ? -1 : 1)));
+}
+
+/** Чете файл от sofia/. Празно само ако файлът наистина още го няма; при друга грешка спира, за да не се изтрие старото. */
+async function readBox<T extends object>(db: SupabaseClient, name: string): Promise<T> {
+  const box = db.storage.from("sofia");
+  const { data: list, error } = await box.list("", { search: name });
+  if (error) throw error;
+  if (!list.some((f) => f.name === name)) return {} as T;
+  const { data, error: e } = await box.download(name);
+  if (e) throw e;
+  return JSON.parse(await data.text());
+}
+
+async function writeBox(db: SupabaseClient, name: string, data: object, seconds: number) {
+  const { error } = await db.storage.from("sofia").upload(name, JSON.stringify(data), { contentType: "application/json", cacheControl: String(seconds), upsert: true });
+  if (error) throw error;
+}
+
+/** Обновява sofia/koli.json и sofia/dnevnik.json в Storage (вика се на всеки 15 минути). */
 export async function rememberSofia(db: SupabaseClient) {
   const r = await fetch(FEED, { signal: AbortSignal.timeout(8000) });
   if (!r.ok) throw new Error(`feed ${r.status}`);
   const now = readPositions(new Uint8Array(await r.arrayBuffer()));
   if (!Object.keys(now).length) return 0; // нощем няма коли
-  const box = db.storage.from("sofia");
-  // само ако файлът наистина още го няма се започва от нула; при друга грешка старото не се трие
-  const { data: list, error } = await box.list("", { search: "koli.json" });
-  if (error) throw error;
-  let old: Last = {};
-  if (list.some((f) => f.name === "koli.json")) {
-    const { data, error: e } = await box.download("koli.json");
-    if (e) throw e;
-    old = JSON.parse(await data.text());
-  }
-  const all = mergeLast(old, now, Date.now() / 1000);
-  const { error: up } = await box.upload("koli.json", JSON.stringify(all), { contentType: "application/json", cacheControl: "60", upsert: true });
-  if (up) throw up;
-  return Object.keys(all).length;
+  const t = Date.now() / 1000;
+  const [last, diary] = await Promise.allSettled([
+    readBox<Last>(db, "koli.json").then(async (old) => {
+      const all = mergeLast(old, now, t);
+      await writeBox(db, "koli.json", all, 60);
+      return Object.keys(all).length;
+    }),
+    readBox<Diary>(db, "dnevnik.json").then((old) => writeBox(db, "dnevnik.json", addToDiary(old, now, t), 300)),
+  ]);
+  if (diary.status === "rejected") console.error("dnevnik:", diary.reason);
+  if (last.status === "rejected") throw last.reason;
+  return last.value;
 }

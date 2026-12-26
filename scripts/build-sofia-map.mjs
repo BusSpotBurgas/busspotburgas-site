@@ -2,7 +2,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 
 const read = (f) => readFileSync(new URL(`../sofia-map/${f}`, import.meta.url), "utf8");
-const parts = ["karta-page.js", "karta-plus.js", "bez-liniya.js", "rezhimi.js", "nahodki.js", "nastroyki.js", "idei.js"];
+const parts = ["karta-page.js", "karta-plus.js", "bez-liniya.js", "dnevnik.js", "rezhimi.js", "nahodki.js", "nastroyki.js", "idei.js"];
 const html = read("template.html")
   .replace("/*DATA*/null", () => read("fleet.json").trim())
   .replace("/*KARTA*/", () => parts.map(read).join("\n"));

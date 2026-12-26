@@ -656,17 +656,79 @@ export async function approvePhotoAction(id: string, flags: { night: boolean; ra
   }
   const bonus = await setBonuses(db, id, bonuses);
   refresh();
-  // Известия, push и имейл – след като админът вече е получил отговор
+  announceApproved(id, note, p.user_id, bonus);
+  return { ok: true };
+}
+
+/** Известия, push и имейл за одобрена снимка – след като админът вече е получил отговор. */
+function announceApproved(id: string, note: string, author: string | null, bonus: number | null = 0) {
   after(async () => {
-    if (bonus && p.user_id) {
-      const { data: v } = await db.from("photos").select("vehicles(fleet_number)").eq("id", id).maybeSingle();
-      await notifyUsers([p.user_id], "bonus", { fleet: (v?.vehicles as unknown as { fleet_number: string } | null)?.fleet_number ?? "", photo: id, count: bonus });
+    if (bonus && author) {
+      const { data: v } = await createAdminClient().from("photos").select("vehicles(fleet_number)").eq("id", id).maybeSingle();
+      await notifyUsers([author], "bonus", { fleet: (v?.vehicles as unknown as { fleet_number: string } | null)?.fleet_number ?? "", photo: id, count: bonus });
     }
     await fanOutApproved(id, note);
     await notifyNewAd(id);
     await notifyAuthor(id, "approved", note);
     await pushFulfilledRequests(id);
   });
+}
+
+/** 👀 „Погледнете пак“: спотърът моли друг админ да види отказаната му снимка (веднъж за снимка). */
+export async function askSecondLookAction(id: string, text: string): Promise<ActionResult> {
+  const user = await getCurrentUser();
+  if (!user || !UUID_RE.test(id)) return { error: "generic" };
+  const t = clean(text, 300);
+  if (t.length < 5) return { error: "text" };
+  const db = await createSessionClient();
+  const { error } = await db.rpc("ask_second_look", { p_photo: id, p_text: t });
+  if (error) return { error: error.message.includes("already") ? "already" : "generic" };
+  after(async () => {
+    const admin = createAdminClient();
+    const [{ data: p }, { data: admins }] = await Promise.all([
+      admin.from("photos").select("reviewed_by,vehicles(fleet_number)").eq("id", id).maybeSingle(),
+      admin.from("profiles").select("id").eq("role", "admin"),
+    ]);
+    const all = (admins ?? []).map((a) => a.id as string);
+    const others = all.filter((a) => a !== p?.reviewed_by);
+    await notifyUsers(others.length ? others : all, "appeal_new", { fleet: (p?.vehicles as unknown as { fleet_number: string } | null)?.fleet_number ?? "", author: user.profile.display_name ?? "", text: t });
+  });
+  return { ok: true };
+}
+
+/** 👀 Решението на другия админ. Базата не дава да решава този, който я е отказал. */
+export async function judgeSecondLookAction(id: string, yes: boolean, comment: string, flags: { night: boolean; rain: boolean }): Promise<ActionResult> {
+  await requireAdmin();
+  if (!UUID_RE.test(id)) return { error: "generic" };
+  const note = clean(comment, 300);
+  const db = await createSessionClient();
+  if (yes) {
+    // Файловете стават публични преди одобрението, както при approvePhotoAction
+    const { data: open } = await db.from("photo_appeals").select("user_id").eq("photo_id", id).eq("status", "open").maybeSingle();
+    if (!open) return { error: "gone" };
+    try {
+      await publish(open.user_id as string, id);
+    } catch (e) {
+      console.error("publish:", e);
+      return { error: "generic" };
+    }
+  }
+  const { data: author, error } = await db.rpc("judge_second_look", { p_photo: id, p_yes: yes, p_note: note, p_night: !!flags.night, p_rain: !!flags.rain });
+  if (error) {
+    if (yes) {
+      // може междувременно друг да я е одобрил – тогава файловете остават публични
+      const { data: cur } = await db.from("photos").select("status").eq("id", id).maybeSingle();
+      if (cur && cur.status !== "approved") await unpublish(id).catch(() => {});
+    }
+    return { error: error.message.includes("same_admin") ? "same_admin" : error.message.includes("gone") ? "gone" : "generic" };
+  }
+  refresh();
+  if (yes) announceApproved(id, note, author as string);
+  else
+    after(async () => {
+      const { data: p } = await createAdminClient().from("photos").select("vehicles(fleet_number)").eq("id", id).maybeSingle();
+      await notifyUsers([author as string], "appeal_no", { fleet: (p?.vehicles as unknown as { fleet_number: string } | null)?.fleet_number ?? "", text: note || undefined });
+    });
   return { ok: true };
 }
 

@@ -3,7 +3,7 @@ import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { allRows } from "./all-rows";
 import * as store from "./photo-store";
-import { PHOTO_COLS, UUID_RE, adKey, publicPhotoUrl, saysNoAd, sofiaDay, type PhotoRow } from "./photo-shared";
+import { PHOTO_COLS, UUID_RE, adKey, publicPhotoUrl, saysNoAd, sofiaDay, type Appeal, type PhotoRow } from "./photo-shared";
 import { lineWarnings, type LineWarning } from "./photo-map";
 import { vehicleRarity } from "./rarity";
 import { hasSupabase } from "./supabase/env";
@@ -100,7 +100,36 @@ export async function getMyPhotos(uid: string) {
   const { data: gone } = await db.from("photo_trash").select("photo_id").limit(1000);
   const trash = new Set((gone ?? []).map((g) => g.photo_id as string));
   const mine = rows.filter((r) => !trash.has(r.id));
-  return withPrivatePreviews(db, mine.filter((r) => r.status !== "approved"), mine);
+  const [withUrls, { data: asked, error }] = await Promise.all([
+    withPrivatePreviews(db, mine.filter((r) => r.status !== "approved"), mine),
+    db.from("photo_appeals").select("photo_id,status,note").eq("user_id", uid).limit(1000),
+  ]);
+  if (error) console.error("photo_appeals:", error.message);
+  const appeals = new Map((asked ?? []).map((a) => [a.photo_id as string, { status: a.status, note: a.note } as Appeal]));
+  // undefined = молбите не се заредиха → копчето не се показва; null = още не е молил
+  return withUrls.map((p) => ({ ...p, appeal: error ? undefined : (appeals.get(p.id) ?? null) }));
+}
+
+export type AppealRow = { photo: PhotoRow & { preview?: string }; text: string; created_at: string; by: string | null; mine: boolean };
+
+/** Молбите „Погледнете пак“, които чакат (само за админ – базата пази достъпа). */
+export async function getAppeals(adminId: string): Promise<AppealRow[]> {
+  const db = await createSessionClient();
+  const [{ data, error }, { data: gone }, { count }] = await Promise.all([
+    db.from("photo_appeals").select(`text,created_at,rejected_by,rejecter:profiles!rejected_by(display_name),photos(${PHOTO_COLS})`).eq("status", "open").order("created_at").limit(50),
+    db.from("photo_trash").select("photo_id").limit(1000),
+    db.from("profiles").select("id", { count: "exact" }).eq("role", "admin").neq("id", adminId).limit(1),
+  ]);
+  if (error) {
+    console.error("photo_appeals:", error.message);
+    return [];
+  }
+  type R = { text: string; created_at: string; rejected_by: string | null; rejecter: { display_name: string | null } | null; photos: PhotoRow | null };
+  const trash = new Set((gone ?? []).map((g) => g.photo_id as string));
+  const rows = (data as unknown as R[]).filter((r) => r.photos && !trash.has(r.photos.id));
+  const photos = await withPrivatePreviews(db, rows.map((r) => r.photos as PhotoRow), rows.map((r) => r.photos as PhotoRow));
+  // който е отказал снимката, не решава – освен ако е единственият админ
+  return rows.map((r, i) => ({ photo: photos[i], text: r.text, created_at: r.created_at, by: r.rejecter?.display_name ?? null, mine: r.rejected_by === adminId && (count ?? 0) > 0 }));
 }
 
 export type TrashRow = { id: string; fleet: string; line: string; author: string; preview: string; deleted_at: string; by: string | null; reason: string; note: string | null };

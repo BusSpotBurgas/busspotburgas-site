@@ -138,7 +138,7 @@ export async function exportDataAction(): Promise<string> {
   const mine = (table: string, cols = "*", col = "user_id") => all.from(table).select(cols).eq(col, uid);
   // Редове, които може да станат над 1000 за един човек – на части
   const mineAll = async (table: string, cols = "*") => ({ data: await allRows<unknown>((a, b) => mine(table, cols).order("id").range(a, b)) });
-  const [profile, holders, noHolder, photos, comments, likes, ratings, follows, points, badges, videos, invitesSent, invitesGot, votes, potmVotes, claims, reports, notifications, push, descriptions, usage] =
+  const [profile, holders, noHolder, photos, comments, likes, ratings, follows, points, badges, videos, invitesSent, invitesGot, votes, potmVotes, claims, reports, notifications, push, descriptions, usage, appeals] =
     await Promise.all([
       db.from("profiles").select("*").eq("id", uid).single(),
       db.from("vehicle_holders").select("role,created_at,vehicles(fleet_number,model_id)").eq("user_id", uid),
@@ -161,6 +161,7 @@ export async function exportDataAction(): Promise<string> {
       mine("push_subscriptions", "endpoint,created_at"),
       mine("vehicle_descriptions", "vehicle_id,pending,pending_at", "pending_by"),
       mine("app_usage", "day,app,map_opens,map_at,last_at"),
+      mine("photo_appeals", "photo_id,text,status,note,created_at,decided_at"),
     ]);
   return JSON.stringify(
     {
@@ -194,6 +195,7 @@ export async function exportDataAction(): Promise<string> {
       push_devices: push.data,
       pending_descriptions: descriptions.data,
       app_usage: usage.data,
+      second_look_requests: appeals.data,
     },
     null,
     2

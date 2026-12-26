@@ -46,6 +46,9 @@ const T: Record<string, (d: NotifData, l: L) => string> = {
   photo_deleted: (d, l) => (l === "bg" ? `🗑 Админът изтри снимката ти на ${d.fleet}. Причина: ${d.text ?? "—"}` : `🗑 The admin removed your photo of ${d.fleet}. Reason: ${d.text ?? "—"}`),
   photo_restored: (d, l) => (l === "bg" ? `↩ Админът върна снимката ти на ${d.fleet}` : `↩ The admin restored your photo of ${d.fleet}`),
   photo_rejected: (d, l) => (l === "bg" ? `Снимката ти на ${d.fleet} не е одобрена` : `Your photo of ${d.fleet} was not approved`),
+  appeal_new: (d, l) => (l === "bg" ? `👀 ${d.author} моли за втори поглед на снимката на ${d.fleet}: „${d.text}“` : `👀 ${d.author} asks for a second look at the photo of ${d.fleet}: "${d.text}"`),
+  appeal_no: (d, l) =>
+    l === "bg" ? `👀 Погледнахме пак снимката ти на ${d.fleet}, но остава неодобрена${d.text ? `: „${d.text}“` : ""}` : `👀 We looked again at your photo of ${d.fleet}, but it stays not approved${d.text ? `: "${d.text}"` : ""}`,
   photo_edited: (d, l) => (l === "bg" ? `Админът поправи снимката ти на ${d.fleet}` : `The admin corrected your photo of ${d.fleet}`),
   invite_received: (d, l) => (l === "bg" ? `${d.from} иска да стане ортак на ${d.fleet} 🤝` : `${d.from} wants to co-own ${d.fleet} 🤝`),
   invite_reminder: (d, l) => (l === "bg" ? `Напомняне: ${d.from} чака отговор за ${d.fleet}` : `Reminder: ${d.from} is waiting for an answer about ${d.fleet}`),
@@ -66,6 +69,8 @@ const T: Record<string, (d: NotifData, l: L) => string> = {
   vehicle_scrapped: (d, l) =>
     l === "bg" ? `${d.fleet} е бракувана – избери си друга кола за титуляр` : `${d.fleet} was scrapped – pick another vehicle`,
   news: (d) => `📢 ${d.text ?? ""}`,
+  // проба на админа до самия него – изглежда точно като истинската
+  news_test: (d, l) => T[d.role === "message" ? "message" : "news"](d, l),
   user_pending: (d, l) => (l === "bg" ? `👤 Нов спотър чака одобрение: ${d.author} (${d.text})` : `👤 New spotter waiting for approval: ${d.author} (${d.text})`),
   account_approved: (_d, l) => (l === "bg" ? "✅ Профилът ти е одобрен! Вече имаш пълен достъп – качвай снимки и си избери титуляр." : "✅ Your profile is approved! You now have full access – upload photos and pick a holder vehicle."),
   holder_set: (d, l) =>
@@ -129,7 +134,7 @@ export function notifText(type: string, data: NotifData, lang: L): string {
 }
 
 export function notifHref(type: string, data: NotifData, lang: L): string {
-  if (type === "admin_pending" || type === "queue_waiting") return `/${lang}/admin/queue`;
+  if (type === "admin_pending" || type === "queue_waiting" || type === "appeal_new") return `/${lang}/admin/queue`;
   if (type === "upload_banned") return `/${lang}/messages`;
   if (type === "upload_unbanned") return `/${lang}/upload`;
   if (type === "idea_new") return `/${lang}/admin/ideas`;
@@ -149,7 +154,7 @@ export function notifHref(type: string, data: NotifData, lang: L): string {
   if (type === "badge" || type === "rank") return `/${lang}/me`;
   if (type.startsWith("invite") || type.startsWith("owner_")) return `/${lang}/me#holders-activity`;
   if (type === "vehicle_scrapped") return `/${lang}/settings/holders`;
-  if (type === "photo_rejected" || type === "photo_deleted" || (type === "photo_restored" && !data.photo)) return `/${lang}/me/photos`;
+  if (type === "photo_rejected" || type === "appeal_no" || type === "photo_deleted" || (type === "photo_restored" && !data.photo)) return `/${lang}/me/photos`;
   if (data.photo) return `/${lang}/photo/${data.photo}`;
   if (data.fleet) return `/${lang}/bus/${data.fleet}`;
   return `/${lang}/notifications`;

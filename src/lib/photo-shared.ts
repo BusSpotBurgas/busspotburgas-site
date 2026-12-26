@@ -111,6 +111,9 @@ export type PhotoRow = {
   reviewer?: { display_name: string | null } | null;
 };
 
+/** „Погледнете пак“: молбата за отказана снимка */
+export type Appeal = { status: "open" | "accepted" | "refused" | "closed"; note: string | null };
+
 export const PHOTO_COLS =
   "id,vehicle_id,user_id,author_name,status,kind,line,place,ad,no_ad,challenge_ids,detour,detour_note,new_ad,breakdown,breakdown_note,description,width,height,created_at,reject_reason,reject_note,edited_by_admin,is_night,is_rain,shot_on,also_fleet,lat,lon,bonuses,vehicles(fleet_number,model_id),reviewer:profiles!reviewed_by(display_name)";
 

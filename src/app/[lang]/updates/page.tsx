@@ -79,6 +79,22 @@ const RELEASES: Release[] = [
         textEn: "On the live map of Sofia, vehicles that are no longer on a line stay grey where they were last seen. Tap one to see when that was and which line it ran.",
         href: "/live",
       },
+      {
+        icon: "📖",
+        bg: "Дневник на колата в София",
+        en: "Vehicle diary in Sofia",
+        textBg: "Докосни кола на лайв картата и отвори „Дневник“: виждаш по кои линии е карала всеки ден. Пълни се отсега нататък и пази последните две седмици.",
+        textEn: "Tap a vehicle on the live map and open “Дневник” to see which lines it ran each day. It fills up from now on and keeps the last two weeks.",
+        href: "/live",
+      },
+      {
+        icon: "👀",
+        bg: "Погледнете пак",
+        en: "Look again",
+        textBg: "Ако мислиш, че снимката ти е отказана по грешка, натисни „Погледнете пак“ в „Моите снимки“ и обясни защо. Ще я види друг админ, не този, който я е отказал.",
+        textEn: "If you think your photo was rejected by mistake, press “Look again” in “My photos” and explain why. A different admin will look at it.",
+        href: "/me/photos",
+      },
     ],
   },
   {

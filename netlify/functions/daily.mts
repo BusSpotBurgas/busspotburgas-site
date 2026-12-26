@@ -58,8 +58,11 @@ const daily = async () => {
   // 2) Почистване
   const cutoff = new Date(Date.now() - 30 * 24 * 3600 * 1000).toISOString();
   const { data: old } = await db.from("photos").select("id,user_id").eq("status", "rejected").lt("reviewed_at", cutoff).limit(200);
+  // „Погледнете пак“: докато някой чака отговор, снимката не се трие
+  const { data: asked } = await db.from("photo_appeals").select("photo_id").eq("status", "open").limit(1000);
+  const appealed = new Set((asked ?? []).map((a) => a.photo_id as string));
   let removed = 0;
-  for (const p of old ?? []) {
+  for (const p of (old ?? []).filter((x) => !appealed.has(x.id))) {
     if (r2) {
       try {
         await Promise.all([

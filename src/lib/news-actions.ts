@@ -41,6 +41,17 @@ export async function cancelNewsAction(id: number): Promise<{ ok: true } | { err
   return { ok: true };
 }
 
+/** Проба: същото известие, но само до админа, който го пише. Връща на колко негови устройства е пратено. */
+export async function testNewsAction(text: string, personal: boolean): Promise<{ ok: true; devices: number } | { error: string }> {
+  const user = await newsAdmin();
+  if (!user) return { error: "not_admin" };
+  const clean = String(text ?? "").replace(/\s+/g, " ").trim().slice(0, personal ? 140 : 300); // личните съобщения отиват на телефона до 140 знака
+  if (clean.length < 3) return { error: "empty" };
+  const { count } = await createAdminClient().from("push_subscriptions").select("id", { count: "exact" }).eq("user_id", user.id).limit(1);
+  await notifyUsers([user.id], "news_test", personal ? { text: clean, role: "message" } : { text: clean });
+  return { ok: true, devices: count ?? 0 };
+}
+
 /** Админът изпраща новина до всички (или лично съобщение до един спотър): известие в сайта + push на телефона. */
 export async function sendNewsAction(text: string, to?: string): Promise<{ ok: true; count: number } | { error: string }> {
   const user = await getCurrentUser();
