@@ -236,12 +236,12 @@ export function DesktopMenu({ groups, label, extra }: { groups: MenuGroup[]; lab
         aria-hidden="true"
         tabIndex={-1}
         onClick={() => setOpen(false)}
-        className={`fixed inset-0 top-16 z-40 cursor-default bg-ink/20 backdrop-blur-[2px] transition-opacity duration-300 ${open ? "opacity-100" : "pointer-events-none opacity-0"}`}
+        className={`fixed inset-0 top-16 z-40 cursor-default bg-black/30 transition-opacity duration-300 ${open ? "opacity-100" : "pointer-events-none opacity-0"}`}
       />
 
       <nav
         aria-label={label}
-        className={`absolute right-0 top-[calc(100%+0.9rem)] z-50 w-[min(52rem,calc(100vw-2rem))] origin-top-right rounded-[1.6rem] border border-line bg-surface/95 p-5 shadow-lift backdrop-blur-xl transition-all duration-300 ease-out ${
+        className={`absolute right-0 top-[calc(100%+0.9rem)] z-50 max-h-[calc(100dvh-6rem)] w-[min(66rem,calc(100vw-2rem))] origin-top-right overflow-y-auto overscroll-contain rounded-[1.6rem] border border-line bg-surface p-5 shadow-lift transition-all duration-300 ease-out ${
           open ? "visible translate-y-0 scale-100 opacity-100" : "invisible -translate-y-3 scale-[0.97] opacity-0"
         }`}
       >
@@ -251,7 +251,7 @@ export function DesktopMenu({ groups, label, extra }: { groups: MenuGroup[]; lab
               <p className="mb-2 px-2 text-[11px] font-bold uppercase tracking-[0.14em] text-muted">{g.title}</p>
               <ul className="space-y-1">
                 {g.items.map((it) => {
-                  const delay = 40 + 25 * i++;
+                  const delay = 7 * i++;
                   const active = pathname.startsWith(it.href);
                   return (
                     <li
@@ -261,7 +261,7 @@ export function DesktopMenu({ groups, label, extra }: { groups: MenuGroup[]; lab
                     >
                       <Link
                         href={it.href}
-                        className={`group/item flex items-start gap-2.5 rounded-xl px-2 py-2 transition ${active ? "bg-sea-50 text-sea-700" : "hover:bg-canvas"}`}
+                        className={`group/item flex items-start gap-2.5 rounded-xl px-2 py-1.5 transition ${active ? "bg-sea-50 text-sea-700" : "hover:bg-canvas"}`}
                       >
                         <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-canvas text-lg transition-transform duration-200 group-hover/item:-rotate-6 group-hover/item:scale-110">
                           {it.icon}
