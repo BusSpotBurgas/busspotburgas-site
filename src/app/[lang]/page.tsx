@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import { BurgasScene } from "@/components/BurgasScene";
 import { BusSilhouette } from "@/components/BusSilhouette";
 import { LedSign } from "@/components/LedSign";
+import { NewYearCountdown } from "@/components/NewYear";
 import { SofiaNow } from "@/components/SofiaNow";
 import { PhotoCard } from "@/components/PhotoCard";
 import { HeroMonthCard, MonthlyBlock } from "@/components/Monthly";
@@ -17,6 +19,8 @@ import { HomePoll } from "@/components/HomePoll";
 import { MissionCard } from "@/components/Mission";
 import { getDictionary, hasLocale } from "@/lib/i18n";
 import { getCurrentUser } from "@/lib/auth";
+import { getFirstPhotoWinner, newYearMidnight, newYearOf } from "@/lib/new-year";
+import { sofiaDay } from "@/lib/photo-shared";
 
 /** Името на сайта за Google – иначе над резултата пише „Netlify“ (developers.google.com/search/docs/appearance/site-names). */
 const SITE = process.env.URL ?? "https://busspotburgas.netlify.app";
@@ -75,6 +79,10 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
       </section>
       <BurgasScene models={fleet.models} className="-mt-8 hidden h-[clamp(230px,21vw,330px)] lg:block" />
       </div>
+
+      <Suspense>
+        <NewYear lang={lang} />
+      </Suspense>
 
       <SofiaNow lang={lang} />
 
@@ -163,6 +171,14 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
       </section>
     </>
   );
+}
+
+/** 🎆 Само от 31 декември до 3 януари */
+async function NewYear({ lang }: { lang: string }) {
+  await connection(); // днешната дата – при всяко отваряне
+  const year = newYearOf(sofiaDay());
+  if (!year) return null;
+  return <NewYearCountdown lang={lang} year={year} midnight={newYearMidnight(year)} winner={await getFirstPhotoWinner(year)} />;
 }
 
 /** Влязъл → „Качи снимка“; гост → „Създай профил“. */

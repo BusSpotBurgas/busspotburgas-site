@@ -2,14 +2,14 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, useTransition } from "react";
-import { buyItemAction, equipAction } from "@/lib/shop-actions";
+import { buyItemAction, equipAction, wishAction } from "@/lib/shop-actions";
 import { ADMIN_SET, BADGE_EMOJI, EARNED_HOW, RARITY_UI, SLOTS, TITLES, bgClass, coverClass, frameClass, nameClass, titleText, type Equip, type Rarity, type Slot } from "@/lib/shop";
 import { EARN, GUIDE } from "@/lib/shop-guide";
 import { BusSilhouette } from "./BusSilhouette";
 import { Confetti } from "./GameClient";
-import { DailyChest, GiftModal, type Spotter } from "./ShopExtras";
+import { DailyChest, GiftModal, PromoCode, type Spotter } from "./ShopExtras";
 
-export type ShopItem = { id: string; kind: Slot; name: string; price: number; rarity: Rarity; season: string | null; until: string | null; available: boolean };
+export type ShopItem = { id: string; kind: Slot; name: string; price: number; sale: { old: number; percent: number; ends: string } | null; rarity: Rarity; season: string | null; until: string | null; available: boolean };
 type Earned = { id: string; progress: number; goal: number };
 
 const TABS: { slot: Slot; bg: string; en: string; icon: string; hintBg: string; hintEn: string }[] = [
@@ -75,6 +75,7 @@ export function ShopClient({
   ready,
   isAdmin = false,
   spotters = [],
+  wishes: startWishes = [],
   chestOpened = true,
 }: {
   lang: string;
@@ -89,6 +90,8 @@ export function ShopClient({
   isAdmin?: boolean;
   /** на кого може да се подари */
   spotters?: Spotter[];
+  /** желанията на всички */
+  wishes?: { uid: string; item: string }[];
   /** отворено ли е днешното сандъче */
   chestOpened?: boolean;
 }) {
@@ -97,19 +100,31 @@ export function ShopClient({
   const [coins, setCoins] = useState(startCoins);
   const [owned, setOwned] = useState<string[]>(startOwned);
   const [equip, setEquip] = useState<Equip>(startEquip);
-  const [tab, setTab] = useState<Slot | "admin">("frame");
+  const [tab, setTab] = useState<Slot | "admin" | "wish">("frame");
   const [tryOn, setTryOn] = useState<Partial<Equip>>({});
   const [confirm, setConfirm] = useState<ShopItem | null>(null);
   const [toast, setToast] = useState<{ ok: boolean; t: string } | null>(null);
   const [boom, setBoom] = useState(0);
   const [help, setHelp] = useState(false);
   const [gift, setGift] = useState<ShopItem | null>(null);
+  const [giftTo, setGiftTo] = useState<Spotter | null>(null);
+  const [wishes, setWishes] = useState<string[]>(startWishes.filter((w) => w.uid === me.id).map((w) => w.item));
   const [pending, run] = useTransition();
 
   const look: Equip = { ...equip, ...tryOn };
   const list = useMemo(() => items.filter((i) => (tab === "admin" ? i.season === "admin" : i.kind === tab && i.season !== "admin")), [items, tab]);
   const unlocked = earned.filter((e) => e.progress >= e.goal).map((e) => e.id);
   const fmtUntil = (iso: string) => new Date(iso).toLocaleDateString(bg ? "bg-BG" : "en-GB", { day: "numeric", month: "short", timeZone: "Europe/Sofia" });
+
+  // намалението свършва в полунощ – показва се последният му ден
+  const lastDay = (iso: string) => fmtUntil(new Date(Date.parse(iso) - 1000).toISOString());
+  const onSale = items.filter((i) => i.sale && i.available);
+  const saleEnds = [...new Set(onSale.map((i) => i.sale!.ends))];
+  const itemName = (it: ShopItem) => (it.kind === "title" ? titleText(it.id, lang) : it.kind === "badge" ? `${BADGE_EMOJI[it.id] ?? ""} ${it.name}`.trim() : it.name);
+  const wished = items.filter((i) => wishes.includes(i.id) && !owned.includes(i.id));
+  const others = spotters
+    .map((s) => ({ s, list: items.filter((i) => i.season !== "admin" && startWishes.some((w) => w.uid === s.id && w.item === i.id)) }))
+    .filter((x) => x.list.length);
 
   const flash = (ok: boolean, t: string) => {
     setToast({ ok, t });
@@ -125,14 +140,23 @@ export function ShopClient({
       flash(true, id ? (bg ? "Сложено ✔ Вижда се навсякъде в сайта." : "Equipped ✔ Visible everywhere.") : bg ? "Свалено." : "Removed.");
       router.refresh();
     });
+  const doWish = (it: ShopItem) =>
+    run(async () => {
+      const on = !wishes.includes(it.id);
+      const r = await wishAction(it.id, on).catch(() => ({ error: "generic" }));
+      if ("error" in r)
+        return flash(false, r.error === "too_many" ? (bg ? "До 10 желания. Махни някое." : "Up to 10 wishes. Remove one first.") : r.error === "not_approved" ? (bg ? "Профилът ти още не е одобрен." : "Your profile is not approved yet.") : bg ? "Не стана – опитай пак." : "Failed – try again.");
+      setWishes((w) => (on ? [...w, it.id] : w.filter((x) => x !== it.id)));
+      flash(true, on ? (bg ? "В желанията ти е 💝" : "Added to your wishes 💝") : bg ? "Махнато от желанията." : "Removed from your wishes.");
+    });
   const doBuy = (it: ShopItem) =>
     run(async () => {
-      const r = await buyItemAction(it.id);
+      const r = await buyItemAction(it.id, it.price);
       setConfirm(null);
       if ("error" in r) {
         const msg: Record<string, string> = bg
-          ? { no_coins: "Нямаш достатъчно монети.", owned: "Вече го имаш.", unavailable: "Вече не се продава.", not_approved: "Профилът ти още не е одобрен.", login: "Влез в профила си." }
-          : { no_coins: "Not enough coins.", owned: "You already have it.", unavailable: "No longer on sale.", not_approved: "Your profile is not approved yet.", login: "Log in first." };
+          ? { no_coins: "Нямаш достатъчно монети.", owned: "Вече го имаш.", unavailable: "Вече не се продава.", not_approved: "Профилът ти още не е одобрен.", login: "Влез в профила си.", price_changed: "Намалението свърши. Презареди страницата за новата цена." }
+          : { no_coins: "Not enough coins.", owned: "You already have it.", unavailable: "No longer on sale.", not_approved: "Your profile is not approved yet.", login: "Log in first.", price_changed: "The sale has ended. Reload the page for the new price." };
         return flash(false, msg[r.error] ?? (bg ? "Нещо се обърка." : "Something went wrong."));
       }
       setCoins(r.coins);
@@ -214,6 +238,22 @@ export function ShopClient({
         <p className="rounded-card border border-amber-300 bg-amber-50 p-4 text-sm">{bg ? "Магазинът се подготвя – опитай след малко." : "The shop is getting ready – try again soon."}</p>
       )}
 
+      {onSale.length > 0 && (
+        <p className="rounded-card bg-scrapped/10 p-4 text-sm font-semibold text-ink">
+          🏷 {bg ? `Намаление до -${Math.max(...onSale.map((i) => i.sale!.percent))}%: ${onSale.length} ${onSale.length === 1 ? "предмет" : "предмета"}` : `Sale up to -${Math.max(...onSale.map((i) => i.sale!.percent))}%: ${onSale.length} ${onSale.length === 1 ? "item" : "items"}`}
+          {saleEnds.length === 1 && <span className="font-normal"> · {bg ? "до" : "until"} {lastDay(saleEnds[0])}</span>}
+        </p>
+      )}
+
+      <PromoCode
+        lang={lang}
+        onPrize={(total, c) => {
+          setCoins(total);
+          setBoom((b) => b + 1);
+          flash(true, bg ? `🎟 +${c} ${c === 1 ? "монета" : "монети"}!` : `🎟 +${c} ${c === 1 ? "coin" : "coins"}!`);
+        }}
+      />
+
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[22rem_minmax(0,1fr)]">
         {/* Преглед на профила – как изглеждаш с избраното */}
         <aside className="lg:sticky lg:top-24 lg:self-start">
@@ -268,6 +308,14 @@ export function ShopClient({
                 {bg ? "Диспечерската" : "Dispatch room"}
               </button>
             )}
+            <button
+              type="button"
+              onClick={() => setTab("wish")}
+              className={`order-last flex shrink-0 items-center gap-2 rounded-2xl border px-4 py-2.5 text-sm font-bold transition ${tab === "wish" ? "border-sea-500 bg-sea-500 text-white" : "border-line bg-surface hover:border-sea-300"}`}
+            >
+              <span className="text-lg">💝</span>
+              {bg ? "Желания" : "Wishes"}
+            </button>
             {TABS.map((x) => (
               <button
                 key={x.slot}
@@ -284,7 +332,7 @@ export function ShopClient({
             ))}
           </div>
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-sm text-muted">{tabInfo ? (bg ? tabInfo.hintBg : tabInfo.hintEn) : bg ? "Само за админи. Спотърите го виждат по профила ти, но не могат да го купят." : "For admins only. Spotters see it on your profile but cannot buy it."}</p>
+            <p className="text-sm text-muted">{tabInfo ? (bg ? tabInfo.hintBg : tabInfo.hintEn) : tab === "wish" ? (bg ? "Желанията се виждат от другите спотъри, за да знаят какво да ти подарят." : "Other spotters see your wishes, so they know what to gift you.") : bg ? "Само за админи. Спотърите го виждат по профила ти, но не могат да го купят." : "For admins only. Spotters see it on your profile but cannot buy it."}</p>
             {tab === "admin" && (
               <span className="flex flex-wrap gap-2">
                 <button type="button" onClick={() => setTryOn(ADMIN_SET)} className="min-h-11 rounded-xl border border-line px-4 text-sm font-bold hover:border-sea-300">{bg ? "Пробвай комплекта" : "Try the set"}</button>
@@ -293,7 +341,7 @@ export function ShopClient({
                 </button>
               </span>
             )}
-            {tab !== "admin" && equip[tab] && (
+            {tab !== "admin" && tab !== "wish" && equip[tab] && (
               <button type="button" disabled={pending} onClick={() => doEquip(tab, null)} className="text-sm font-semibold text-scrapped hover:underline">
                 ✕ {bg ? "Свали сложеното" : "Remove equipped"}
               </button>
@@ -337,6 +385,53 @@ export function ShopClient({
             </div>
           )}
 
+          {/* 💝 Моите желания и на другите */}
+          {tab === "wish" && (
+            <div className="space-y-4">
+              {!isAdmin && (
+                <div className="rounded-card border border-line bg-surface p-4">
+                  <h2 className="font-display text-lg font-bold">{bg ? "Моите желания" : "My wishes"}</h2>
+                  {wished.length === 0 ? (
+                    <p className="mt-1 text-sm text-muted">{bg ? "Още нямаш. Натисни „♡ Искам го“ под предмет в магазина." : "None yet. Tap “♡ I want it” under an item in the shop."}</p>
+                  ) : (
+                    <ul className="mt-2 divide-y divide-line text-sm">
+                      {wished.map((it) => (
+                        <li key={it.id} className="flex items-center justify-between gap-3 py-2">
+                          <span className="min-w-0"><b>{itemName(it)}</b> <span className="num whitespace-nowrap text-muted">🪙 {it.price}</span></span>
+                          <button type="button" disabled={pending} onClick={() => doWish(it)} className="min-h-11 shrink-0 px-2 font-semibold text-scrapped">{bg ? "Махни" : "Remove"}</button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              )}
+              <div className="rounded-card border border-line bg-surface p-4">
+                <h2 className="font-display text-lg font-bold">{bg ? "Какво искат другите" : "What others want"}</h2>
+                {others.length === 0 ? (
+                  <p className="mt-1 text-sm text-muted">{bg ? "Още никой не си е пожелал нищо." : "Nobody has made a wish yet."}</p>
+                ) : (
+                  <ul className="mt-2 divide-y divide-line text-sm">
+                    {others.map(({ s, list: want }) => (
+                      <li key={s.id} className="py-3">
+                        <b>{s.name}</b>
+                        <ul>
+                          {want.map((it) => (
+                            <li key={it.id} className="flex items-center justify-between gap-3">
+                              <span className="min-w-0">{itemName(it)} <span className="num whitespace-nowrap text-muted">🪙 {it.price}</span></span>
+                              {(it.available || isAdmin) && (
+                                <button type="button" onClick={() => (setGiftTo(s), setGift(it))} className="min-h-11 shrink-0 px-2 font-semibold text-sea-600">🎁 {bg ? "Подари" : "Gift"}</button>
+                              )}
+                            </li>
+                          ))}
+                        </ul>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </div>
+          )}
+
           {/* Предметите */}
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             {list.map((it) => {
@@ -354,7 +449,8 @@ export function ShopClient({
                     {it.rarity === "legendary" && <span className="pointer-events-none absolute inset-0 bg-gradient-to-tr from-transparent via-amber-200/25 to-transparent opacity-0 transition duration-500 group-hover:opacity-100" />}
                     <div className="flex items-center justify-between gap-1">
                       <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${it.season === "admin" ? "bg-[#0F1B26] text-[#ffb000]" : R.chip}`}>{it.season === "admin" ? (bg ? "Админ" : "Admin") : bg ? R.bg : R.en}</span>
-                      {it.season && it.until && <span className="text-[10px] font-bold text-red-600">🎄 {bg ? "до" : "until"} {fmtUntil(it.until)}</span>}
+                      {it.sale && it.available && <span className="rounded-full bg-[#B42318] px-2 py-0.5 text-[11px] font-bold text-white">-{it.sale.percent}%</span>}
+                      {!it.sale && it.season && it.until && <span className="text-[10px] font-bold text-red-600">🎄 {bg ? "до" : "until"} {fmtUntil(it.until)}</span>}
                     </div>
                     <div className="my-3 grid min-h-20 place-items-center">
                       <ItemVisual it={it} me={me} />
@@ -378,12 +474,17 @@ export function ShopClient({
                           onClick={(e) => (e.stopPropagation(), setConfirm(it))}
                           className={`w-full rounded-xl py-2 text-sm font-bold transition ${can ? "bg-gradient-to-r from-amber-400 to-orange-500 text-white shadow-[0_8px_18px_-10px_rgba(234,88,12,0.9)] hover:brightness-105" : "bg-canvas text-muted"}`}
                         >
-                          🪙 {it.price.toLocaleString("bg-BG")}
+                          🪙 {it.sale && <s className="mr-1 font-semibold opacity-75">{it.sale.old.toLocaleString("bg-BG")}</s>}{it.price.toLocaleString("bg-BG")}
                           {!can && <span className="block text-[10px] font-semibold">{bg ? `липсват ${it.price - coins}` : `${it.price - coins} short`}</span>}
                         </button>
                       )}
+                      {!mine && it.price > 0 && (
+                        <button type="button" disabled={pending} aria-pressed={wishes.includes(it.id)} onClick={(e) => (e.stopPropagation(), doWish(it))} className="mt-1.5 min-h-9 w-full rounded-lg text-xs font-bold text-muted hover:bg-canvas">
+                          {wishes.includes(it.id) ? (bg ? "💝 В желанията" : "💝 In your wishes") : bg ? "♡ Искам го" : "♡ I want it"}
+                        </button>
+                      )}
                       {(it.available || (isAdmin && it.season !== "admin")) && it.price > 0 && spotters.length > 0 && (
-                        <button type="button" onClick={(e) => (e.stopPropagation(), setGift(it))} className="mt-1.5 w-full rounded-lg py-1 text-xs font-bold text-pink-600 hover:bg-pink-50">
+                        <button type="button" onClick={(e) => (e.stopPropagation(), setGiftTo(null), setGift(it))} className="mt-1.5 w-full rounded-lg py-1 text-xs font-bold text-pink-600 hover:bg-pink-50">
                           🎁 {bg ? "Подари на някого" : "Gift to someone"}
                         </button>
                       )}
@@ -431,6 +532,8 @@ export function ShopClient({
           coins={coins}
           lang={lang}
           free={isAdmin}
+          wishers={startWishes.filter((w) => w.item === gift.id).map((w) => w.uid)}
+          start={giftTo}
           onClose={() => setGift(null)}
           onDone={(c, to) => {
             setCoins(c);

@@ -78,6 +78,10 @@ function summary(r: Row): string {
     case "delete_photo": return `премести в кошчето снимка${a.fleet ? ` на ${a.fleet}` : ""}${a.user ? ` от ${a.user}` : ""} – причина: ${r.details.reason ?? "?"}${r.details.note ? ` (${r.details.note})` : ""}${r.details.emailed ? " · имейл до автора" : ""}`;
     case "coins": return `${Number(r.details.count) < 0 ? "махна" : "даде"} ${Math.abs(Number(r.details.count ?? 0))} монети ${Number(r.details.count) < 0 ? "от" : "на"} ${a.name ?? "?"}${r.details.note ? ` („${r.details.note}“)` : ""}`;
     case "gift": return `подари „${r.details.text ?? "?"}“ на ${a.name ?? "?"}${r.details.note ? ` („${r.details.note}“)` : ""}`;
+    case "code_add": return `пусна код за награда ${r.target_id} (${r.details.count ?? 0} монети)`;
+    case "code_stop": return `спря код за награда ${r.target_id}`;
+    case "sale_add": return `пусна намаление -${r.details.count ?? 0}% в магазина`;
+    case "sale_stop": return `спря намаление -${r.details.count ?? 0}% в магазина`;
     case "scrap_holders": return `бракува ${a.fleet ?? "?"} и махна титулярите ѝ (${r.details.count ?? 0})`;
   }
   const t = r.target_table ?? "";
@@ -139,7 +143,7 @@ async function Log({ lang, searchParams }: { lang: Locale; searchParams: PagePro
   if (who) q = q.eq("admin_id", who);
   if (what === "login") q = q.eq("action", "login");
   else if (what === "other") q = q.in("action", ["news", "delete_user", "scrap_holders", "delete_photo"]);
-  else if (what === "coins") q = q.in("action", ["coins", "gift"]);
+  else if (what === "coins") q = q.in("action", ["coins", "gift", "code_add", "code_stop", "sale_add", "sale_stop"]);
   else if (what) q = q.eq("target_table", what);
   if (before) q = q.lt("id", before);
   const [{ data }, { data: admins }] = await Promise.all([q, db.from("profiles").select("id,display_name").eq("role", "admin").order("display_name")]);

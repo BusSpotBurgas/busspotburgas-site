@@ -3,9 +3,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { AdminCoins } from "@/components/AdminCoins";
+import { AdminShopTools } from "@/components/AdminShopTools";
 import { allRows } from "@/lib/all-rows";
 import { requireUser } from "@/lib/auth";
 import { getDictionary, hasLocale, type Locale } from "@/lib/i18n";
+import { isoNow, sofiaDay } from "@/lib/photo-shared";
 import { RARITY_UI, titleText, type Rarity } from "@/lib/shop";
 import { createSessionClient } from "@/lib/supabase/server";
 
@@ -41,7 +43,7 @@ async function Stats({ lang }: { lang: Locale }) {
     return <p className="mx-auto max-w-3xl px-4 py-16 text-center text-muted">{t.admin.notAdmin}</p>;
   }
   const db = await createSessionClient();
-  const [itemsQ, owned, giftsQ, chests, equipQ, peopleQ, balances, manualQ] = await Promise.all([
+  const [itemsQ, owned, giftsQ, chests, equipQ, peopleQ, balances, manualQ, codesQ, salesQ, wishes] = await Promise.all([
     db.from("shop_items").select("id,kind,name_bg,price,rarity,season,active").order("sort"),
     allRows<{ user_id: string; item_id: string; price: number; bought_at: string }>((a, b) =>
       db.from("shop_owned").select("user_id,item_id,price,bought_at").order("bought_at", { ascending: false }).order("user_id").order("item_id").range(a, b)
@@ -51,9 +53,12 @@ async function Stats({ lang }: { lang: Locale }) {
       db.from("coin_bonus").select("user_id,amount,item_id,created_at").like("ref", "chest:%").order("created_at", { ascending: false }).order("user_id").order("ref").range(a, b)
     ),
     db.from("profiles").select("equip_frame,equip_name,equip_cover,equip_title,equip_badge,equip_bg").limit(5000),
-    db.from("profiles").select("id,display_name").not("display_name", "is", null).limit(5000),
+    db.from("profiles").select("id,display_name,approved,role").not("display_name", "is", null).limit(5000),
     allRows<{ user_id: string; coins: number }>((a, b) => db.rpc("admin_coin_balances").range(a, b)),
     db.from("coin_bonus").select("user_id,amount,by_admin,note,created_at").like("ref", "admin:%").order("created_at", { ascending: false }).limit(15),
+    db.from("promo_codes").select("code,amount,max_uses,used,ends_at").order("created_at", { ascending: false }).limit(20),
+    db.from("shop_sales").select("id,item_ids,percent,starts_at,ends_at").gt("ends_at", isoNow()).order("starts_at").limit(50),
+    allRows<{ user_id: string; item_id: string }>((a, b) => db.from("shop_wishes").select("user_id,item_id").order("user_id").order("item_id").range(a, b)),
   ]);
   const items = new Map(((itemsQ.data ?? []) as { id: string; kind: string; name_bg: string; price: number; rarity: Rarity; season: string | null; active: boolean }[]).map((i) => [i.id, i]));
   const name = new Map(((peopleQ.data ?? []) as { id: string; display_name: string }[]).map((p) => [p.id, p.display_name]));
@@ -64,10 +69,24 @@ async function Stats({ lang }: { lang: Locale }) {
   for (const o of owned) has.set(o.user_id, [...(has.get(o.user_id) ?? []), o.item_id]);
   const people = balances
     .filter((b) => b.user_id !== user.id)
-    .map((b) => ({ id: b.user_id, name: name.get(b.user_id) ?? "—", coins: b.coins, owned: has.get(b.user_id) ?? [] }))
+    .map((b) => ({ id: b.user_id, name: name.get(b.user_id) ?? "—", coins: b.coins, owned: has.get(b.user_id) ?? [], wishes: wishes.filter((w) => w.user_id === b.user_id).map((w) => w.item_id) }))
     .sort((a, b) => a.name.localeCompare(b.name, "bg"));
   const giftable = [...items.values()].filter((i) => i.active && i.season !== "admin").map((i) => ({ id: i.id, name: label(i.id), kind: KIND[i.kind] ?? i.kind, price: i.price }));
   const manual = (manualQ.data ?? []) as { user_id: string; amount: number; by_admin: string | null; note: string | null; created_at: string }[];
+
+  const everyone = ((peopleQ.data ?? []) as { id: string; approved: boolean; role: string }[]).filter((p) => p.id !== user.id && (p.approved || p.role === "admin")).length;
+  const now = Date.parse(isoNow());
+  const last = (iso: string) => when(new Date(Date.parse(iso) - 1000).toISOString());
+  const codes = ((codesQ.data ?? []) as { code: string; amount: number; max_uses: number | null; used: number; ends_at: string }[]).map((c) => ({
+    code: c.code, amount: c.amount, max: c.max_uses, used: c.used, until: last(c.ends_at), on: Date.parse(c.ends_at) > now,
+  }));
+  const sales = ((salesQ.data ?? []) as { id: number; item_ids: string[] | null; percent: number; starts_at: string; ends_at: string }[]).map((s) => ({
+    id: s.id,
+    percent: s.percent,
+    what: s.item_ids ? s.item_ids.map(label).join(", ") : "целият магазин",
+    when: `${when(s.starts_at)} – ${last(s.ends_at)}`,
+    state: Date.parse(s.starts_at) <= now ? ("now" as const) : ("soon" as const),
+  }));
 
   const bought = owned.filter((o) => o.price > 0);
   const spent = bought.reduce((s, o) => s + o.price, 0) + gifts.reduce((s, g) => s + g.price, 0);
@@ -97,6 +116,7 @@ async function Stats({ lang }: { lang: Locale }) {
       </Link>
       <h1 className="font-display text-3xl font-extrabold">🛍 Магазин</h1>
       <AdminCoins people={people} items={giftable} />
+      <AdminShopTools items={giftable} count={everyone} codes={codes} sales={sales} today={sofiaDay()} />
       {manual.length > 0 && (
         <section className="rounded-card border border-line bg-surface p-5 shadow-card">
           <h2 className="mb-2 font-display text-lg font-bold">Последно дадени и махнати монети</h2>

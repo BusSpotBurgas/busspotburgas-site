@@ -41,6 +41,22 @@ const RELEASES: Release[] = [
         textBg: "Когато админ поправи снимката ти, известието вече казва какво е сменил, например „линия 3 → 15“.",
         textEn: "When an admin corrects your photo, the notification now says what changed, for example “line 3 → 15”.",
       },
+      {
+        icon: "💝",
+        bg: "Списък с желания",
+        en: "Wish list",
+        textBg: "Натисни „♡ Искам го“ под предмет в магазина и другите ще знаят какво да ти подарят. В раздел „Желания“ виждаш и какво искат останалите.",
+        textEn: "Tap “♡ I want it” under a shop item and others will know what to gift you. The “Wishes” tab also shows what everyone else wants.",
+        href: "/shop",
+      },
+      {
+        icon: "🎟",
+        bg: "Кодове за награда и намаления",
+        en: "Reward codes and sales",
+        textBg: "Видиш ли код от нас, въведи го в магазина и взимаш монети. А когато има намаление, старата цена е зачеркната до новата.",
+        textEn: "When you see a code from us, enter it in the shop to get coins. And during a sale the old price is crossed out next to the new one.",
+        href: "/shop",
+      },
     ],
   },
   {
