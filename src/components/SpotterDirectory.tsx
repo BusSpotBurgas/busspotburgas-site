@@ -27,9 +27,11 @@ export function SpotterDirectory({ spotters, models, ranks, lang, t }: { spotter
       points: (a, b) => b.points - a.points,
       photos: (a, b) => b.photos - a.photos,
       holders: (a, b) => b.holders.length - a.holders.length,
-      name: (a, b) => a.name.localeCompare(b.name, lang === "bg" ? "bg" : "en"),
+      name: () => 0,
     };
-    return [...filtered].sort((a, b) => cmp[sort](a, b) || a.name.localeCompare(b.name));
+    // езикът е изрично: иначе сървърът и телефонът подреждат различно тези с равни точки (грешка #418)
+    const byName = (a: SpotterCard, b: SpotterCard) => a.name.localeCompare(b.name, lang === "bg" ? "bg" : "en");
+    return [...filtered].sort((a, b) => cmp[sort](a, b) || byName(a, b));
   }, [spotters, q, sort, only, lang]);
 
   return (
