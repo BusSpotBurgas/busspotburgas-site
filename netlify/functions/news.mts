@@ -7,9 +7,10 @@ import { VAPID_PUBLIC_KEY } from "../../src/lib/push-public";
 import { rememberSofia } from "../../src/lib/sofia-last";
 
 const news = async () => {
-  // двете задачи не зависят една от друга: ако едната се провали, другата пак минава
-  const [sent, cars] = await Promise.allSettled([sendNews(), sofia()]);
+  // трите задачи не зависят една от друга: ако едната се провали, другата пак минава
+  const [sent, cars, year] = await Promise.allSettled([sendNews(), sofia(), yearPhotos()]);
   if (cars.status === "rejected") console.error("sofia:", cars.reason);
+  if (year.status === "rejected") console.error("year:", year.reason);
   if (sent.status === "rejected") throw sent.reason;
   return sent.value;
 };
@@ -18,6 +19,16 @@ const sofia = async () => {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.SUPABASE_SECRET_KEY;
   if (url && key) await rememberSofia(createClient(url, key, { auth: { persistSession: false } }));
+};
+
+/** 🎆 Първа снимка на новата година и последна на старата – само 1–10 януари */
+const yearPhotos = async () => {
+  const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Sofia" }).format(new Date()).slice(5);
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.SUPABASE_SECRET_KEY;
+  if (day > "01-10" || !url || !key) return;
+  const { error } = await createClient(url, key, { auth: { persistSession: false } }).rpc("decide_year_photos");
+  if (error) throw new Error(error.message);
 };
 
 const sendNews = async () => {

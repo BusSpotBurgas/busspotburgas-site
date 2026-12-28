@@ -1,4 +1,5 @@
 // Текст и връзка за всяко известие (камбанка + push), на BG/EN.
+import { changesText, type EditChange } from "./edit-diff";
 
 export type NotifData = {
   fleet?: string;
@@ -17,6 +18,8 @@ export type NotifData = {
   text?: string;
   /** бележка към подарък */
   note?: string;
+  /** какво е поправил админът */
+  changes?: EditChange[];
   /** статус на идея */
   status?: string;
   /** роля, дадена от админа */
@@ -29,8 +32,8 @@ const RANK_BG: Record<string, string> = { rookie: "Новак", spotter: "Спо
 const RANK_EN: Record<string, string> = { rookie: "Rookie", spotter: "Spotter", veteran: "Veteran", expert: "Expert", legend: "Legend" };
 function badgeText(d: NotifData, l: L) {
   const r = d.ref ?? "";
-  const bg: Record<string, string> = { photos: `${r} снимки`, model: `целият модел`, night: "нощна снимка", rain: "дъждовна снимка", photo_of_month: `снимка на месеца ${r}`, spotter_of_month: `спотър на месеца ${r}` };
-  const en: Record<string, string> = { photos: `${r} photos`, model: "full model", night: "night photo", rain: "rain photo", photo_of_month: `photo of the month ${r}`, spotter_of_month: `spotter of the month ${r}` };
+  const bg: Record<string, string> = { photos: `${r} снимки`, model: `целият модел`, night: "нощна снимка", rain: "дъждовна снимка", photo_of_month: `снимка на месеца ${r}`, spotter_of_month: `спотър на месеца ${r}`, first_photo: `първа снимка на ${r}`, last_photo: `последна снимка на ${r}` };
+  const en: Record<string, string> = { photos: `${r} photos`, model: "full model", night: "night photo", rain: "rain photo", photo_of_month: `photo of the month ${r}`, spotter_of_month: `spotter of the month ${r}`, first_photo: `first photo of ${r}`, last_photo: `last photo of ${r}` };
   return (l === "bg" ? bg : en)[d.badge ?? ""] ?? d.badge ?? "";
 }
 
@@ -49,7 +52,10 @@ const T: Record<string, (d: NotifData, l: L) => string> = {
   appeal_new: (d, l) => (l === "bg" ? `👀 ${d.author} моли за втори поглед на снимката на ${d.fleet}: „${d.text}“` : `👀 ${d.author} asks for a second look at the photo of ${d.fleet}: "${d.text}"`),
   appeal_no: (d, l) =>
     l === "bg" ? `👀 Погледнахме пак снимката ти на ${d.fleet}, но остава неодобрена${d.text ? `: „${d.text}“` : ""}` : `👀 We looked again at your photo of ${d.fleet}, but it stays not approved${d.text ? `: "${d.text}"` : ""}`,
-  photo_edited: (d, l) => (l === "bg" ? `Админът поправи снимката ти на ${d.fleet}` : `The admin corrected your photo of ${d.fleet}`),
+  photo_edited: (d, l) => {
+    const what = changesText(d.changes, l);
+    return (l === "bg" ? `✏️ Админът поправи снимката ти на ${d.fleet}` : `✏️ The admin corrected your photo of ${d.fleet}`) + (what ? `: ${what}` : "");
+  },
   invite_received: (d, l) => (l === "bg" ? `${d.from} иска да стане ортак на ${d.fleet} 🤝` : `${d.from} wants to co-own ${d.fleet} 🤝`),
   invite_reminder: (d, l) => (l === "bg" ? `Напомняне: ${d.from} чака отговор за ${d.fleet}` : `Reminder: ${d.from} is waiting for an answer about ${d.fleet}`),
   invite_answered: (d, l) =>
@@ -116,6 +122,13 @@ const T: Record<string, (d: NotifData, l: L) => string> = {
   new_ad: (d, l) => (l === "bg" ? `🎨 Твоята кола ${d.fleet} е с нова реклама: „${d.text}“` : `🎨 Your bus ${d.fleet} has a new advert: “${d.text}”`),
   photo_of_week: (d, l) => (l === "bg" ? `🏅 Твоята снимка на ${d.fleet} е „Снимка на седмицата“ (${d.count} ${Number(d.count) === 1 ? "глас" : "гласа"})! +20 точки 🎉` : `🏅 Your photo of ${d.fleet} is the Photo of the week (${d.count} votes)! +20 points 🎉`),
   gift: (d, l) => (l === "bg" ? `🎁 ${d.author} ти подари „${d.text}“ от магазина!${d.note ? ` – „${d.note}“` : ""}` : `🎁 ${d.author} gave you “${d.text}” from the shop!${d.note ? ` – “${d.note}”` : ""}`),
+  coins: (d, l) => {
+    const n = Math.abs(Number(d.count ?? 0));
+    const why = d.note ? (l === "bg" ? ` – „${d.note}“` : ` – “${d.note}”`) : "";
+    const take = Number(d.count ?? 0) < 0;
+    if (l === "bg") return (take ? `🪙 Админ махна ${n} ${n === 1 ? "монета" : "монети"} от магазина ти` : `🪙 Получи ${n} ${n === 1 ? "монета" : "монети"} за магазина от админ`) + why;
+    return (take ? `🪙 An admin removed ${n} of your shop coins` : `🪙 An admin gave you ${n} shop coins`) + why;
+  },
   daily_week: (d, l) => (l === "bg" ? `🔥 ${d.count} дни подред в сайта! Бонус +10 точки 🎁` : `🔥 ${d.count} days in a row! Bonus +10 points 🎁`),
   top_month: (d, l) =>
     l === "bg"
@@ -143,7 +156,7 @@ export function notifHref(type: string, data: NotifData, lang: L): string {
   if (type === "task_new" || type === "task_update") return `/${lang}/admin/tasks`;
   if (type === "chronicle_new") return `/${lang}/admin/chronicle`;
   if (type === "top_month" || type === "daily_week") return `/${lang}/me`;
-  if (type === "gift") return `/${lang}/shop`;
+  if (type === "gift" || type === "coins") return `/${lang}/shop`;
   if (type === "rating_ask") return `/${lang}/admin/ratings`;
   if (type.startsWith("rating_")) return `/${lang}/bus/${data.fleet}#ratings`;
   if (type === "vehicle_report") return `/${lang}/admin/vehicle-reports`;

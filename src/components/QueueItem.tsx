@@ -153,6 +153,8 @@ export function QueueItem({
                 ⚠️{" "}
                 {w.kind === "no_line" && fmt(t.queue.warnNoLine, { line: w.line })}
                 {w.kind === "not_on_line" && fmt(t.queue.warnNotOnLine, { line: w.line, stop: w.stop })}
+                {w.kind === "no_trip" && fmt(t.queue.warnNoTrip, { line: w.line, time: w.time, near: w.near })}
+                {w.kind === "no_day" && fmt(t.queue.warnNoDay, { line: w.line, date: w.day.split("-").reverse().join(".") })}
                 {w.kind === "future" && fmt(t.queue.warnFuture, { date: w.date })}
                 {w.kind === "similar" && (
                   <>

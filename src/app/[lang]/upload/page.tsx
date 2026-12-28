@@ -6,7 +6,7 @@ import { Suspense } from "react";
 import { Uploader } from "@/components/Uploader";
 import { can, requireUser } from "@/lib/auth";
 import { getFleet } from "@/lib/fleet";
-import { PLACE_NAMES, getStops } from "@/lib/photo-map";
+import { PLACE_NAMES, STREET_NAMES, getLinePlaces, getStops } from "@/lib/photo-map";
 import { getDictionary, hasLocale, type Locale } from "@/lib/i18n";
 import { fmt } from "@/lib/fmt";
 import { banActive, isoNow, sofiaDay } from "@/lib/photo-shared";
@@ -28,7 +28,7 @@ export default async function UploadPage({ params, searchParams }: PageProps<"/[
 
 async function Upload({ lang, searchParams }: { lang: Locale; searchParams: PageProps<"/[lang]/upload">["searchParams"] }) {
   const user = await requireUser(lang, `/${lang}/upload`);
-  const [t, fleet, sp, stops, ads] = await Promise.all([getDictionary(lang), getFleet(), searchParams, getStops(), getAds()]);
+  const [t, fleet, sp, stops, ads, linePlaces] = await Promise.all([getDictionary(lang), getFleet(), searchParams, getStops(), getAds(), getLinePlaces().catch(() => ({}))]);
   if (!can(user, "upload")) {
     return (
       <div className="mx-auto max-w-md px-4 py-16 text-center">
@@ -99,7 +99,15 @@ async function Upload({ lang, searchParams }: { lang: Locale; searchParams: Page
   }));
   const pausedUntil = (pauseQ.data?.[0]?.ends_at as string | undefined) ?? null;
   const pre = typeof sp.bus === "string" && vehicles.some((v) => v.fleet_number === sp.bus) ? sp.bus : undefined;
+  // 🎆 от 30 декември до 2 януари: кой ще качи първата снимка на новата година
+  const newYear = today.slice(5) >= "12-30" ? Number(today.slice(0, 4)) + 1 : today.slice(5) <= "01-02" ? Number(today.slice(0, 4)) : null;
   return (
+    <>
+    {newYear && (
+      <p className="mx-auto mt-6 max-w-2xl px-4">
+        <span className="block rounded-xl border border-line bg-surface p-3 text-sm shadow-card">🎆 {fmt(t.upload.firstPhoto, { year: newYear })}</span>
+      </p>
+    )}
     <Uploader
       t={{ upload: t.upload, kinds: t.kinds }}
       lang={lang}
@@ -108,12 +116,15 @@ async function Upload({ lang, searchParams }: { lang: Locale; searchParams: Page
       isAdmin={user.profile.role === "admin" && user.aal === "aal2"}
       vehicles={vehicles}
       initialFleet={pre}
-      stops={[...new Set([...PLACE_NAMES, ...stops.map((s) => s.name)])].sort((a, b) => a.localeCompare(b, "bg"))}
+      stops={stops.map((s) => s.name).sort((a, b) => a.localeCompare(b, "bg"))}
+      streets={[...STREET_NAMES, ...PLACE_NAMES]}
+      linePlaces={linePlaces}
       ads={ads}
       challenges={challenges}
       pausedUntil={pausedUntil}
       watermarkOpts={watermark}
       spotters={mates.filter((m) => m.id !== user.id)}
     />
+    </>
   );
 }

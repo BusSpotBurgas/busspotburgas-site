@@ -4,7 +4,8 @@ import { cacheLife, cacheTag } from "next/cache";
 import { allRows } from "./all-rows";
 import * as store from "./photo-store";
 import { PHOTO_COLS, UUID_RE, adKey, publicPhotoUrl, saysNoAd, sofiaDay, type Appeal, type PhotoRow } from "./photo-shared";
-import { lineWarnings, type LineWarning } from "./photo-map";
+import { lineWarnings, tripWarnings, type LineWarning } from "./photo-map";
+import type { TripWarning } from "./trip-check";
 import { vehicleRarity } from "./rarity";
 import { hasSupabase } from "./supabase/env";
 import { createPublicClient, createSessionClient } from "./supabase/server";
@@ -305,6 +306,7 @@ export async function getTopVehicles(period: TopPeriod, limit = 10): Promise<Top
 
 export type QueueWarning =
   | LineWarning
+  | TripWarning
   | { kind: "future"; date: string }
   | { kind: "similar"; photo_id: string; fleet: string; author: string };
 
@@ -317,11 +319,18 @@ async function queueWarnings(
   const out = new Map<string, QueueWarning[]>();
   if (!rows.length) return out;
   const add = (id: string, w: QueueWarning) => out.set(id, [...(out.get(id) ?? []), w]);
-  const [lines, { data: hashes }] = await Promise.all([
+  // часът се гледа само ако е от самата снимка и датата не е сменена на ръка; в гаража разписание няма
+  const timed = rows.flatMap((r) => {
+    const at = takenAt.get(r.id);
+    return at && !r.detour && r.kind !== "depot" && (!r.shot_on || r.shot_on === sofiaDay(at)) ? [{ id: r.id, line: r.line, takenAt: at }] : [];
+  });
+  const [lines, trips, { data: hashes }] = await Promise.all([
     lineWarnings(rows.filter((r) => !r.detour).map((r) => ({ id: r.id, line: r.line, place: r.place }))).catch(() => new Map<string, LineWarning>()),
+    tripWarnings(timed).catch(() => new Map<string, TripWarning>()),
     db.from("photos").select("id,dhash").in("id", rows.map((r) => r.id)),
   ]);
   for (const [id, w] of lines) add(id, w);
+  for (const [id, w] of trips) add(id, w);
   for (const r of rows) {
     // датата на снимане (посочена или от самата снимка) е след качването
     const uploaded = sofiaDay(r.created_at);

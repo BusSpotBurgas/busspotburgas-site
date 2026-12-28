@@ -1,5 +1,6 @@
 "use server";
 
+import { changesText, editChanges, type EditChange } from "./edit-diff";
 import { updateTag } from "next/cache";
 import { after } from "next/server";
 import { getCurrentUser } from "./auth";
@@ -450,7 +451,7 @@ const REASON_TEXT: Record<RejectReason, { bg: string; en: string }> = {
   other: { bg: "друго", en: "other" },
 };
 
-async function notifyAuthor(photoId: string, kind: "approved" | "rejected" | "edited", note = "") {
+async function notifyAuthor(photoId: string, kind: "approved" | "rejected" | "edited", note = "", changes: EditChange[] = []) {
   try {
     const admin = createAdminClient();
     const { data: p } = await admin
@@ -475,7 +476,7 @@ async function notifyAuthor(photoId: string, kind: "approved" | "rejected" | "ed
     const lang = en ? "en" : "bg";
     const t = {
       approved: { s: en ? `Your photo of ${num} is approved` : `Снимката ти на ${num} е одобрена`, l: en ? "It is now visible to everyone." : "Вече се вижда от всички." },
-      edited: { s: en ? `The admin corrected your photo of ${num}` : `Админът поправи снимката ти на ${num}`, l: en ? `The photo details were corrected (now: vehicle ${num}, line ${row.line}).` : `Данните на снимката бяха поправени (сега: кола ${num}, линия ${row.line}).` },
+      edited: { s: en ? `The admin corrected your photo of ${num}` : `Админът поправи снимката ти на ${num}`, l: `${en ? "What changed" : "Какво е сменено"}: ${changesText(changes, lang)}.` },
       rejected: {
         s: en ? `Your photo of ${num} was not approved` : `Снимката ти на ${num} не е одобрена`,
         l: `${en ? "Reason" : "Причина"}: ${row.reject_reason ? REASON_TEXT[row.reject_reason][lang] : "—"}${row.reject_note ? ` – ${row.reject_note}` : ""}`,
@@ -811,7 +812,7 @@ export async function adminEditPhotoAction(id: string, input: AdminPhotoEdit): P
   if (point === "bad") return { error: "generic" };
   const adv = adFields(input.ad, input.noAd);
   if ("error" in adv) return adv;
-  const { data: before } = await db.from("photos").select("user_id,status,also_fleet,vehicles(fleet_number)").eq("id", id).maybeSingle();
+  const { data: before } = await db.from("photos").select("user_id,status,line,kind,place,ad,description,shot_on,lat,lon,also_fleet,vehicles(fleet_number)").eq("id", id).maybeSingle();
   if (!before) return { error: "generic" };
   const { error } = await db
     .from("photos")
@@ -828,8 +829,15 @@ export async function adminEditPhotoAction(id: string, input: AdminPhotoEdit): P
     for (const n of new Set([...also, ...((before.also_fleet as string[] | null) ?? [])])) updateTag(`vehicle:${n}`);
   }
   after(async () => {
-    await notifyUsers([before.user_id as string | null], "photo_edited", { fleet, photo: id });
-    await notifyAuthor(id, "edited");
+    const pin = (lat: unknown, lon: unknown) => (lat == null || lon == null ? "" : `${lat},${lon}`);
+    const list = (x: unknown) => ((x as string[] | null) ?? []).join(", ");
+    const changes = editChanges(
+      { fleet: (before.vehicles as unknown as { fleet_number: string } | null)?.fleet_number ?? "", line: before.line, kind: before.kind, place: before.place, ad: before.ad ?? "", shotOn: before.shot_on ?? "", also: list(before.also_fleet), description: before.description ?? "", point: pin(before.lat, before.lon) },
+      { fleet, line, kind, place, ad: adv.ad ?? "", shotOn: shotOn ?? "", also: list(also), description: clean(input.description, 500), point: pin(point.lat, point.lon) }
+    );
+    if (!changes.length) return; // натиснато е „Запази“, без да е сменено нещо
+    await notifyUsers([before.user_id as string | null], "photo_edited", { fleet, photo: id, changes });
+    await notifyAuthor(id, "edited", "", changes);
   });
   return { ok: true };
 }
