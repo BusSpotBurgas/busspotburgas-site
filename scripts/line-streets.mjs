@@ -18,7 +18,9 @@ const nice = (n) => {
 };
 // една и съща улица понякога е записана и с „бул.“, и без – булевардът печели
 const all = elements.filter((e) => e.type === "way" && e.geometry && !/^\d+$/.test(e.tags.name) && e.tags.name !== "Петко Р"); // недописано име в OpenStreetMap
-const bul = new Set(all.map((e) => nice(e.tags.name)).filter((n) => n.startsWith("бул. ")).map((n) => n.slice(5)));
+// В OpenStreetMap тези булеварди са без „бул.“; спотърите ги пишат така
+const BUL = ["Иван Вазов", "Сан Стефано", "Христо Ботев", "Княгиня Мария Луиза", "Проф. Яким Якимов", "Янко Комитов", "Тодор Александров"];
+const bul = new Set([...BUL, ...all.map((e) => nice(e.tags.name)).filter((n) => n.startsWith("бул. ")).map((n) => n.slice(5))]);
 const name = (n) => { const s = nice(n); return s.startsWith("ул. ") && bul.has(s.slice(4)) ? `бул. ${s.slice(4)}` : s; };
 
 const cell = (x, y) => `${Math.floor(x / 50)},${Math.floor(y / 50)}`;

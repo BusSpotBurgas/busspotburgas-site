@@ -300,6 +300,7 @@
     "linePlaceholder": "e.g. 5, B1, T1 or \"depot\"",
     "place": "Place",
     "placePlaceholder": "e.g. \"Vazrazhdane\" stop",
+    "firstPhoto": "Whoever first uploads a photo taken after midnight on 1 January gets the “First photo of {year}” badge for good.",
     "spotAsk": "Where was the bus?",
     "spotStop": "At a stop",
     "spotStreet": "Not at a stop",
@@ -487,6 +488,8 @@
   "queue": {
     "warnNoLine": "Line {line} is not in the Burgasbus timetables.",
     "warnNotOnLine": "Line {line} does not pass \"{stop}\" according to its route.",
+    "warnNoTrip": "Taken at {time}, but by the timetable line {line} has no trip then. The nearest one departs at {near}.",
+    "warnNoDay": "By the timetable line {line} does not run on that day ({date}).",
     "warnFuture": "The shooting date ({date}) is after the upload.",
     "warnSimilar": "Looks like an existing photo: {fleet} by {author}.",
     "warnSimilarOpen": "Open it →",
@@ -634,7 +637,9 @@
       "night": "Night photo",
       "rain": "Rain photo",
       "photo_of_month": "Photo of the month {ref}",
-      "spotter_of_month": "Spotter of the month {ref}"
+      "spotter_of_month": "Spotter of the month {ref}",
+      "first_photo": "First photo of {ref}",
+      "last_photo": "Last photo of {ref}"
     },
     "rankingsTitle": "Rankings",
     "rankingsLead": "Who is the most active Burgasbus spotter?",

@@ -99,7 +99,15 @@ async function Upload({ lang, searchParams }: { lang: Locale; searchParams: Page
   }));
   const pausedUntil = (pauseQ.data?.[0]?.ends_at as string | undefined) ?? null;
   const pre = typeof sp.bus === "string" && vehicles.some((v) => v.fleet_number === sp.bus) ? sp.bus : undefined;
+  // 🎆 от 30 декември до 2 януари: кой ще качи първата снимка на новата година
+  const newYear = today.slice(5) >= "12-30" ? Number(today.slice(0, 4)) + 1 : today.slice(5) <= "01-02" ? Number(today.slice(0, 4)) : null;
   return (
+    <>
+    {newYear && (
+      <p className="mx-auto mt-6 max-w-2xl px-4">
+        <span className="block rounded-xl border border-line bg-surface p-3 text-sm shadow-card">🎆 {fmt(t.upload.firstPhoto, { year: newYear })}</span>
+      </p>
+    )}
     <Uploader
       t={{ upload: t.upload, kinds: t.kinds }}
       lang={lang}
@@ -117,5 +125,6 @@ async function Upload({ lang, searchParams }: { lang: Locale; searchParams: Page
       watermarkOpts={watermark}
       spotters={mates.filter((m) => m.id !== user.id)}
     />
+    </>
   );
 }

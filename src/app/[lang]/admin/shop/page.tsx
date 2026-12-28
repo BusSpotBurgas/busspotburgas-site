@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { AdminCoins } from "@/components/AdminCoins";
 import { allRows } from "@/lib/all-rows";
 import { requireUser } from "@/lib/auth";
 import { getDictionary, hasLocale, type Locale } from "@/lib/i18n";
@@ -40,8 +41,8 @@ async function Stats({ lang }: { lang: Locale }) {
     return <p className="mx-auto max-w-3xl px-4 py-16 text-center text-muted">{t.admin.notAdmin}</p>;
   }
   const db = await createSessionClient();
-  const [itemsQ, owned, giftsQ, chests, equipQ, peopleQ] = await Promise.all([
-    db.from("shop_items").select("id,kind,name_bg,price,rarity"),
+  const [itemsQ, owned, giftsQ, chests, equipQ, peopleQ, balances, manualQ] = await Promise.all([
+    db.from("shop_items").select("id,kind,name_bg,price,rarity,season,active").order("sort"),
     allRows<{ user_id: string; item_id: string; price: number; bought_at: string }>((a, b) =>
       db.from("shop_owned").select("user_id,item_id,price,bought_at").order("bought_at", { ascending: false }).order("user_id").order("item_id").range(a, b)
     ),
@@ -51,11 +52,22 @@ async function Stats({ lang }: { lang: Locale }) {
     ),
     db.from("profiles").select("equip_frame,equip_name,equip_cover,equip_title,equip_badge,equip_bg").limit(5000),
     db.from("profiles").select("id,display_name").not("display_name", "is", null).limit(5000),
+    allRows<{ user_id: string; coins: number }>((a, b) => db.rpc("admin_coin_balances").range(a, b)),
+    db.from("coin_bonus").select("user_id,amount,by_admin,note,created_at").like("ref", "admin:%").order("created_at", { ascending: false }).limit(15),
   ]);
-  const items = new Map(((itemsQ.data ?? []) as { id: string; kind: string; name_bg: string; price: number; rarity: Rarity }[]).map((i) => [i.id, i]));
+  const items = new Map(((itemsQ.data ?? []) as { id: string; kind: string; name_bg: string; price: number; rarity: Rarity; season: string | null; active: boolean }[]).map((i) => [i.id, i]));
   const name = new Map(((peopleQ.data ?? []) as { id: string; display_name: string }[]).map((p) => [p.id, p.display_name]));
   const gifts = (giftsQ.data ?? []) as { from_user: string | null; to_user: string; item_id: string; price: number; note: string | null; created_at: string }[];
   const label = (id: string) => (items.get(id)?.kind === "title" ? titleText(id, "bg") : items.get(id)?.name_bg ?? id);
+
+  const has = new Map<string, string[]>();
+  for (const o of owned) has.set(o.user_id, [...(has.get(o.user_id) ?? []), o.item_id]);
+  const people = balances
+    .filter((b) => b.user_id !== user.id)
+    .map((b) => ({ id: b.user_id, name: name.get(b.user_id) ?? "—", coins: b.coins, owned: has.get(b.user_id) ?? [] }))
+    .sort((a, b) => a.name.localeCompare(b.name, "bg"));
+  const giftable = [...items.values()].filter((i) => i.active && i.season !== "admin").map((i) => ({ id: i.id, name: label(i.id), kind: KIND[i.kind] ?? i.kind, price: i.price }));
+  const manual = (manualQ.data ?? []) as { user_id: string; amount: number; by_admin: string | null; note: string | null; created_at: string }[];
 
   const bought = owned.filter((o) => o.price > 0);
   const spent = bought.reduce((s, o) => s + o.price, 0) + gifts.reduce((s, g) => s + g.price, 0);
@@ -83,7 +95,24 @@ async function Stats({ lang }: { lang: Locale }) {
       <Link href={`/${lang}/admin`} className="text-sm font-semibold text-sea-600 hover:underline">
         ← {t.admin.title}
       </Link>
-      <h1 className="font-display text-3xl font-extrabold">🛍 Статистика на магазина</h1>
+      <h1 className="font-display text-3xl font-extrabold">🛍 Магазин</h1>
+      <AdminCoins people={people} items={giftable} />
+      {manual.length > 0 && (
+        <section className="rounded-card border border-line bg-surface p-5 shadow-card">
+          <h2 className="mb-2 font-display text-lg font-bold">Последно дадени и махнати монети</h2>
+          <ul className="divide-y divide-line text-sm">
+            {manual.map((m, i) => (
+              <li key={i} className="flex flex-wrap justify-between gap-x-3 py-1.5">
+                <span>
+                  <b>{name.get(m.user_id) ?? "—"}</b> <span className={`num font-bold ${m.amount < 0 ? "text-scrapped" : "text-run"}`}>{m.amount > 0 ? "+" : "−"}{Math.abs(m.amount)}</span>
+                  {m.note && <span className="text-muted"> „{m.note}“</span>}
+                </span>
+                <span className="text-xs text-muted">{(m.by_admin && name.get(m.by_admin)) || "—"} · {when(m.created_at)}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Card icon="🛒" n={bought.length} l="купени предмета" />
         <Card icon="🪙" n={spent.toLocaleString("bg-BG")} l="похарчени монети" />

@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
-import { giftItemAction, openChestAction } from "@/lib/shop-actions";
+import { adminGiftAction, giftItemAction, openChestAction } from "@/lib/shop-actions";
 
 export type Spotter = { id: string; name: string; avatar: string | null };
 
@@ -11,6 +11,7 @@ export function GiftModal({
   spotters,
   coins,
   lang,
+  free = false,
   onClose,
   onDone,
 }: {
@@ -18,6 +19,8 @@ export function GiftModal({
   spotters: Spotter[];
   coins: number;
   lang: string;
+  /** подарък от админ: не струва монети */
+  free?: boolean;
   onClose: () => void;
   onDone: (coins: number, to: string) => void;
 }) {
@@ -27,6 +30,7 @@ export function GiftModal({
   const [note, setNote] = useState("");
   const [err, setErr] = useState<string>();
   const [pending, run] = useTransition();
+  const short = !free && coins < item.price;
   const list = useMemo(() => {
     const s = q.trim().toLowerCase();
     return (s ? spotters.filter((x) => x.name.toLowerCase().includes(s)) : spotters).slice(0, 8);
@@ -40,11 +44,11 @@ export function GiftModal({
         <div className="bg-[#C2305F] px-5 py-4 text-white">
           <p className="text-xs font-bold uppercase tracking-[0.2em] text-white/80">🎁 {bg ? "Подарък" : "Gift"}</p>
           <h2 className="font-display text-xl font-extrabold">{item.name}</h2>
-          <p className="text-sm text-white/85">🪙 {item.price} · {bg ? "плащаш ти" : "you pay"}</p>
+          <p className="text-sm text-white/85">{free ? (bg ? "безплатно, защото си админ" : "free, because you are an admin") : <>🪙 {item.price} · {bg ? "плащаш ти" : "you pay"}</>}</p>
         </div>
         <div className="space-y-3 p-5">
           {to ? (
-            <div className="flex items-center justify-between rounded-xl border border-pink-200 bg-pink-50 px-3 py-2">
+            <div className="flex items-center justify-between rounded-xl border border-pink-400/50 bg-pink-400/15 px-3 py-2 text-ink">
               <span className="font-semibold">→ {to.name}</span>
               <button type="button" onClick={() => setTo(null)} className="text-sm font-semibold text-sea-600 hover:underline">
                 {bg ? "Смени" : "Change"}
@@ -74,18 +78,18 @@ export function GiftModal({
           {err && <p className="text-sm font-semibold text-scrapped">{err}</p>}
           <button
             type="button"
-            disabled={!to || pending || coins < item.price}
+            disabled={!to || pending || short}
             onClick={() =>
               to &&
               run(async () => {
-                const r = await giftItemAction(item.id, to.id, note);
+                const r: { ok: true; coins?: number } | { error: string } = free ? await adminGiftAction(item.id, to.id, note) : await giftItemAction(item.id, to.id, note);
                 if ("error" in r) return setErr(ERR[r.error] ?? (bg ? "Нещо се обърка." : "Something went wrong."));
-                onDone(r.coins, to.name);
+                onDone(r.coins ?? coins, to.name);
               })
             }
             className="w-full rounded-xl bg-[#C2305F] py-3 font-bold text-white disabled:opacity-50"
           >
-            {pending ? "…" : coins < item.price ? (bg ? `Липсват ${item.price - coins} монети` : `${item.price - coins} coins short`) : bg ? `Подари за 🪙 ${item.price}` : `Gift for 🪙 ${item.price}`}
+            {pending ? "…" : free ? (bg ? "🎁 Подари безплатно" : "🎁 Gift for free") : short ? (bg ? `Липсват ${item.price - coins} монети` : `${item.price - coins} coins short`) : bg ? `Подари за 🪙 ${item.price}` : `Gift for 🪙 ${item.price}`}
           </button>
           <button type="button" disabled={pending} onClick={onClose} className="w-full rounded-xl py-2 text-sm font-semibold text-muted hover:bg-canvas">
             {bg ? "Отказ" : "Cancel"}

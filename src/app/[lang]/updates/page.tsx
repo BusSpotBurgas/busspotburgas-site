@@ -26,6 +26,21 @@ const RELEASES: Release[] = [
         textEn: "When uploading you mark whether the bus is at a stop. If it is, pick one of the line's stops. If not, pick one of the streets and boulevards it drives along.",
         href: "/upload",
       },
+      {
+        icon: "🎆",
+        bg: "Първа снимка на 2027",
+        en: "First photo of 2027",
+        textBg: "Който пръв качи снимка, направена след полунощ на 1 януари, получава значка завинаги. Има значка и за последната снимка на 2026: печели най-късно направената, качена до 3 януари.",
+        textEn: "Whoever first uploads a photo taken after midnight on 1 January gets a badge for good. There is one for the last photo of 2026 too: the latest one taken wins, if uploaded by 3 January.",
+        href: "/upload",
+      },
+      {
+        icon: "✏️",
+        bg: "Какво точно е поправено",
+        en: "What exactly was corrected",
+        textBg: "Когато админ поправи снимката ти, известието вече казва какво е сменил, например „линия 3 → 15“.",
+        textEn: "When an admin corrects your photo, the notification now says what changed, for example “line 3 → 15”.",
+      },
     ],
   },
   {

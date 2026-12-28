@@ -16,6 +16,8 @@ const BADGE_ICON: Record<string, string> = {
   rain: "🌧",
   photo_of_month: "🏆",
   spotter_of_month: "⭐",
+  first_photo: "🎆",
+  last_photo: "🌇",
 };
 
 export function badgeLabel(b: Pick<Badge, "badge" | "ref">, t: G, models: Model[]) {

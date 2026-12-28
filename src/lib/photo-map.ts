@@ -4,6 +4,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import { allRows } from "./all-rows";
 import { hasSupabase } from "./supabase/env";
 import { createPublicClient } from "./supabase/server";
+import { checkTrip, type TripWarning, type Trips } from "./trip-check";
 import lineStreets from "@/data/line-streets.json";
 import linesMap from "../../public/lines-map.json";
 
@@ -62,6 +63,8 @@ export const STREET_NAMES = Object.keys(STREETS.at);
 /** „бул. Стефан Стамболов“ е улица, а не спирката „Стефан Стамболов“ */
 const isStreet = (s: string) => /^\s*(бул|ул|улица|булевард)[\s.]/i.test(s);
 const streetAt = new Map(STREET_NAMES.map((n) => [normPlace(n), { name: n, lat: STREETS.at[n][0], lon: STREETS.at[n][1] }]));
+const luiza = streetAt.get("княгиня мария луиза");
+if (luiza) streetAt.set("мария луиза", luiza); // така я пишат всички
 /** По коя улица кара линията (и съвсем за малко) */
 const lineStreetKeys = (id: string) => (STREETS.lines[id] ? new Set([...STREETS.lines[id], ...(STREETS.short[id] ?? [])].map(normPlace)) : null);
 
@@ -121,6 +124,29 @@ export async function getStops(): Promise<Stop[]> {
     } else by.set(k, { ...s, n: 1 });
   }
   return [...by.values()].map((s) => ({ name: s.name, lat: s.lat / s.n, lon: s.lon / s.n }));
+}
+
+export type PlaceGroup = { to: string; right: number; items: { place: string; n: number; sure: boolean }[] };
+
+/** 🧹 За админа: места, написани различно, събрани към правилното име. „sure“ = разлика само в съкращения, кавички, букви. */
+export function placeGroups(rows: { place: string; n: number }[], stops: Stop[]): PlaceGroup[] {
+  const idx = buildIndex(stops);
+  const count = new Map(rows.map((r) => [r.place, r.n]));
+  const by = new Map<string, PlaceGroup>();
+  for (const r of rows) {
+    const at = match(r.place, idx);
+    if (!at || at.name === r.place) continue;
+    const g = by.get(at.name) ?? { to: at.name, right: count.get(at.name) ?? 0, items: [] };
+    const key = normPlace(r.place);
+    // улица, която не познаваме, не е едноименната спирка или квартал
+    const mixed = isStreet(r.place) && !isStreet(at.name);
+    const typo = key.length >= 6 && dist(key, normPlace(at.name)) === 1 && !/\d/.test(key);
+    g.items.push({ ...r, sure: !mixed && (typo || key === normPlace(at.name) || (isStreet(at.name) && streetAt.get(key)?.name === at.name)) });
+    by.set(at.name, g);
+  }
+  const sure = (g: PlaceGroup) => g.items.filter((i) => i.sure).reduce((s, i) => s + i.n, 0);
+  for (const g of by.values()) g.items.sort((a, b) => Number(b.sure) - Number(a.sure) || b.n - a.n);
+  return [...by.values()].sort((a, b) => sure(b) - sure(a) || a.to.localeCompare(b.to, "bg"));
 }
 
 export type LinePlaces = Record<string, { stops: string[]; by: string[]; streets: string[] }>;
@@ -222,6 +248,26 @@ export async function getPhotoMap(): Promise<{ markers: MapMarker[]; unmatched: 
 }
 
 export type LineWarning = { kind: "no_line"; line: string } | { kind: "not_on_line"; line: string; stop: string };
+
+/** ⏰ Снимана ли е колата, когато линията няма курс? Според часа, записан в самата снимка. */
+export async function tripWarnings(items: { id: string; line: string; takenAt: string }[]): Promise<Map<string, TripWarning>> {
+  const out = new Map<string, TripWarning>();
+  if (!hasSupabase || !items.length) return out;
+  const { data } = await createPublicClient().from("transit_directions").select("line_id,weekday,saturday,sunday");
+  const dirs = new Map<string, Trips[]>();
+  for (const d of (data ?? []) as ({ line_id: string } & Trips)[]) {
+    const k = normLine(d.line_id);
+    dirs.set(k, [...(dirs.get(k) ?? []), { weekday: d.weekday ?? [], saturday: d.saturday ?? [], sunday: d.sunday ?? [] }]);
+  }
+  const ride = new Map((linesMap as unknown as { lines: { id: string; dirs: { min: (number | null)[] }[] }[] }).lines.map((l) => [normLine(l.id), Math.max(0, ...l.dirs.flatMap((d) => d.min.map((m) => m ?? 0)))]));
+  for (const it of items) {
+    const k = normLine(it.line);
+    const d = dirs.get(k);
+    const w = d && checkTrip(it.line.trim(), d, ride.get(k) || 60, it.takenAt);
+    if (w) out.set(it.id, w);
+  }
+  return out;
+}
 
 /** „b1“, „7a“ (латиница) → „Б1“, „7А“ – както са линиите в разписанията. */
 const normLine = (s: string) =>

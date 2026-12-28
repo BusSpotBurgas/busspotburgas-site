@@ -382,7 +382,7 @@ export function ShopClient({
                           {!can && <span className="block text-[10px] font-semibold">{bg ? `липсват ${it.price - coins}` : `${it.price - coins} short`}</span>}
                         </button>
                       )}
-                      {it.available && it.price > 0 && spotters.length > 0 && (
+                      {(it.available || (isAdmin && it.season !== "admin")) && it.price > 0 && spotters.length > 0 && (
                         <button type="button" onClick={(e) => (e.stopPropagation(), setGift(it))} className="mt-1.5 w-full rounded-lg py-1 text-xs font-bold text-pink-600 hover:bg-pink-50">
                           🎁 {bg ? "Подари на някого" : "Gift to someone"}
                         </button>
@@ -430,6 +430,7 @@ export function ShopClient({
           spotters={spotters}
           coins={coins}
           lang={lang}
+          free={isAdmin}
           onClose={() => setGift(null)}
           onDone={(c, to) => {
             setCoins(c);

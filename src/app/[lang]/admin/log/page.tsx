@@ -76,6 +76,8 @@ function summary(r: Row): string {
     case "news": return `изпрати новина до всички (${r.details.count ?? 0} души): „${show(r.details.text)}“`;
     case "delete_user": return `ИЗТРИ профила на ${a.name ?? "?"}${a.email ? ` (${a.email})` : ""}`;
     case "delete_photo": return `премести в кошчето снимка${a.fleet ? ` на ${a.fleet}` : ""}${a.user ? ` от ${a.user}` : ""} – причина: ${r.details.reason ?? "?"}${r.details.note ? ` (${r.details.note})` : ""}${r.details.emailed ? " · имейл до автора" : ""}`;
+    case "coins": return `${Number(r.details.count) < 0 ? "махна" : "даде"} ${Math.abs(Number(r.details.count ?? 0))} монети ${Number(r.details.count) < 0 ? "от" : "на"} ${a.name ?? "?"}${r.details.note ? ` („${r.details.note}“)` : ""}`;
+    case "gift": return `подари „${r.details.text ?? "?"}“ на ${a.name ?? "?"}${r.details.note ? ` („${r.details.note}“)` : ""}`;
     case "scrap_holders": return `бракува ${a.fleet ?? "?"} и махна титулярите ѝ (${r.details.count ?? 0})`;
   }
   const t = r.target_table ?? "";
@@ -129,7 +131,7 @@ async function Log({ lang, searchParams }: { lang: Locale; searchParams: PagePro
   }
   const sp = await searchParams;
   const who = typeof sp.who === "string" && /^[0-9a-f-]{36}$/i.test(sp.who) ? sp.who : "";
-  const what = typeof sp.what === "string" && (sp.what in TABLES || ["login", "other"].includes(sp.what)) ? sp.what : "";
+  const what = typeof sp.what === "string" && (sp.what in TABLES || ["login", "other", "coins"].includes(sp.what)) ? sp.what : "";
   const before = typeof sp.before === "string" && /^\d+$/.test(sp.before) ? Number(sp.before) : 0;
 
   const db = await createSessionClient(); // базата пуска само админи (RLS)
@@ -137,6 +139,7 @@ async function Log({ lang, searchParams }: { lang: Locale; searchParams: PagePro
   if (who) q = q.eq("admin_id", who);
   if (what === "login") q = q.eq("action", "login");
   else if (what === "other") q = q.in("action", ["news", "delete_user", "scrap_holders", "delete_photo"]);
+  else if (what === "coins") q = q.in("action", ["coins", "gift"]);
   else if (what) q = q.eq("target_table", what);
   if (before) q = q.lt("id", before);
   const [{ data }, { data: admins }] = await Promise.all([q, db.from("profiles").select("id,display_name").eq("role", "admin").order("display_name")]);
@@ -176,6 +179,7 @@ async function Log({ lang, searchParams }: { lang: Locale; searchParams: PagePro
           <Link href={href({ what: "" })} className={chip(!what)}>Всичко</Link>
           <Link href={href({ what: "login" })} className={chip(what === "login")}>🔑 Входове</Link>
           <Link href={href({ what: "other" })} className={chip(what === "other")}>⚠️ Новини, изтрити профили и снимки</Link>
+          <Link href={href({ what: "coins" })} className={chip(what === "coins")}>🪙 Монети и подаръци</Link>
           {["photos", "profiles", "vehicles", "vehicle_holders", "photo_comments", "videos", "challenges", "ideas", "admin_messages", "roles"].map((t) => (
             <Link key={t} href={href({ what: t })} className={chip(what === t)}>{TABLES[t]}</Link>
           ))}
