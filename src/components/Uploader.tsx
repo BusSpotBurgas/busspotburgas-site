@@ -31,6 +31,8 @@ import { AdInput } from "./AdInput";
 import { MatePicker } from "./Mates";
 import { Confetti } from "./GameClient";
 import { MapPicker, type Point } from "./MapPicker";
+import { PlacePicker, spotOf, type Spot } from "./PlacePicker";
+import type { LinePlaces } from "@/lib/photo-map";
 import { PhotoEdit } from "./PhotoEdit";
 import { FormError, fmt } from "./ui";
 
@@ -50,7 +52,7 @@ function matchesChallenge(c: UploadChallenge, v: VehicleOption | undefined, line
 /** Какво пази черновата освен самите снимки. */
 type Draft = {
   pos: number; sent: number; step: 1 | 2 | 3 | 4; edit: Edit; boxes: Box[]; crop: { x: number; y: number }; zoom: number; area: Area | null;
-  fleet: string; line: string; place: string; kind: PhotoKind | ""; night: boolean; rain: boolean; ad: string; noAd: boolean; detour: boolean; detourNote: string;
+  fleet: string; line: string; place: string; spot?: Spot; kind: PhotoKind | ""; night: boolean; rain: boolean; ad: string; noAd: boolean; detour: boolean; detourNote: string;
   newAd: boolean; breakdown: boolean; breakdownNote: string; joined: number[]; shotOn: string; point: Point; also: string[]; description: string;
   /** липсва в черновите отпреди „Снимахме заедно“ */
   mates?: string[];
@@ -80,6 +82,8 @@ export function Uploader({
   vehicles,
   initialFleet,
   stops = [],
+  streets = [],
+  linePlaces = {},
   watermarkOpts,
   ads = [],
   challenges = [],
@@ -94,6 +98,10 @@ export function Uploader({
   vehicles: VehicleOption[];
   initialFleet?: string;
   stops?: string[];
+  /** улици и места извън спирките */
+  streets?: string[];
+  /** спирките и улиците на всяка линия */
+  linePlaces?: LinePlaces;
   /** къде и колко голям е водният знак (от настройките на спотъра) */
   watermarkOpts?: { pos: "br" | "bl" | "tr" | "tl"; size: "s" | "m" | "l" };
   ads?: string[];
@@ -128,6 +136,8 @@ export function Uploader({
   const [search, setSearch] = useState(initialFleet ?? "");
   const [line, setLine] = useState("");
   const [place, setPlace] = useState("");
+  // 🚏 на спирка или 🛣 другаде
+  const [spot, setSpot] = useState<Spot>("");
   const [kind, setKind] = useState<PhotoKind | "">("");
   // 🌙 🌧 само за админ: неговите снимки не минават през опашката, където се отбелязват
   const [night, setNight] = useState(false);
@@ -260,10 +270,10 @@ export function Uploader({
 
   useEffect(() => {
     if (step === 5 || !source || (phase !== "faces" && phase !== "crop")) return;
-    const fields: Draft = { pos, sent, step, edit, boxes, crop, zoom, area, fleet, line, place, kind, night, rain, ad, noAd, detour, detourNote, newAd, breakdown, breakdownNote, joined, shotOn, point, also, description, mates };
+    const fields: Draft = { pos, sent, step, edit, boxes, crop, zoom, area, fleet, line, place, spot, kind, night, rain, ad, noAd, detour, detourNote, newAd, breakdown, breakdownNote, joined, shotOn, point, also, description, mates };
     const id = setTimeout(() => void saveDraftFields(uid, fields), 300);
     return () => clearTimeout(id);
-  }, [uid, source, phase, pos, sent, step, edit, boxes, crop, zoom, area, fleet, line, place, kind, night, rain, ad, noAd, detour, detourNote, newAd, breakdown, breakdownNote, joined, shotOn, point, also, description, mates]);
+  }, [uid, source, phase, pos, sent, step, edit, boxes, crop, zoom, area, fleet, line, place, spot, kind, night, rain, ad, noAd, detour, detourNote, newAd, breakdown, breakdownNote, joined, shotOn, point, also, description, mates]);
 
   async function resume({ files, fields: f }: { files: File[]; fields: Draft }) {
     setErr(undefined);
@@ -290,6 +300,7 @@ export function Uploader({
     setSearch(f.fleet);
     setLine(f.line);
     setPlace(f.place);
+    setSpot(f.spot ?? spotOf(f.place, stops));
     setKind(f.kind);
     setNight(f.night);
     setRain(f.rain);
@@ -458,7 +469,7 @@ export function Uploader({
       // черновата: следващата снимка от опашката или нищо
       if (hasNext)
         void saveDraftFields(uid, {
-          pos: pos + 1, sent: sent + 1, step: 1, edit: NO_EDIT, boxes: [], crop: { x: 0, y: 0 }, zoom: 1, area: null, fleet: initialFleet ?? "", line: "", place, kind, night, rain, ad: "", noAd: false,
+          pos: pos + 1, sent: sent + 1, step: 1, edit: NO_EDIT, boxes: [], crop: { x: 0, y: 0 }, zoom: 1, area: null, fleet: initialFleet ?? "", line: "", place, spot, kind, night, rain, ad: "", noAd: false,
           detour: false, detourNote: "", newAd: false, breakdown: false, breakdownNote: "", joined: [], shotOn: "", point, also: [], description: "", mates,
         } satisfies Draft);
       else void clearDraft(uid);
@@ -494,6 +505,7 @@ export function Uploader({
     setSearch(initialFleet ?? "");
     setLine("");
     setPlace("");
+    setSpot("");
     setKind("");
     setNight(false);
     setRain(false);
@@ -828,7 +840,7 @@ export function Uploader({
               <span className="mb-1.5 block text-sm font-medium">{u.line}</span>
               <input className={input} value={line} maxLength={12} placeholder={u.linePlaceholder} onChange={(e) => setLine(e.target.value)} />
             </label>
-            <div className={`rounded-xl border p-3 ${detour ? "border-amber-300 bg-amber-50" : "border-line bg-canvas"}`}>
+            <div className={`rounded-xl border p-3 ${detour ? "border-amber-400/60 bg-amber-400/15" : "border-line bg-canvas"}`}>
               <label className="flex cursor-pointer items-center gap-2.5 text-sm font-semibold">
                 <input type="checkbox" checked={detour} onChange={(e) => setDetour(e.target.checked)} className="size-4.5 accent-amber-500" />
                 🚧 {u.detour}
@@ -838,7 +850,7 @@ export function Uploader({
                 <input className={`${input} mt-2`} value={detourNote} maxLength={120} placeholder={u.detourPh} onChange={(e) => setDetourNote(e.target.value)} />
               )}
             </div>
-            <div className={`rounded-xl border p-3 ${breakdown ? "border-red-300 bg-red-50" : "border-line bg-canvas"}`}>
+            <div className={`rounded-xl border p-3 ${breakdown ? "border-red-400/60 bg-red-400/15" : "border-line bg-canvas"}`}>
               <label className="flex cursor-pointer items-center gap-2.5 text-sm font-semibold">
                 <input type="checkbox" checked={breakdown} onChange={(e) => setBreakdown(e.target.checked)} className="size-4.5 accent-red-500" />
                 🛠 {u.breakdown}
@@ -847,11 +859,7 @@ export function Uploader({
                 <input className={`${input} mt-2`} value={breakdownNote} maxLength={120} placeholder={u.breakdownPh} onChange={(e) => setBreakdownNote(e.target.value)} />
               )}
             </div>
-            <label className="block">
-              <span className="mb-1.5 block text-sm font-medium">{u.place}</span>
-              <input className={input} value={place} maxLength={80} list="bsb-stops" autoComplete="off" placeholder={u.placePlaceholder} onChange={(e) => setPlace(e.target.value)} />
-              <datalist id="bsb-stops">{stops.map((s) => <option key={s} value={s} />)}</datalist>
-            </label>
+            <PlacePicker t={u} input={input} line={line} detour={detour} spot={spot} place={place} stops={stops} streets={streets} linePlaces={linePlaces} onChange={(s, p) => { setSpot(s); setPlace(p); setErr(undefined); }} />
             <details className="rounded-xl border border-line bg-canvas p-3">
               <summary className="cursor-pointer text-sm font-medium">📍 {u.pin}{point ? " ✓" : ""}</summary>
               <p className="mb-2 mt-1 text-xs text-muted">{u.pinHint}</p>
@@ -867,7 +875,8 @@ export function Uploader({
               onBack={() => setStep(2)}
               onNext={() => {
                 if (!LINE_RE.test(line.trim())) return setErr(u.errors.line);
-                if (place.trim().length < 2) return setErr(u.errors.place);
+                if (!spot) return setErr(u.errors.spot);
+                if (place.trim().length < 2) return setErr(spot === "stop" ? u.errors.stop : u.errors.street);
                 if (shotOn && (shotOn < "2000-01-01" || shotOn > sofiaDay())) return setErr(u.errors.date);
                 setErr(undefined);
                 setStep(4);

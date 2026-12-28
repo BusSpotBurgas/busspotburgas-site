@@ -14,6 +14,21 @@ type Release = { date: string; titleBg: string; titleEn: string; items: Item[] }
 // Най-новото обновяване е първо. За ново: добави отгоре.
 const RELEASES: Release[] = [
   {
+    date: "28.12.2026",
+    titleBg: "🚏 На спирка или на булевард",
+    titleEn: "🚏 At a stop or on a boulevard",
+    items: [
+      {
+        icon: "🚏",
+        bg: "Къде снима автобуса?",
+        en: "Where was the bus?",
+        textBg: "При качване отбелязваш дали автобусът е на спирка. Ако е – избираш от спирките на линията. Ако не е – от улиците и булевардите, по които минава.",
+        textEn: "When uploading you mark whether the bus is at a stop. If it is, pick one of the line's stops. If not, pick one of the streets and boulevards it drives along.",
+        href: "/upload",
+      },
+    ],
+  },
+  {
     date: "25.12.2026",
     titleBg: "✂️ Изправяне на снимки, чернова и число върху иконата",
     titleEn: "✂️ Straighten photos, drafts and a number on the icon",

@@ -4,6 +4,8 @@ import { cacheLife, cacheTag } from "next/cache";
 import { allRows } from "./all-rows";
 import { hasSupabase } from "./supabase/env";
 import { createPublicClient } from "./supabase/server";
+import lineStreets from "@/data/line-streets.json";
+import linesMap from "../../public/lines-map.json";
 
 export type MapMarker = { name: string; lat: number; lon: number; count: number; photos: { id: string; fleet: string }[] };
 type Stop = { name: string; lat: number; lon: number };
@@ -54,6 +56,34 @@ const PLACES: { names: string[]; lat: number; lon: number }[] = [
   { names: ["Сарафово", "сарафово"], lat: 42.5618, lon: 27.5202 },
 ];
 
+// ── Улиците, по които минават линиите (scripts/line-streets.mjs) ──
+const STREETS = lineStreets as unknown as { lines: Record<string, string[]>; short: Record<string, string[]>; at: Record<string, [number, number]> };
+export const STREET_NAMES = Object.keys(STREETS.at);
+/** „бул. Стефан Стамболов“ е улица, а не спирката „Стефан Стамболов“ */
+const isStreet = (s: string) => /^\s*(бул|ул|улица|булевард)[\s.]/i.test(s);
+const streetAt = new Map(STREET_NAMES.map((n) => [normPlace(n), { name: n, lat: STREETS.at[n][0], lon: STREETS.at[n][1] }]));
+/** По коя улица кара линията (и съвсем за малко) */
+const lineStreetKeys = (id: string) => (STREETS.lines[id] ? new Set([...STREETS.lines[id], ...(STREETS.short[id] ?? [])].map(normPlace)) : null);
+
+const PATHS = new Map((linesMap as unknown as { lines: { id: string; dirs: { path: [number, number][] }[] }[] }).lines.map((l) => [l.id, l.dirs.map((d) => d.path)]));
+/** Метри от точка до пътя на линията; без път – безкрайност */
+function metresToLine(id: string, p: { lat: number; lon: number }) {
+  let best = Infinity;
+  for (const path of PATHS.get(id) ?? [])
+    for (let i = 1; i < path.length; i++) {
+      const ax = (path[i - 1][0] - p.lat) * 111320;
+      const ay = (path[i - 1][1] - p.lon) * 82000;
+      const vx = (path[i][0] - path[i - 1][0]) * 111320;
+      const vy = (path[i][1] - path[i - 1][1]) * 82000;
+      const len = vx * vx + vy * vy;
+      const t = len ? Math.max(0, Math.min(1, -(ax * vx + ay * vy) / len)) : 0;
+      best = Math.min(best, Math.hypot(ax + t * vx, ay + t * vy));
+    }
+  return best;
+}
+/** Минава ли линията покрай спирката, без да спира на нея: до 120 м от пътя ѝ или по едноименната улица */
+const passesBy = (id: string, stop: Stop) => Boolean(lineStreetKeys(id)?.has(normPlace(stop.name))) || metresToLine(id, stop) <= 120;
+
 /** Имената на известните места (без спирките) – за подсказките при качване. */
 export const PLACE_NAMES = PLACES.map((p) => p.names[0]);
 
@@ -93,6 +123,30 @@ export async function getStops(): Promise<Stop[]> {
   return [...by.values()].map((s) => ({ name: s.name, lat: s.lat / s.n, lon: s.lon / s.n }));
 }
 
+export type LinePlaces = Record<string, { stops: string[]; by: string[]; streets: string[] }>;
+
+/** За качването: спирките на всяка линия подред, спирките, покрай които минава, и улиците ѝ. */
+export async function getLinePlaces(): Promise<LinePlaces> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("lines");
+  if (!hasSupabase) return {};
+  const [{ data }, stops] = await Promise.all([
+    createPublicClient().from("transit_directions").select("line_id,stops").order("line_id").order("direction"),
+    getStops(),
+  ]);
+  const out: LinePlaces = {};
+  for (const d of (data ?? []) as { line_id: string; stops: string[] }[]) {
+    const l = (out[d.line_id] ??= { stops: [], by: [], streets: STREETS.lines[d.line_id] ?? [] });
+    for (const s of d.stops ?? []) if (!l.stops.includes(s)) l.stops.push(s);
+  }
+  for (const [id, l] of Object.entries(out)) {
+    const own = new Set(l.stops.map(normPlace));
+    l.by = stops.filter((s) => !own.has(normPlace(s.name)) && passesBy(id, s)).map((s) => s.name).sort((a, b) => a.localeCompare(b, "bg"));
+  }
+  return out;
+}
+
 /** Всички имена, по които може да се познае място: спирки + известни места (с другите им имена). */
 function buildIndex(stops: Stop[]) {
   const entries: { key: string; at: Stop }[] = stops.map((s) => ({ key: normPlace(s.name), at: s }));
@@ -107,7 +161,9 @@ function buildIndex(stops: Stop[]) {
 function match(place: string, idx: ReturnType<typeof buildIndex>) {
   const p = normPlace(place);
   if (!p) return null;
-  const exact = idx.exact.get(p);
+  const street = streetAt.get(p);
+  if (street && isStreet(place)) return street;
+  const exact = idx.exact.get(p) ?? street;
   if (exact) return exact;
   let best: Stop | null = null;
   let bestLen = 0;
@@ -178,7 +234,8 @@ const normLine = (s: string) =>
 /**
  * За опашката на админа: съмнителна линия/място.
  * – „no_line“: линия с цифра, която я няма в разписанията (напр. 5);
- * – „not_on_line“: мястото е спирка, но линията не минава през нея.
+ * – „not_on_line“: мястото е спирка или улица, а линията изобщо не минава оттам.
+ *   Не е нужно да спира: стига пътят ѝ да е покрай спирката или по същата улица.
  * Мълчи, когато не може да се каже със сигурност (служебен рейс, гараж, непознато място).
  */
 export async function lineWarnings(items: { id: string; line: string; place: string }[]): Promise<Map<string, LineWarning>> {
@@ -205,13 +262,17 @@ export async function lineWarnings(items: { id: string; line: string; place: str
       out.set(it.id, { kind: "no_line", line: it.line.trim() });
       continue;
     }
+    if (isStreet(it.place)) {
+      const street = streetAt.get(normPlace(it.place));
+      const own = lineStreetKeys(id);
+      if (street && own && !own.has(normPlace(street.name))) out.set(it.id, { kind: "not_on_line", line: id, stop: street.name });
+      continue;
+    }
     const set = lineStops.get(id);
     if (!set?.size) continue; // няма данни за спирките на линията
-    // „бул. Христо Ботев“ е улица, а не спирката „Христо Ботев“ – колата може да е снимана по пътя
-    if (/^\s*(бул|ул|улица|булевард)[\s.]/i.test(it.place)) continue;
     const at = match(it.place, idx);
     if (!at || !stopKeys.has(normPlace(at.name))) continue; // непознато място или не е спирка (гараж, квартал)
-    if (!set.has(normPlace(at.name))) out.set(it.id, { kind: "not_on_line", line: id, stop: at.name });
+    if (!set.has(normPlace(at.name)) && !passesBy(id, at)) out.set(it.id, { kind: "not_on_line", line: id, stop: at.name });
   }
   return out;
 }
