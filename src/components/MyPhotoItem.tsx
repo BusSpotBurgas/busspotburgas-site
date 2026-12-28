@@ -20,7 +20,7 @@ const STATUS_CLS = {
 
 const field = "block w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm outline-none focus:border-sea-400";
 
-export function MyPhotoItem({ p, t, lang, ads = [] }: { p: PhotoRow & { preview?: string; appeal?: Appeal | null }; t: T; lang: string; ads?: string[] }) {
+export function MyPhotoItem({ p, t, lang, ads = [] }: { p: PhotoRow & { preview?: string; appeal?: Appeal | null; views?: number }; t: T; lang: string; ads?: string[] }) {
   const router = useRouter();
   const [edit, setEdit] = useState(false);
   const [ask, setAsk] = useState(false);
@@ -58,6 +58,11 @@ export function MyPhotoItem({ p, t, lang, ads = [] }: { p: PhotoRow & { preview?
           <p className="text-muted">
             {t.kinds[p.kind]} · {p.line} · {p.place}
           </p>
+          {approved && p.views !== undefined && (
+            <p className="font-semibold">
+              👁 {p.views} <span className="font-normal text-muted">{lang === "en" ? (p.views === 1 ? "person opened it" : "people opened it") : p.views === 1 ? "човек я е отворил" : "души са я отворили"}</span>
+            </p>
+          )}
           {p.edited_by_admin && <p className="text-xs text-sea-600">{t.myPhotos.editedByAdmin}</p>}
           {p.status !== "pending" && p.reviewer?.display_name && (
             <p className="text-xs text-muted">

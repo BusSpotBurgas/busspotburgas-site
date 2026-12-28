@@ -50,6 +50,21 @@ const RELEASES: Release[] = [
         href: "/shop",
       },
       {
+        icon: "👁",
+        bg: "Колко души са видели снимката",
+        en: "How many people saw your photo",
+        textBg: "Под своя одобрена снимка и в „Моите снимки“ виждаш колко души са я отворили. Числото го виждаш само ти.",
+        textEn: "Under your approved photo and in “My photos” you see how many people opened it. Only you see the number.",
+        href: "/me/photos",
+      },
+      {
+        icon: "📌",
+        bg: "Любими в менюто",
+        en: "Favourites in the menu",
+        textBg: "Отвори менюто и натисни „Избери любими“. До 4 раздела стоят най-отгоре на това устройство.",
+        textEn: "Open the menu and tap “Pick favourites”. Up to 4 sections stay at the top on this device.",
+      },
+      {
         icon: "🎟",
         bg: "Кодове за награда и намаления",
         en: "Reward codes and sales",
