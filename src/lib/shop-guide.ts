@@ -78,6 +78,15 @@ export const GUIDE: Record<"bg" | "en", GuideBlock[]> = {
       ],
     },
     {
+      icon: "💝",
+      title: "Желания, кодове и намаления",
+      lines: [
+        "Натисни „♡ Искам го“ под предмет и другите ще знаят какво да ти подарят. Можеш да имаш до 10 желания.",
+        "Ако имаш код за награда, въведи го горе в магазина. Всеки код важи веднъж на човек.",
+        "При намаление на предмета се виждат старата и новата цена.",
+      ],
+    },
+    {
       icon: "🎄",
       title: "Сезонни предмети",
       lines: [
@@ -96,6 +105,7 @@ export const GUIDE: Record<"bg" | "en", GuideBlock[]> = {
     { icon: "🛒", title: "How to buy", lines: ["Pick a tab: Frames, Name, Cover, Titles or Badges.", "Hover or tap an item to try it on your profile.", "Press the orange price button → “Buy and equip”. It is yours forever."] },
     { icon: "👕", title: "Equip and swap", lines: ["One item per slot: frame, name, cover, title, badge.", "Swap any time for free – bought items are never lost.", "Equipped items show everywhere on the site."] },
     { icon: "🏅", title: "Earned titles", lines: ["Some titles cannot be bought – you unlock them by what you do.", "Each shows a progress bar; tap it to equip when unlocked."] },
+    { icon: "💝", title: "Wishes, codes and sales", lines: ["Tap “♡ I want it” under an item so others know what to gift you. Up to 10 wishes.", "Got a reward code? Enter it at the top of the shop. Each code works once per person.", "During a sale you see the old and the new price."] },
     { icon: "🎄", title: "Seasonal items", lines: ["Some items are on sale only for a short time. Once bought, they stay yours."] },
     { icon: "💎", title: "Rarity", lines: ["Common → Rare → Epic → Legendary. Rarer items cost more and look fancier."] },
   ],

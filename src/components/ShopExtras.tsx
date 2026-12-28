@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
-import { adminGiftAction, giftItemAction, openChestAction } from "@/lib/shop-actions";
+import { adminGiftAction, giftItemAction, openChestAction, redeemCodeAction } from "@/lib/shop-actions";
 
 export type Spotter = { id: string; name: string; avatar: string | null };
 
@@ -12,6 +12,8 @@ export function GiftModal({
   coins,
   lang,
   free = false,
+  wishers = [],
+  start = null,
   onClose,
   onDone,
 }: {
@@ -21,23 +23,29 @@ export function GiftModal({
   lang: string;
   /** подарък от админ: не струва монети */
   free?: boolean;
+  /** кой го има в желанията си – излизат най-горе */
+  wishers?: string[];
+  /** избран предварително */
+  start?: Spotter | null;
   onClose: () => void;
   onDone: (coins: number, to: string) => void;
 }) {
   const bg = lang !== "en";
   const [q, setQ] = useState("");
-  const [to, setTo] = useState<Spotter | null>(null);
+  const [to, setTo] = useState<Spotter | null>(start);
   const [note, setNote] = useState("");
   const [err, setErr] = useState<string>();
   const [pending, run] = useTransition();
   const short = !free && coins < item.price;
   const list = useMemo(() => {
     const s = q.trim().toLowerCase();
-    return (s ? spotters.filter((x) => x.name.toLowerCase().includes(s)) : spotters).slice(0, 8);
-  }, [q, spotters]);
+    const found = s ? spotters.filter((x) => x.name.toLowerCase().includes(s)) : spotters;
+    const want = found.filter((x) => wishers.includes(x.id));
+    return [...want, ...found.filter((x) => !wishers.includes(x.id))].slice(0, Math.max(8, want.length));
+  }, [q, spotters, wishers]);
   const ERR: Record<string, string> = bg
-    ? { has_it: "Този спотър вече го има – избери нещо друго.", no_coins: "Нямаш достатъчно монети.", unavailable: "Вече не се продава.", self: "Не можеш да подариш на себе си.", not_approved: "Профилът ти още не е одобрен." }
-    : { has_it: "They already have it.", no_coins: "Not enough coins.", unavailable: "No longer on sale.", self: "You can't gift yourself.", not_approved: "Your profile is not approved yet." };
+    ? { has_it: "Този спотър вече го има – избери нещо друго.", no_coins: "Нямаш достатъчно монети.", unavailable: "Вече не се продава.", self: "Не можеш да подариш на себе си.", not_approved: "Профилът ти още не е одобрен.", price_changed: "Намалението свърши и цената вече е друга. Презареди страницата." }
+    : { has_it: "They already have it.", no_coins: "Not enough coins.", unavailable: "No longer on sale.", self: "You can't gift yourself.", not_approved: "Your profile is not approved yet.", price_changed: "The sale has ended and the price is different. Reload the page." };
   return (
     <div className="fixed inset-0 z-[72] grid place-items-center bg-black/50 p-4" role="dialog" aria-modal="true" onClick={() => !pending && onClose()}>
       <div className="w-full max-w-md overflow-hidden rounded-[1.6rem] bg-surface shadow-lift" onClick={(e) => e.stopPropagation()}>
@@ -68,6 +76,7 @@ export function GiftModal({
                         <span className="grid size-7 place-items-center rounded-full bg-sea-100 text-xs font-bold text-sea-600">{s.name.charAt(0).toUpperCase()}</span>
                       )}
                       <span className="truncate text-sm font-semibold">{s.name}</span>
+                      {wishers.includes(s.id) && <span className="ml-auto shrink-0 text-xs text-muted">💝 {bg ? "иска го" : "wants it"}</span>}
                     </button>
                   </li>
                 ))}
@@ -82,7 +91,7 @@ export function GiftModal({
             onClick={() =>
               to &&
               run(async () => {
-                const r: { ok: true; coins?: number } | { error: string } = free ? await adminGiftAction(item.id, to.id, note) : await giftItemAction(item.id, to.id, note);
+                const r: { ok: true; coins?: number } | { error: string } = free ? await adminGiftAction(item.id, to.id, note) : await giftItemAction(item.id, to.id, note, item.price);
                 if ("error" in r) return setErr(ERR[r.error] ?? (bg ? "Нещо се обърка." : "Something went wrong."));
                 onDone(r.coins ?? coins, to.name);
               })
@@ -97,6 +106,39 @@ export function GiftModal({
         </div>
       </div>
     </div>
+  );
+}
+
+/** 🎟 „Имаш код?“ */
+export function PromoCode({ lang, onPrize }: { lang: string; onPrize: (total: number, coins: number) => void }) {
+  const bg = lang !== "en";
+  const [code, setCode] = useState("");
+  const [err, setErr] = useState<string>();
+  const [pending, run] = useTransition();
+  const ERR: Record<string, string> = bg
+    ? { no_code: "Няма такъв код. Провери буквите.", used: "Вече си взел наградата от този код.", expired: "Кодът вече не важи.", finished: "Кодът свърши, други са били по-бързи.", slow: "Много грешни опити. Пробвай пак след час.", not_approved: "Профилът ти още не е одобрен.", login: "Влез в профила си." }
+    : { no_code: "No such code. Check the letters.", used: "You have already used this code.", expired: "This code has expired.", finished: "This code has run out.", slow: "Too many wrong tries. Try again in an hour.", not_approved: "Your profile is not approved yet.", login: "Log in first." };
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        run(async () => {
+          const r = await redeemCodeAction(code).catch(() => ({ error: "generic" }));
+          if ("error" in r) return setErr(ERR[r.error] ?? (bg ? "Не стана. Опитай пак." : "Failed. Try again."));
+          setErr(undefined);
+          setCode("");
+          onPrize(r.total, r.coins);
+        });
+      }}
+      className="rounded-card border border-line bg-surface p-4 shadow-card"
+    >
+      <label htmlFor="promo" className="block text-sm font-semibold">🎟 {bg ? "Имаш код за награда?" : "Got a reward code?"}</label>
+      <div className="mt-2 flex gap-2">
+        <input id="promo" value={code} onChange={(e) => (setCode(e.target.value), setErr(undefined))} maxLength={40} autoComplete="off" autoCapitalize="characters" spellCheck={false} aria-describedby="promo-err" className="min-w-0 flex-1 rounded-xl border border-line bg-canvas px-3 py-2.5 text-base uppercase outline-none focus:border-sea-400" />
+        <button type="submit" disabled={pending || code.trim().length < 4} className="shrink-0 rounded-xl bg-sea-500 px-5 font-bold text-white disabled:opacity-40">{pending ? "…" : bg ? "Вземи" : "Claim"}</button>
+      </div>
+      <p id="promo-err" aria-live="polite" className={err ? "mt-2 text-sm font-semibold text-scrapped" : "sr-only"}>{err}</p>
+    </form>
   );
 }
 

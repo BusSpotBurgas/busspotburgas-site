@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ShopClient, type ShopItem } from "@/components/Shop";
+import { allRows } from "@/lib/all-rows";
 import { requireUser } from "@/lib/auth";
 import { hasLocale, type Locale } from "@/lib/i18n";
 import { isoNow, sofiaDay } from "@/lib/photo-shared";
@@ -27,7 +28,7 @@ async function Shop({ lang }: { lang: Locale }) {
   const user = await requireUser(lang, `/${lang}/shop`);
   const db = await createSessionClient();
   const isAdmin = user.profile.role === "admin" && user.aal === "aal2";
-  const [coinsQ, itemsQ, ownedQ, earnedQ, profQ, spottersQ, chestQ] = await Promise.all([
+  const [coinsQ, itemsQ, ownedQ, earnedQ, profQ, spottersQ, chestQ, saleQ, wishes] = await Promise.all([
     db.rpc("my_coins"),
     db.from("shop_items").select("id,kind,name_bg,name_en,price,rarity,season,sale_from,sale_until,sort,active").or(isAdmin ? "active.eq.true,season.eq.admin" : "active.eq.true").order("sort"),
     db.from("shop_owned").select("item_id").eq("user_id", user.id),
@@ -35,15 +36,19 @@ async function Shop({ lang }: { lang: Locale }) {
     db.from("profiles").select("cover_url,equip_frame,equip_name,equip_cover,equip_title,equip_badge,equip_bg").eq("id", user.id).maybeSingle(),
     db.from("profiles").select("id,display_name,avatar_url").not("display_name", "is", null).eq("approved", true).neq("id", user.id).order("display_name").limit(2000),
     db.from("coin_bonus").select("ref").eq("user_id", user.id).eq("ref", `chest:${sofiaDay()}`).limit(1),
+    db.rpc("shop_sale_prices"),
+    allRows<{ user_id: string; item_id: string }>((a, b) => db.from("shop_wishes").select("user_id,item_id").order("user_id").order("item_id").range(a, b)),
   ]);
   const now = isoNow();
+  const sale = new Map(((saleQ.data ?? []) as { item_id: string; sale_price: number; sale_percent: number; sale_ends: string }[]).map((s) => [s.item_id, s]));
   const items: ShopItem[] = ((itemsQ.data ?? []) as {
     id: string; kind: Slot; name_bg: string; name_en: string; price: number; rarity: Rarity; season: string | null; sale_from: string | null; sale_until: string | null;
   }[]).map((r) => ({
     id: r.id,
     kind: r.kind,
     name: lang === "en" ? r.name_en : r.name_bg,
-    price: r.price,
+    price: sale.get(r.id)?.sale_price ?? r.price,
+    sale: sale.has(r.id) ? { old: r.price, percent: sale.get(r.id)!.sale_percent, ends: sale.get(r.id)!.sale_ends } : null,
     rarity: r.rarity,
     season: r.season,
     until: r.sale_until,
@@ -70,6 +75,7 @@ async function Shop({ lang }: { lang: Locale }) {
       ready={!itemsQ.error}
       isAdmin={isAdmin}
       spotters={((spottersQ.data ?? []) as { id: string; display_name: string; avatar_url: string | null }[]).map((x) => ({ id: x.id, name: x.display_name, avatar: x.avatar_url }))}
+      wishes={wishes.map((w) => ({ uid: w.user_id, item: w.item_id }))}
       chestOpened={chestQ.error ? true : (chestQ.data ?? []).length > 0}
     />
   );

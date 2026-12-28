@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { adminCoinsAction, adminGiftAction } from "@/lib/shop-actions";
 
-export type CoinPerson = { id: string; name: string; coins: number; owned: string[] };
+export type CoinPerson = { id: string; name: string; coins: number; owned: string[]; wishes: string[] };
 export type GiftItem = { id: string; name: string; kind: string; price: number };
 
 const ERR: Record<string, string> = {
@@ -35,6 +35,7 @@ export function AdminCoins({ people, items }: { people: CoinPerson[]; items: Gif
   const list = people.filter((p) => !s || p.name.toLowerCase().includes(s));
   const free = to ? items.filter((i) => !to.owned.includes(i.id)) : [];
   const kinds = [...new Set(free.map((i) => i.kind))];
+  const wished = to ? free.filter((i) => to.wishes.includes(i.id)) : [];
   const gift = free.find((i) => i.id === item);
 
   const act = (question: string, what: () => Promise<{ ok: true; text: string } | { error: string }>) => {
@@ -113,9 +114,14 @@ export function AdminCoins({ people, items }: { people: CoinPerson[]; items: Gif
               Подари предмет безплатно
               <select value={item} onChange={(e) => setItem(e.target.value)} className={`${field} mt-1 font-normal`}>
                 <option value="">Избери…</option>
+                {wished.length > 0 && (
+                  <optgroup label="💝 Това иска">
+                    {wished.map((i) => <option key={i.id} value={i.id}>{i.name} ({i.price})</option>)}
+                  </optgroup>
+                )}
                 {kinds.map((k) => (
                   <optgroup key={k} label={k}>
-                    {free.filter((i) => i.kind === k).map((i) => <option key={i.id} value={i.id}>{i.name} ({i.price})</option>)}
+                    {free.filter((i) => i.kind === k && !wished.includes(i)).map((i) => <option key={i.id} value={i.id}>{i.name} ({i.price})</option>)}
                   </optgroup>
                 ))}
               </select>

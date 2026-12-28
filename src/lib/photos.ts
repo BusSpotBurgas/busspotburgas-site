@@ -101,14 +101,16 @@ export async function getMyPhotos(uid: string) {
   const { data: gone } = await db.from("photo_trash").select("photo_id").limit(1000);
   const trash = new Set((gone ?? []).map((g) => g.photo_id as string));
   const mine = rows.filter((r) => !trash.has(r.id));
-  const [withUrls, { data: asked, error }] = await Promise.all([
+  const [withUrls, { data: asked, error }, seen] = await Promise.all([
     withPrivatePreviews(db, mine.filter((r) => r.status !== "approved"), mine),
     db.from("photo_appeals").select("photo_id,status,note").eq("user_id", uid).limit(1000),
+    db.rpc("my_photo_views"),
   ]);
+  const views = (seen.error ? {} : seen.data ?? {}) as Record<string, number>;
   if (error) console.error("photo_appeals:", error.message);
   const appeals = new Map((asked ?? []).map((a) => [a.photo_id as string, { status: a.status, note: a.note } as Appeal]));
   // undefined = молбите не се заредиха → копчето не се показва; null = още не е молил
-  return withUrls.map((p) => ({ ...p, appeal: error ? undefined : (appeals.get(p.id) ?? null) }));
+  return withUrls.map((p) => ({ ...p, views: views[p.id], appeal: error ? undefined : (appeals.get(p.id) ?? null) }));
 }
 
 export type AppealRow = { photo: PhotoRow & { preview?: string }; text: string; created_at: string; by: string | null; mine: boolean };

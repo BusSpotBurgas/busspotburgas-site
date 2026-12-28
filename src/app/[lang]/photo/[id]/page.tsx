@@ -11,6 +11,7 @@ import { MateAnswer, MateEditor } from "@/components/Mates";
 import { MembersOnly } from "@/components/MembersOnly";
 import { ShareStory } from "@/components/ShareStory";
 import { LikeButton } from "@/components/LikeButton";
+import { PhotoSeen } from "@/components/PhotoSeen";
 import { PhotoZoom } from "@/components/PhotoZoom";
 import { Comments, FollowButton } from "@/components/Social";
 import { AlbumPicker, CoverButton, SaveButton } from "@/components/Collect";
@@ -56,6 +57,7 @@ async function Photo({ params }: { params: PageProps<"/[lang]/photo/[id]">["para
 
   return (
     <div className="bg-night">
+      <PhotoSeen id={p.id} />
       <SwipeNav prev={href(prev)} next={href(next)}>
         <div className="relative mx-auto max-w-6xl">
           <PhotoZoom src={publicPhotoUrl(p.id, "display")} alt={`№ ${num}`} lang={lang}>
@@ -193,13 +195,15 @@ async function Viewer({ photoId, authorId, authorName, t, lang, edit, bonuses }:
   // 📌 витрина и 🏅 снимка на седмицата
   const wk = weekStart();
   const sdb = await createSessionClient();
-  const [ph, pins, wvotes, mates, spotters] = await Promise.all([
+  const [ph, pins, wvotes, mates, spotters, seen] = await Promise.all([
     sdb.from("photos").select("status,reviewed_at,created_at").eq("id", photoId).maybeSingle(),
     user && isAuthor ? sdb.from("profiles").select("pinned_photos").eq("id", user.id).maybeSingle() : Promise.resolve({ data: null }),
     sdb.from("potw_votes").select("user_id,photo_id").eq("week", wk).eq("photo_id", photoId),
     user ? getMateStates(photoId) : null,
     isAuthor ? getMateOptions() : [],
+    isAuthor ? sdb.rpc("my_photo_views", { p_photo: photoId }) : null,
   ]);
+  const views = seen && !seen.error ? (seen.data as Record<string, number>)[photoId] : undefined;
   const approved = ph.data?.status === "approved";
   const candidate = approved && inWeek(((ph.data?.reviewed_at as string | null) ?? (ph.data?.created_at as string)) || "", wk);
   const pinned = ((pins.data as { pinned_photos?: string[] } | null)?.pinned_photos ?? []).includes(photoId);
@@ -242,6 +246,13 @@ async function Viewer({ photoId, authorId, authorName, t, lang, edit, bonuses }:
         {user && !isAuthor && candidate && !wvotes.error && <WeekVoteButton key={`${weekVotes.some((v) => v.user_id === user.id)}-${weekVotes.length}`} photoId={photoId} voted={weekVotes.some((v) => v.user_id === user.id)} votes={weekVotes.length} lang={lang} />}
         {user && !isAuthor && <ClaimButton id={photoId} t={t.photo} />}
       </div>
+      {/* 👁 вижда го само авторът */}
+      {views !== undefined && (
+        <p className="rounded-card border border-line bg-surface px-4 py-3 text-sm shadow-card">
+          <span className="font-semibold">👁 {views} {lang === "en" ? (views === 1 ? "person opened this photo" : "people opened this photo") : views === 1 ? "човек е отворил снимката" : "души са отворили снимката"}</span>
+          <span className="block text-muted">{lang === "en" ? "Counted since the end of December 2026. Only you see this." : "Броим от края на декември 2026. Виждаш го само ти."}</span>
+        </p>
+      )}
       {isAuthor && approved && mates && <MateEditor photoId={photoId} mates={mates} options={spotters.filter((x) => x.id !== user?.id)} lang={lang} />}
       {isAuthor && col?.ready && <AlbumPicker photoId={photoId} albums={col.albums} t={t.collect} />}
       <div className="rounded-card border border-line bg-surface p-5 shadow-card">

@@ -1,7 +1,7 @@
 // Правила за ползване и Политика за поверителност – пълни текстове на BG и EN.
 // При промяна: обнови UPDATED и кажи на спотърите (известие/новина).
 
-const UPDATED = { bg: "25 декември 2026 г.", en: "25 December 2026" };
+const UPDATED = { bg: "28 декември 2026 г.", en: "28 December 2026" };
 const EMAIL = "busspotburgas@gmail.com";
 
 type Section = { h: string; p: string[] };
@@ -191,6 +191,7 @@ const PRIVACY: Record<"bg" | "en", Section[]> = {
         "Съдържание: снимките ти (с линия, място, реклама, описание, дата на снимане от файла), видео връзки, коментари, оценки, харесвания, описания на коли, сигнали.",
         "Игра и известия: точки, значки, гласове, покани за ортаци, известия, устройства за push известия (адрес от браузъра).",
         "Ако си влязъл: в кои дни си отварял сайта и лайв картата, колко пъти картата, и дали през приложението или в браузър. Виждат го само админите. За гостите се брои само общият брой.",
+        "Ако си влязъл: кои чужди снимки си отварял, за да броим всеки по веднъж. Авторът вижда само числото, а не кой е гледал. За гостите пазим само обща бройка.",
         "Отбелязване на чужда снимка: кой те е отбелязал и какъв е отговорът ти. Името ти се вижда на снимката само ако потвърдиш и можеш да го махнеш по всяко време.",
         "Ако нещо в сайта се счупи: страницата, текстът на грешката, видът телефон и браузърът. Без име, профил и IP адрес; пази се 30 дни.",
         "Технически: бисквитка за вход; IP адрес и данни за браузъра в техническите логове на хостинга и базата (за сигурност).",
@@ -202,7 +203,7 @@ const PRIVACY: Record<"bg" | "en", Section[]> = {
         "За да работи сайтът, който си поискал – профил, качване, титуляри, точки и известия (изпълнение на договор).",
         "За сигурност – защита от ботове, злоупотреби и измами (законен интерес).",
         "За анонимна статистика на посещенията без бисквитки (законен интерес).",
-        "За да знаем дали лайв картата и приложението се ползват (законен интерес).",
+        "За да знаем дали лайв картата и приложението се ползват и колко души са видели една снимка (законен интерес).",
         "За да намираме и поправяме грешки в сайта (законен интерес).",
         "Push известията и част от имейлите са по избор – можеш да ги спреш по всяко време от Настройки (съгласие).",
       ],
@@ -286,6 +287,7 @@ const PRIVACY: Record<"bg" | "en", Section[]> = {
         "Content: your photos (with line, place, ad, description, date taken from the file), video links, comments, ratings, likes, vehicle descriptions, reports.",
         "Game and notifications: points, badges, votes, co-owner invitations, notifications, push devices (an address from your browser).",
         "If you are signed in: the days you opened the site and the live map, how many times you opened the map, and whether in the app or a browser. Only the admins see it. For guests we keep only a total count.",
+        "If you are signed in: which photos by others you opened, so each person is counted once. The author sees only the number, not who looked. For guests we keep only a total count.",
         "Being tagged on someone else's photo: who tagged you and your answer. Your name shows on the photo only if you confirm, and you can remove it at any time.",
         "If something on the site breaks: the page, the error text, the type of phone and the browser. No name, profile or IP address; kept for 30 days.",
         "Technical: a login cookie; IP address and browser data in the technical logs of the hosting and database (for security).",
@@ -297,7 +299,7 @@ const PRIVACY: Record<"bg" | "en", Section[]> = {
         "To run the site you asked for – profile, uploads, owned buses, points and notifications (performance of a contract).",
         "For security – protection against bots, abuse and cheating (legitimate interest).",
         "For anonymous, cookie-free visit statistics (legitimate interest).",
-        "To know whether the live map and the app are used (legitimate interest).",
+        "To know whether the live map and the app are used and how many people saw a photo (legitimate interest).",
         "To find and fix errors on the site (legitimate interest).",
         "Push notifications and some emails are optional – you can turn them off at any time in Settings (consent).",
       ],

@@ -21,7 +21,7 @@ export function Header({ lang, t }: { lang: Locale; t: Dictionary }) {
     { href: `/${lang}/spotters`, label: t.nav.spotters },
   ];
   return (
-    <header className="sticky top-0 z-40 border-b border-line bg-surface lg:bg-surface/90 lg:backdrop-blur print:hidden">
+    <header className="sticky top-0 z-40 border-b border-line bg-surface print:hidden">
       <div className="mx-auto flex h-16 max-w-6xl items-center gap-1.5 px-2.5 min-[400px]:gap-2 min-[400px]:px-3 sm:gap-3 sm:px-4">
         <Link href={`/${lang}`} aria-label={t.nav.home} className="shrink-0">
           <Logo />
@@ -125,8 +125,6 @@ function menuGroups(lang: Locale, t: Dictionary): MenuGroup[] {
         { href: l("/best"), label: bg ? "Най-добрите" : "The best", icon: "🌟", hint: bg ? "Специалните кадри" : "Special shots" },
         { href: l("/week"), label: bg ? "Снимка на седмицата" : "Photo of the week", icon: "🏅", hint: bg ? "Гласувай за най-хубавата" : "Vote for the best" },
         { href: l("/map"), label: t.nav.mMap, icon: "📍", hint: bg ? "Къде са снимани" : "Where photos were taken" },
-        { href: l("/models"), label: t.nav.mModels, icon: "⚖️", hint: bg ? "Сравни моделите" : "Compare models" },
-        { href: l("/signs"), label: t.nav.signs, icon: "🪧", hint: bg ? "Симулатор на табелите" : "Sign simulator" },
       ],
     },
     {
@@ -157,6 +155,8 @@ function menuGroups(lang: Locale, t: Dictionary): MenuGroup[] {
       items: [
         { href: l("/updates"), label: bg ? "Какво ново" : "What's new", icon: "✨", hint: bg ? "Последните обновявания" : "Latest updates" },
         { href: l("/help"), label: t.nav.mHelp, icon: "❓", hint: bg ? "Как работи сайтът" : "How the site works" },
+        { href: l("/models"), label: t.nav.mModels, icon: "⚖️", hint: bg ? "Сравни моделите" : "Compare models" },
+        { href: l("/signs"), label: t.nav.signs, icon: "🪧", hint: bg ? "Симулатор на табелите" : "Sign simulator" },
         { href: l("/rules"), label: t.footer.rules, icon: "📋", hint: bg ? "Правила за снимките" : "Photo rules" },
         { href: l("/search"), label: t.search.title, icon: "🔍", hint: bg ? "Номер, линия, реклама" : "Number, line, advert" },
       ],
