@@ -158,15 +158,16 @@ export async function getTrash(): Promise<TrashRow[] | null> {
   }));
 }
 
-/** Опашката за админа. */
+/** Опашката за админа: най-старите 200 снимки и колко чакат общо. */
 export async function getQueue() {
   const db = await createSessionClient();
-  const [{ data }, { data: claims }, { data: usage }] = await Promise.all([
-    db.from("photos").select(PHOTO_COLS).eq("status", "pending").order("created_at", { ascending: true }).limit(50),
+  const [{ data, count, error }, { data: claims }, { data: usage }] = await Promise.all([
+    db.from("photos").select(PHOTO_COLS, { count: "exact" }).eq("status", "pending").order("created_at", { ascending: true }).order("id").limit(200),
     db.from("photo_claims").select("id,photo_id,note,created_at,profiles(display_name)").eq("resolved", false).order("created_at"),
     db.rpc("storage_usage"),
   ]);
   const rows = (data ?? []) as unknown as PhotoRow[];
+  if (error) console.error("queue:", error.message);
   const { data: priv } = rows.length
     ? await db.from("photo_private").select("photo_id,taken_at").in("photo_id", rows.map((r) => r.id))
     : { data: [] };
@@ -174,6 +175,7 @@ export async function getQueue() {
   const [withUrls, warn] = await Promise.all([withPrivatePreviews(db, rows, rows), queueWarnings(db, rows, takenAt)]);
   return {
     photos: withUrls.map((p) => ({ ...p, taken_at: takenAt.get(p.id) ?? null, warnings: warn.get(p.id) ?? [] })),
+    total: count ?? rows.length,
     claims: (claims ?? []) as unknown as { id: number; photo_id: string; note: string | null; created_at: string; profiles: { display_name: string | null } | null }[],
     usage: (usage ?? []) as { bucket: string; files: number; bytes: number }[],
   };

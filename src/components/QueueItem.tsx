@@ -72,7 +72,7 @@ export function QueueItem({
       {p.preview && (
         <a href={p.preview} target="_blank" rel="noreferrer" className="block bg-night">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={p.preview} alt="" className="mx-auto max-h-[60vh] w-auto" />
+          <img src={p.preview} alt="" loading="lazy" decoding="async" className="mx-auto max-h-[60vh] w-auto" />
         </a>
       )}
       <div className="space-y-3 p-4 text-sm">

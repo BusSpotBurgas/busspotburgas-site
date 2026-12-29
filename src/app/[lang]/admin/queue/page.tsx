@@ -43,7 +43,7 @@ async function Queue({ lang }: { lang: Locale }) {
       </div>
     );
   }
-  const [{ photos, claims, usage }, social, ads, notes, appeals] = await Promise.all([getQueue(), getAdminSocialQueue(), getAds(), getRejectNotes(user.id), getAppeals(user.id)]);
+  const [{ photos, total, claims, usage }, social, ads, notes, appeals] = await Promise.all([getQueue(), getAdminSocialQueue(), getAds(), getRejectNotes(user.id), getAppeals(user.id)]);
   const labels = { approve: t.adminQ.approve, reject: t.adminQ.reject };
   // Предизвикателствата, в които участват снимките в опашката
   const chIds = [...new Set(photos.flatMap((p) => p.challenge_ids ?? []))];
@@ -65,7 +65,12 @@ async function Queue({ lang }: { lang: Locale }) {
   return (
     <div className="mx-auto max-w-3xl space-y-6 px-4 py-8">
       <Link href={`/${lang}/admin`} className="text-sm font-semibold text-sea-600 hover:underline">← {t.admin.title}</Link>
-      <h1 className="font-display text-3xl font-extrabold">{t.queue.title} <span className="text-muted">· {photos.length}</span></h1>
+      <h1 className="font-display text-3xl font-extrabold">{t.queue.title} <span className="text-muted">· {total}</span></h1>
+      {total > photos.length && (
+        <p className="text-sm text-muted">
+          {lang === "en" ? `Showing the oldest ${photos.length}. Reload for the rest once you review them.` : `Показани са най-старите ${photos.length}. Като ги прегледаш, презареди за останалите.`}
+        </p>
+      )}
 
       <Suspense fallback={<div className="h-20 animate-pulse rounded-card bg-surface" />}>
         <Storage usage={usage} t={t} />
