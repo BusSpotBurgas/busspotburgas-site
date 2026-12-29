@@ -3,7 +3,14 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { createNoticeAction, deleteNoticeAction, stopNoticeAction } from "@/lib/notice-actions";
+import { hasWords } from "@/lib/notice-title";
 import { NoticeBar, NoticeModal } from "./SiteNotices";
+
+const ERR: Record<string, string> = {
+  title: "Напиши заглавие с думи, само емоджи не стига.",
+  link: "Връзката трябва да започва с / или https://",
+  not_admin: "Влизането ти е изтекло. Влез пак с кода и опитай отново.",
+};
 
 type Kind = "maintenance" | "info" | "popup";
 const input = "w-full min-w-0 rounded-lg border border-line bg-canvas px-3 py-2 text-sm";
@@ -13,7 +20,7 @@ const PRESETS: { label: string; kind: Kind; title: string; body: string; start: 
   { label: "🛠 Обновяване след 10 мин", kind: "maintenance", title: "🛠 Предстои обновяване на сайта", body: "Моля, не качвайте снимки в следващите минути – може да не се запишат. Всичко друго работи. Благодарим!", start: 0, dur: 25, block: false },
   { label: "⛔ Обновяване СЕГА (спира качването)", kind: "maintenance", title: "🛠 Сайтът се обновява", body: "Качването на снимки е спряно за малко. Всичко друго работи.", start: 0, dur: 15, block: true },
   { label: "✨ „Какво ново“ за 2 седмици", kind: "popup", title: "✨ Сайтът е обновен!", body: "Виж какво ново има в сайта.", start: 0, dur: 14 * 24 * 60, block: false, link: "/updates", linkLabel: "Виж какво е новото →" },
-  { label: "📢 Новина за 1 ден", kind: "info", title: "📢 ", body: "", start: 0, dur: 24 * 60, block: false },
+  { label: "📢 Новина за 1 ден", kind: "info", title: "📢 Новина", body: "", start: 0, dur: 24 * 60, block: false },
 ];
 
 const DURS = [
@@ -99,11 +106,11 @@ export function NoticeForm() {
       <div className="flex flex-wrap items-center gap-3">
         <button
           type="button"
-          disabled={pending || title.trim().length < 2}
+          disabled={pending || !hasWords(title)}
           onClick={() =>
             run(async () => {
               const r = await createNoticeAction({ kind, title, body, linkUrl: link, linkLabel, startInMin: start, durationMin: dur, blockUploads: block });
-              if ("error" in r) return setMsg({ ok: false, t: r.error === "link" ? "Връзката трябва да започва с / или https://" : "Нещо се обърка." });
+              if ("error" in r) return setMsg({ ok: false, t: ERR[r.error] ?? "Не се записа. Опитай пак след малко." });
               setMsg({ ok: true, t: "Пуснато ✔ – до минута излиза при всички." });
               router.refresh();
             })
@@ -112,6 +119,7 @@ export function NoticeForm() {
         >
           {pending ? "…" : "Пусни съобщението"}
         </button>
+        {!hasWords(title) && <span className="text-sm text-muted">✏️ Първо напиши заглавие с думи.</span>}
         {msg && <span className={`text-sm ${msg.ok ? "text-run" : "text-red-600"}`}>{msg.t}</span>}
       </div>
     </section>
