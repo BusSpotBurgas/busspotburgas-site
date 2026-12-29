@@ -10,6 +10,10 @@ import { fmt } from "@/lib/fmt";
 import { AdminPhotoEditor } from "./AdminPhotoEditor";
 import { addEventAction } from "@/lib/chronicle-actions";
 import { FormError } from "./ui";
+import type { OldNote } from "@/lib/old-check";
+
+const isNote = (w: QueueWarning): w is OldNote => w.kind === "old_line" || w.kind === "line_gone";
+const dmy = (day: string) => day.split("-").reverse().join(".");
 
 export type QueueChallenge = { id: number; title: string; kind: string; param: string | null; points: number };
 
@@ -50,6 +54,12 @@ export function QueueItem({
   const [err, setErr] = useState<string>();
   const [gone, setGone] = useState(false);
   const date = (s: string) => new Date(s).toLocaleString(lang === "bg" ? "bg-BG" : "en-GB", { dateStyle: "short", timeStyle: "short", timeZone: "Europe/Sofia" });
+
+  // 🎞 Снимана поне 5 години преди качването → отметката за стара снимка излиза отпред
+  const day = p.shot_on ?? p.taken_at?.slice(0, 10) ?? null;
+  const archive = day !== null && Date.parse(p.created_at) - Date.parse(day) > 5 * 365 * 864e5;
+  const oldNotes = (p.warnings ?? []).filter(isNote);
+  const warnings = (p.warnings ?? []).filter((w) => !isNote(w));
 
   const run = (fn: () => Promise<{ ok?: boolean; error?: string }>, hide = false) => {
     setErr(undefined);
@@ -146,9 +156,24 @@ export function QueueItem({
             </p>
           );
         })}
-        {(p.warnings?.length ?? 0) > 0 && (
+        {oldNotes.map((w) => (
+          <p key={w.kind} className="rounded-lg border border-sea-300 bg-sea-400/15 p-2.5">
+            {w.kind === "old_line" ? (
+              <>
+                🕰 <b>{lang === "en" ? `Former line ${w.line}` : `Стара линия ${w.line}`}</b>
+                {lang === "en" ? " – it ran until 25 Nov 2016. " : " – карала е до 25.11.2016 г. "}
+                <a href={`/${lang}/lines/old${w.page ? `/${encodeURIComponent(w.page)}` : ""}`} target="_blank" rel="noreferrer" className="font-semibold underline">
+                  {w.page ? (lang === "en" ? "See its route" : "Виж маршрута ѝ") : lang === "en" ? "See the former lines" : "Виж старите линии"}
+                </a>
+              </>
+            ) : (
+              <>🕰 {lang === "en" ? `Line ${w.line} does not exist today. The photo is from ${dmy(w.date)}, so it may have run back then.` : `Линия ${w.line} днес я няма. Снимката е от ${dmy(w.date)} г. и тогава може да е карала.`}</>
+            )}
+          </p>
+        ))}
+        {warnings.length > 0 && (
           <ul className="space-y-1 rounded-lg border border-scrapped/30 bg-scrapped/5 p-2.5 text-scrapped">
-            {p.warnings!.map((w, i) => (
+            {warnings.map((w, i) => (
               <li key={i}>
                 ⚠️{" "}
                 {w.kind === "no_line" && fmt(t.queue.warnNoLine, { line: w.line })}
@@ -178,6 +203,12 @@ export function QueueItem({
         <div className="flex flex-wrap items-center gap-4">
           <label className="flex items-center gap-1.5"><input type="checkbox" checked={night} onChange={(e) => setNight(e.target.checked)} className="accent-sea-500" /> 🌙 {t.queue.night}</label>
           <label className="flex items-center gap-1.5"><input type="checkbox" checked={rain} onChange={(e) => setRain(e.target.checked)} className="accent-sea-500" /> 🌧 {t.queue.rain}</label>
+          {archive && (
+            <label className="flex items-center gap-1.5">
+              <input type="checkbox" checked={bonus.includes("archive")} onChange={(e) => setBonus(e.target.checked ? [...bonus, "archive"] : bonus.filter((x) => x !== "archive"))} className="accent-sea-500" />
+              🎞 {lang === "en" ? "Old photo" : "Стара снимка"} <span className="num text-xs font-semibold text-run">+{BONUSES.archive.pts}</span>
+            </label>
+          )}
         </div>
 
         <details className="rounded-xl border border-line bg-canvas p-3">

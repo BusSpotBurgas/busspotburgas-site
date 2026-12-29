@@ -15,6 +15,29 @@ type Release = { date: string; titleBg: string; titleEn: string; items: Item[] }
 const RELEASES: Release[] = [
   {
     date: "29.12.2026",
+    titleBg: "🎞 Старите снимки са добре дошли",
+    titleEn: "🎞 Old photos are welcome",
+    items: [
+      {
+        icon: "🎞",
+        bg: "+15 за стара снимка",
+        en: "+15 for an old photo",
+        textBg: "Имаш автобуси, снимани преди години? Качи ги с истинската дата. Ако админ отбележи снимката като стара, получаваш още 15 точки.",
+        textEn: "Got bus photos from years ago? Upload them with the real date. If an admin marks one as old, you get 15 extra points.",
+        href: "/upload",
+      },
+      {
+        icon: "📜",
+        bg: "Титли за старите спотъри",
+        en: "Titles for long-time spotters",
+        textBg: "Пет нови в магазина, например „🚍 От времето на Икарусите“. Още две се печелят само със стари снимки: „🎞 Архивар“ и „🧭 Свидетел на старата мрежа“.",
+        textEn: "Five new ones in the shop, such as “🚍 From the Ikarus days”. Two more can only be earned with old photos: “🎞 Archivist” and “🧭 Witness of the old network”.",
+        href: "/shop",
+      },
+    ],
+  },
+  {
+    date: "29.12.2026",
     titleBg: "🏷 Намаленията вече не се изпускат",
     titleEn: "🏷 Never miss a sale",
     items: [
