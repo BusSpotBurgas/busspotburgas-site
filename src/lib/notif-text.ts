@@ -18,6 +18,11 @@ export type NotifData = {
   text?: string;
   /** бележка към подарък */
   note?: string;
+  /** намалена и стара цена на предмет от желанията */
+  price?: number;
+  was?: number;
+  /** брой предмети */
+  items?: number;
   /** какво е поправил админът */
   changes?: EditChange[];
   /** статус на идея */
@@ -127,6 +132,15 @@ const T: Record<string, (d: NotifData, l: L) => string> = {
     if (l === "bg") return `🏷 Намаление -${d.count}% в магазина: ${d.text || "всички предмети"}${day ? `, до ${day}` : ""}`;
     return `🏷 ${d.count}% off in the shop: ${d.note || "everything"}${day ? `, until ${day}` : ""}`;
   },
+  sale_wish: (d, l) => {
+    const more = Number(d.items ?? 1) - 1;
+    if (l === "bg") return `💝 Желанието ти е намалено: „${d.text}“ вече е ${d.price} вместо ${d.was} монети${more > 0 ? ` (и още ${more})` : ""}`;
+    return `💝 An item you want is on sale: “${d.note}” is now ${d.price} coins instead of ${d.was}${more > 0 ? ` (and ${more} more)` : ""}`;
+  },
+  sale_end: (d, l) =>
+    l === "bg"
+      ? `⏳ Последен ден: намалението -${d.count}% в магазина свършва тази вечер. Монетите ти стигат за ${d.items} ${d.items === 1 ? "предмет" : "предмета"}`
+      : `⏳ Last day: the ${d.count}% shop sale ends tonight. You have enough coins for ${d.items} ${d.items === 1 ? "item" : "items"}`,
   coins: (d, l) => {
     const n = Math.abs(Number(d.count ?? 0));
     const why = d.note ? (l === "bg" ? ` – „${d.note}“` : ` – “${d.note}”`) : "";
@@ -161,7 +175,7 @@ export function notifHref(type: string, data: NotifData, lang: L): string {
   if (type === "task_new" || type === "task_update") return `/${lang}/admin/tasks`;
   if (type === "chronicle_new") return `/${lang}/admin/chronicle`;
   if (type === "top_month" || type === "daily_week") return `/${lang}/me`;
-  if (type === "gift" || type === "coins" || type === "sale") return `/${lang}/shop`;
+  if (type === "gift" || type === "coins" || type.startsWith("sale")) return `/${lang}/shop`;
   if (type === "rating_ask") return `/${lang}/admin/ratings`;
   if (type.startsWith("rating_")) return `/${lang}/bus/${data.fleet}#ratings`;
   if (type === "vehicle_report") return `/${lang}/admin/vehicle-reports`;

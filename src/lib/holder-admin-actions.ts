@@ -1,5 +1,7 @@
 "use server";
 
+import { after } from "next/server";
+import { mailWelcome } from "./notice-mails";
 import { updateTag } from "next/cache";
 import { getCurrentUser } from "./auth";
 import { createAdminClient, createSessionClient } from "./supabase/server";
@@ -49,6 +51,7 @@ export async function adminApproveUserAction(userId: string, ok: boolean): Promi
   if (!db) return { error: "not_admin" };
   const { data, error } = await db.rpc("admin_approve_user", { p_user: userId, p_ok: ok });
   if (error || data !== "ok") return { error: "generic" };
+  if (ok) after(() => mailWelcome(createAdminClient(), userId).catch((e) => console.error("welcome mail:", e)));
   updateTag("spotters");
   return { ok: true };
 }

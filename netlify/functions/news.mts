@@ -1,10 +1,11 @@
 // На всеки 15 минути: насрочените новини, чийто час е дошъл, намаленията, които започват, и последните места на колите в София (за картата).
-// Базата (send_due_news) записва известията в камбанката точно веднъж; тук се пращат и на телефоните (push).
+// Базата (send_due_news) записва известията в камбанката точно веднъж; тук се пращат и на телефоните (push), а ако е избрано – и на имейл.
 import type { Config } from "@netlify/functions";
 import { createClient } from "@supabase/supabase-js";
 import * as webpush from "web-push";
 import { VAPID_PUBLIC_KEY } from "../../src/lib/push-public";
-import { announceSales } from "../../src/lib/sale-announce";
+import { mailNews } from "../../src/lib/notice-mails";
+import { announceSales, remindSales } from "../../src/lib/sale-announce";
 import { rememberSofia } from "../../src/lib/sofia-last";
 
 const news = async () => {
@@ -17,13 +18,16 @@ const news = async () => {
   return sent.value;
 };
 
-/** 🏷 Намаление, насрочено за днес: обявява се след 9:00, никога нощем */
+/** 🏷 Намаление, насрочено за днес, и ⏳ напомняне в последния ден: само между 9:00 и 21:00 */
 const sales = async () => {
   const hour = Number(new Date().toLocaleTimeString("en-GB", { timeZone: "Europe/Sofia", hour: "2-digit" }).slice(0, 2));
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.SUPABASE_SECRET_KEY;
   if (hour < 9 || hour >= 21 || !url || !key) return;
-  await announceSales(createClient(url, key, { auth: { persistSession: false } }));
+  const db = createClient(url, key, { auth: { persistSession: false } });
+  const [a, b] = await Promise.allSettled([announceSales(db), remindSales(db)]);
+  if (b.status === "rejected") console.error("sale reminder:", b.reason);
+  if (a.status === "rejected") throw a.reason;
 };
 
 const sofia = async () => {
@@ -52,6 +56,7 @@ const sendNews = async () => {
     console.error("send_due_news:", error.message);
     return new Response("db", { status: 500 });
   }
+  for (const n of (due ?? []) as { text: string; email?: boolean }[]) if (n.email) await mailNews(db, n.text).catch((e) => console.error("news mail:", e));
   const priv = process.env.VAPID_PRIVATE_KEY;
   if (!due?.length || !priv) return new Response("ok");
   webpush.setVapidDetails("mailto:busspotburgas@gmail.com", VAPID_PUBLIC_KEY, priv);

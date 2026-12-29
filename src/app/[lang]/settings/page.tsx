@@ -76,6 +76,7 @@ async function Settings({ lang }: { lang: Locale }) {
           <EmailPref name="owner_vote" label={t.notif.ownerVoteEmail} initial={emailPrefs.owner_vote !== false} />
           <EmailPref name="challenges" label={t.settingsEmail.challenges} initial={emailPrefs.challenges !== false} />
           <EmailPref name="sales" label={t.settingsEmail.sales} initial={emailPrefs.sales !== false} />
+          <EmailPref name="news" label={t.settingsEmail.news} initial={emailPrefs.news !== false} />
         </div>
       </Section>
 
