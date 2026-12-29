@@ -27,18 +27,12 @@ async function News({ lang, searchParams }: { lang: Locale; searchParams: PagePr
   if (user.profile.role !== "admin" || user.aal !== "aal2") {
     return <p className="mx-auto max-w-3xl px-4 py-16 text-center text-muted">{t.admin.notAdmin}</p>;
   }
-  // Предишните новини – админът също ги получава, затова ги виждаме от неговите известия
   const db = await createSessionClient();
   const { data: people } = await db.from("profiles").select("id,display_name").order("display_name").limit(2000);
   const users = (people ?? []).filter((p) => p.id !== user.id).map((p) => ({ id: p.id as string, name: (p.display_name as string | null) ?? "spotter" }));
-  const { data: past } = await db
-    .from("notifications")
-    .select("id,data,created_at")
-    .eq("user_id", user.id)
-    .eq("type", "news")
-    .order("created_at", { ascending: false })
-    .limit(20);
-  const { data: waiting } = await db.from("scheduled_news").select("id,text,send_at").eq("status", "waiting").order("send_at").limit(50);
+  // Изпратените новини с бройка колко души са ги видели (без имена)
+  const { data: past } = (await db.rpc("admin_news_stats")) as { data: { text: string; sent_at: string; total: number; seen: number }[] | null };
+  const { data: waiting } = await db.from("scheduled_news").select("id,text,send_at,email").eq("status", "waiting").order("send_at").limit(50);
   const n = t.adminNews;
   return (
     <div className="mx-auto max-w-3xl space-y-5 px-4 py-8">
@@ -60,7 +54,7 @@ async function News({ lang, searchParams }: { lang: Locale; searchParams: PagePr
             {waiting.map((w) => (
               <li key={w.id} className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-line bg-surface p-3 text-sm shadow-card">
                 <div className="min-w-0 flex-1">
-                  <p className="font-semibold">📅 {new Date(w.send_at as string).toLocaleString("bg-BG", { timeZone: "Europe/Sofia", dateStyle: "medium", timeStyle: "short" })}</p>
+                  <p className="font-semibold">📅 {new Date(w.send_at as string).toLocaleString("bg-BG", { timeZone: "Europe/Sofia", dateStyle: "medium", timeStyle: "short" })}{w.email ? " · ✉️ и на имейл" : ""}</p>
                   <p className="mt-1 break-words">{w.text as string}</p>
                 </div>
                 <CancelNews id={w.id as number} />
@@ -72,11 +66,15 @@ async function News({ lang, searchParams }: { lang: Locale; searchParams: PagePr
       {past && past.length > 0 && (
         <section className="space-y-2">
           <h2 className="font-display text-lg font-bold">{n.past}</h2>
+          <p className="text-sm text-muted">{lang === "bg" ? "„Видели“ са тези, които са отворили известията си в сайта след новината." : "“Seen” counts people who opened their notifications on the site afterwards."}</p>
           <ul className="space-y-2">
             {past.map((p) => (
-              <li key={p.id} className="rounded-card border border-line bg-surface p-3 text-sm shadow-card">
-                <p className="text-xs text-muted">{new Date(p.created_at as string).toLocaleString(lang === "bg" ? "bg-BG" : "en-GB", { timeZone: "Europe/Sofia" })}</p>
-                <p className="mt-1">📢 {(p.data as { text?: string })?.text}</p>
+              <li key={p.sent_at + p.text} className="rounded-card border border-line bg-surface p-3 text-sm shadow-card">
+                <p className="text-xs text-muted">{new Date(p.sent_at).toLocaleString(lang === "bg" ? "bg-BG" : "en-GB", { timeZone: "Europe/Sofia" })}</p>
+                <p className="mt-1">📢 {p.text}</p>
+                <p className="mt-2 text-xs font-semibold text-muted">
+                  👀 {lang === "bg" ? `Видели са я ${p.seen} от ${p.total}` : `Seen by ${p.seen} of ${p.total}`}
+                </p>
               </li>
             ))}
           </ul>

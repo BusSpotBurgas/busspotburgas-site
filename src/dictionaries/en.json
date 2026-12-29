@@ -527,7 +527,9 @@
     "title": "Emails",
     "photoReview": "Email me when my photo is approved, rejected or corrected",
     "saved": "Saved.",
-    "challenges": "New challenges"
+    "challenges": "New challenges",
+    "sales": "Shop sales",
+    "news": "News from the admins"
   },
   "social": {
     "ratings": "Ratings",

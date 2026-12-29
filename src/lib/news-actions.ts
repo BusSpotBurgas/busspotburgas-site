@@ -2,9 +2,11 @@
 
 import { getCurrentUser } from "./auth";
 import { notifyUsers } from "./notify";
+import { mailNews } from "./notice-mails";
 import { sendThreadMessageAction } from "./thread-actions";
 import { createAdminClient, createSessionClient } from "./supabase/server";
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { logAdmin } from "./admin-log";
 
 async function newsAdmin() {
@@ -13,7 +15,7 @@ async function newsAdmin() {
 }
 
 /** Насрочва новина до всички: ден и час по българско време, през 15 минути. */
-export async function scheduleNewsAction(text: string, day: string, time: string): Promise<{ ok: true } | { error: string }> {
+export async function scheduleNewsAction(text: string, day: string, time: string, email = false): Promise<{ ok: true } | { error: string }> {
   const user = await newsAdmin();
   if (!user) return { error: "not_admin" };
   const clean = String(text ?? "").replace(/\s+/g, " ").trim().slice(0, 300);
@@ -25,7 +27,7 @@ export async function scheduleNewsAction(text: string, day: string, time: string
   if (at.getTime() <= Date.now()) return { error: "past" };
   if (at.getTime() > Date.now() + 366 * 864e5) return { error: "time" };
   const db = await createSessionClient();
-  const { error } = await db.from("scheduled_news").insert({ text: clean, send_at: at.toISOString(), created_by: user.id });
+  const { error } = await db.from("scheduled_news").insert({ text: clean, send_at: at.toISOString(), created_by: user.id, email: email === true });
   if (error) return { error: "generic" };
   revalidatePath("/[lang]/admin/news", "page");
   return { ok: true };
@@ -52,8 +54,8 @@ export async function testNewsAction(text: string, personal: boolean): Promise<{
   return { ok: true, devices: count ?? 0 };
 }
 
-/** Админът изпраща новина до всички (или лично съобщение до един спотър): известие в сайта + push на телефона. */
-export async function sendNewsAction(text: string, to?: string): Promise<{ ok: true; count: number } | { error: string }> {
+/** Админът изпраща новина до всички (или лично съобщение до един спотър): известие в сайта + push на телефона, а новината по избор и на имейл. */
+export async function sendNewsAction(text: string, to?: string, email = false): Promise<{ ok: true; count: number } | { error: string }> {
   const user = await getCurrentUser();
   if (!user || user.profile.role !== "admin" || user.aal !== "aal2") return { error: "not_admin" };
   const clean = String(text ?? "").replace(/\s+/g, " ").trim().slice(0, 300);
@@ -71,6 +73,8 @@ export async function sendNewsAction(text: string, to?: string): Promise<{ ok: t
   const { data } = await createAdminClient().from("profiles").select("id");
   const ids = (data ?? []).map((p) => p.id as string);
   await notifyUsers(ids, "news", { text: clean });
+  if (email === true) after(() => mailNews(createAdminClient(), clean).catch((e) => console.error("news mail:", e)));
+  revalidatePath("/[lang]/admin/news", "page");
   await logAdmin({ id: user.id, name: user.profile.display_name }, "news", { table: "notifications" }, { text: clean, count: ids.length });
   return { ok: true, count: ids.length };
 }

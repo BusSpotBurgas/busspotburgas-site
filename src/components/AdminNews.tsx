@@ -19,13 +19,15 @@ export function AdminNews({ t, users, initialTo = "", today }: { today: string; 
   const [hour, setHour] = useState("18");
   const [min, setMin] = useState("00");
   const planned = later && !to;
+  const [email, setEmail] = useState(false);
   const [msg, setMsg] = useState<string>();
   const schedule = () =>
     start(async () => {
-      const r = await scheduleNewsAction(text, day, `${hour}:${min}`).catch(() => ({ error: "generic" }));
+      const r = await scheduleNewsAction(text, day, `${hour}:${min}`, email).catch(() => ({ error: "generic" }));
       if ("error" in r) return setMsg(r.error === "past" ? "Този час вече е минал. Избери по-късен." : r.error === "time" ? "Провери датата." : t.error);
-      setMsg(`Насрочено за ${day.split("-").reverse().join(".")} в ${hour}:${min}.`);
+      setMsg(`Насрочено за ${day.split("-").reverse().join(".")} в ${hour}:${min}${email ? ", и на имейл" : ""}.`);
       setText("");
+      setEmail(false);
       router.refresh();
     });
   const [pending, start] = useTransition();
@@ -75,6 +77,10 @@ export function AdminNews({ t, users, initialTo = "", today }: { today: string; 
       {!to && (
         <div className="space-y-2 rounded-lg bg-canvas p-3">
           <label className="flex min-h-11 items-center gap-2 text-sm font-semibold">
+            <input type="checkbox" checked={email} onChange={(e) => setEmail(e.target.checked)} className="size-5 shrink-0 accent-sea-500" />
+            ✉️ Прати я и на имейл
+          </label>
+          <label className="flex min-h-11 items-center gap-2 text-sm font-semibold">
             <input type="checkbox" checked={later} onChange={(e) => setLater(e.target.checked)} className="size-5 accent-sea-500" />
             📅 Изпрати по-късно
           </label>
@@ -96,13 +102,15 @@ export function AdminNews({ t, users, initialTo = "", today }: { today: string; 
           type="button"
           disabled={text.trim().length < 3 || pending}
           onClick={() =>
-            planned ? schedule() : confirm(toName ? t.confirmOne.replace("{name}", toName) : t.confirm) &&
+            planned ? schedule() : confirm(toName ? t.confirmOne.replace("{name}", toName) : email ? `${t.confirm} Ще отиде и на имейл.` : t.confirm) &&
             start(async () => {
-              const r = await sendNewsAction(text, to || undefined);
+              const r = await sendNewsAction(text, to || undefined, !to && email);
               if ("error" in r) setMsg(t.error);
               else {
                 setMsg(toName ? t.sentOne.replace("{name}", toName) : t.sent.replace("{n}", String(r.count)));
                 setText("");
+                setEmail(false);
+                router.refresh();
               }
             })
           }

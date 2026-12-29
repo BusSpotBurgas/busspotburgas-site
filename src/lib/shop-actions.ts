@@ -4,9 +4,10 @@ import { revalidatePath, updateTag } from "next/cache";
 import { after } from "next/server";
 import { getCurrentUser } from "./auth";
 import { deliver } from "./notify";
+import { announceSales } from "./sale-announce";
 import { UUID_RE } from "./photo-shared";
 import { SLOTS, type Slot } from "./shop";
-import { createSessionClient } from "./supabase/server";
+import { createAdminClient, createSessionClient } from "./supabase/server";
 
 type Err = "login" | "not_approved" | "unavailable" | "owned" | "no_coins" | "not_owned" | "not_earned" | "price_changed" | "generic";
 
@@ -143,12 +144,14 @@ export async function adminCodeStopAction(code: string): Promise<{ ok: true } | 
 }
 
 /** 🏷 Намаление: items = null за целия магазин */
-export async function adminSaleAddAction(s: { percent: number; from: string; until: string; items: string[] | null }): Promise<{ ok: true } | { error: string }> {
+export async function adminSaleAddAction(s: { percent: number; from: string; until: string; items: string[] | null; announce: boolean }): Promise<{ ok: true } | { error: string }> {
   if (!(await isAdmin())) return { error: "not_admin" };
   if (!DAY.test(s.from) || !DAY.test(s.until)) return { error: "bad_date" };
   const db = await createSessionClient();
-  const { error } = await db.rpc("admin_sale_add", { p_percent: s.percent, p_from: s.from, p_until: s.until, p_items: s.items?.slice(0, 200).map(String) ?? null });
+  const { data: id, error } = await db.rpc("admin_sale_add", { p_percent: s.percent, p_from: s.from, p_until: s.until, p_items: s.items?.slice(0, 200).map(String) ?? null, p_announce: Boolean(s.announce) });
   if (error) return toolErr(error.message);
+  // Ако вече тече, обявява се веднага; ако е за по-късно, го прави задачата на всеки 15 минути (news.mts)
+  if (s.announce) after(() => announceSales(createAdminClient(), Number(id)).catch((e) => console.error("announce sale:", e)));
   revalidatePath("/[lang]/admin/shop", "page");
   return { ok: true };
 }

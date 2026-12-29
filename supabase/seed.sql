@@ -136,7 +136,7 @@ insert into public.vehicles (fleet_number, model_id, status) values
 ('7084', 'i18', 'run'),
 ('7085', 'i18', 'run'),
 ('7820', 'i18', 'run'),
-('7097', 'y9', 'run'),
+('7697', 'y9', 'run'),
 ('7679', 'y9', 'run'),
 ('7681', 'y9', 'run'),
 ('7682', 'y9', 'run'),

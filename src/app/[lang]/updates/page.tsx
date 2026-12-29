@@ -14,6 +14,37 @@ type Release = { date: string; titleBg: string; titleEn: string; items: Item[] }
 // Най-новото обновяване е първо. За ново: добави отгоре.
 const RELEASES: Release[] = [
   {
+    date: "29.12.2026",
+    titleBg: "🏷 Намаленията вече не се изпускат",
+    titleEn: "🏷 Never miss a sale",
+    items: [
+      {
+        icon: "🏷",
+        bg: "Известие и имейл при намаление",
+        en: "A notification and email for sales",
+        textBg: "Когато в магазина започне намаление, получаваш известие и имейл с новите цени. Имейлите се спират от Настройки → Имейли.",
+        textEn: "When a shop sale starts you get a notification and an email with the new prices. Turn the emails off in Settings → Emails.",
+        href: "/shop",
+      },
+      {
+        icon: "💝",
+        bg: "Желанието ти е намалено",
+        en: "An item you want is on sale",
+        textBg: "Ако намаленият предмет е в желанията ти, съобщението е лично: кой е предметът и колко струва сега. Желания слагаш с „♡ Искам го“ в магазина.",
+        textEn: "If the item is on your wish list, the message is personal: which item it is and what it costs now. Tap “♡” in the shop to add wishes.",
+        href: "/shop",
+      },
+      {
+        icon: "⏳",
+        bg: "Последен ден на намалението",
+        en: "Last day of a sale",
+        textBg: "Напомняме ти в последния ден, но само ако монетите ти стигат за нещо намалено, което още нямаш.",
+        textEn: "We remind you on the last day, but only if you have enough coins for a discounted item you do not own yet.",
+        href: "/shop",
+      },
+    ],
+  },
+  {
     date: "28.12.2026",
     titleBg: "🚏 На спирка или на булевард",
     titleEn: "🚏 At a stop or on a boulevard",

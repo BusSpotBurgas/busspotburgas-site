@@ -57,7 +57,7 @@ async function Stats({ lang }: { lang: Locale }) {
     allRows<{ user_id: string; coins: number }>((a, b) => db.rpc("admin_coin_balances").range(a, b)),
     db.from("coin_bonus").select("user_id,amount,by_admin,note,created_at").like("ref", "admin:%").order("created_at", { ascending: false }).limit(15),
     db.from("promo_codes").select("code,amount,max_uses,used,ends_at").order("created_at", { ascending: false }).limit(20),
-    db.from("shop_sales").select("id,item_ids,percent,starts_at,ends_at").gt("ends_at", isoNow()).order("starts_at").limit(50),
+    db.from("shop_sales").select("id,item_ids,percent,starts_at,ends_at,announce,announced_at").gt("ends_at", isoNow()).order("starts_at").limit(50),
     allRows<{ user_id: string; item_id: string }>((a, b) => db.from("shop_wishes").select("user_id,item_id").order("user_id").order("item_id").range(a, b)),
   ]);
   const items = new Map(((itemsQ.data ?? []) as { id: string; kind: string; name_bg: string; price: number; rarity: Rarity; season: string | null; active: boolean }[]).map((i) => [i.id, i]));
@@ -80,12 +80,13 @@ async function Stats({ lang }: { lang: Locale }) {
   const codes = ((codesQ.data ?? []) as { code: string; amount: number; max_uses: number | null; used: number; ends_at: string }[]).map((c) => ({
     code: c.code, amount: c.amount, max: c.max_uses, used: c.used, until: last(c.ends_at), on: Date.parse(c.ends_at) > now,
   }));
-  const sales = ((salesQ.data ?? []) as { id: number; item_ids: string[] | null; percent: number; starts_at: string; ends_at: string }[]).map((s) => ({
+  const sales = ((salesQ.data ?? []) as { id: number; item_ids: string[] | null; percent: number; starts_at: string; ends_at: string; announce: boolean; announced_at: string | null }[]).map((s) => ({
     id: s.id,
     percent: s.percent,
     what: s.item_ids ? s.item_ids.map(label).join(", ") : "целият магазин",
     when: `${when(s.starts_at)} – ${last(s.ends_at)}`,
     state: Date.parse(s.starts_at) <= now ? ("now" as const) : ("soon" as const),
+    told: s.announced_at ? `обявено ${when(s.announced_at)}` : s.announce ? "ще се обяви" : null,
   }));
 
   const bought = owned.filter((o) => o.price > 0);
