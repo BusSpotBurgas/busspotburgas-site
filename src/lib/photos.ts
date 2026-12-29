@@ -5,6 +5,7 @@ import { allRows } from "./all-rows";
 import * as store from "./photo-store";
 import { PHOTO_COLS, UUID_RE, adKey, publicPhotoUrl, saysNoAd, sofiaDay, type Appeal, type PhotoRow } from "./photo-shared";
 import { lineWarnings, tripWarnings, type LineWarning } from "./photo-map";
+import { isOld, oldNote, type OldNote } from "./old-check";
 import type { TripWarning } from "./trip-check";
 import { vehicleRarity } from "./rarity";
 import { hasSupabase } from "./supabase/env";
@@ -309,6 +310,7 @@ export async function getTopVehicles(period: TopPeriod, limit = 10): Promise<Top
 }
 
 export type QueueWarning =
+  | OldNote
   | LineWarning
   | TripWarning
   | { kind: "future"; date: string }
@@ -323,17 +325,30 @@ async function queueWarnings(
   const out = new Map<string, QueueWarning[]>();
   if (!rows.length) return out;
   const add = (id: string, w: QueueWarning) => out.set(id, [...(out.get(id) ?? []), w]);
+  // Стара снимка (поне година преди качването): днешните линии и часове не важат за нея
+  const oldDay = new Map(
+    rows.flatMap((r) => {
+      const at = takenAt.get(r.id);
+      const day = r.shot_on ?? (at ? sofiaDay(at) : null);
+      return isOld(day, sofiaDay(r.created_at)) ? [[r.id, day!] as const] : [];
+    })
+  );
   // часът се гледа само ако е от самата снимка и датата не е сменена на ръка; в гаража разписание няма
   const timed = rows.flatMap((r) => {
     const at = takenAt.get(r.id);
-    return at && !r.detour && r.kind !== "depot" && (!r.shot_on || r.shot_on === sofiaDay(at)) ? [{ id: r.id, line: r.line, takenAt: at }] : [];
+    return at && !oldDay.has(r.id) && !r.detour && r.kind !== "depot" && (!r.shot_on || r.shot_on === sofiaDay(at)) ? [{ id: r.id, line: r.line, takenAt: at }] : [];
   });
   const [lines, trips, { data: hashes }] = await Promise.all([
     lineWarnings(rows.filter((r) => !r.detour).map((r) => ({ id: r.id, line: r.line, place: r.place }))).catch(() => new Map<string, LineWarning>()),
     tripWarnings(timed).catch(() => new Map<string, TripWarning>()),
     db.from("photos").select("id,dhash").in("id", rows.map((r) => r.id)),
   ]);
-  for (const [id, w] of lines) add(id, w);
+  for (const r of rows) {
+    const w = lines.get(r.id);
+    const day = oldDay.get(r.id);
+    const x = day ? oldNote(day, r.line, w) : w;
+    if (x) add(r.id, x);
+  }
   for (const [id, w] of trips) add(id, w);
   for (const r of rows) {
     // датата на снимане (посочена или от самата снимка) е след качването

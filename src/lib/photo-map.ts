@@ -270,7 +270,7 @@ export async function tripWarnings(items: { id: string; line: string; takenAt: s
 }
 
 /** „b1“, „7a“ (латиница) → „Б1“, „7А“ – както са линиите в разписанията. */
-const normLine = (s: string) =>
+export const normLine = (s: string) =>
   s
     .trim()
     .toUpperCase()
