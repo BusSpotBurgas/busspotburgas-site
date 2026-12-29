@@ -1,18 +1,29 @@
-// На всеки 15 минути: насрочените новини, чийто час е дошъл, и последните места на колите в София (за картата).
+// На всеки 15 минути: насрочените новини, чийто час е дошъл, намаленията, които започват, и последните места на колите в София (за картата).
 // Базата (send_due_news) записва известията в камбанката точно веднъж; тук се пращат и на телефоните (push).
 import type { Config } from "@netlify/functions";
 import { createClient } from "@supabase/supabase-js";
 import * as webpush from "web-push";
 import { VAPID_PUBLIC_KEY } from "../../src/lib/push-public";
+import { announceSales } from "../../src/lib/sale-announce";
 import { rememberSofia } from "../../src/lib/sofia-last";
 
 const news = async () => {
-  // трите задачи не зависят една от друга: ако едната се провали, другата пак минава
-  const [sent, cars, year] = await Promise.allSettled([sendNews(), sofia(), yearPhotos()]);
+  // задачите не зависят една от друга: ако едната се провали, другата пак минава
+  const [sent, cars, year, sale] = await Promise.allSettled([sendNews(), sofia(), yearPhotos(), sales()]);
+  if (sale.status === "rejected") console.error("sales:", sale.reason);
   if (cars.status === "rejected") console.error("sofia:", cars.reason);
   if (year.status === "rejected") console.error("year:", year.reason);
   if (sent.status === "rejected") throw sent.reason;
   return sent.value;
+};
+
+/** 🏷 Намаление, насрочено за днес: обявява се след 9:00, никога нощем */
+const sales = async () => {
+  const hour = Number(new Date().toLocaleTimeString("en-GB", { timeZone: "Europe/Sofia", hour: "2-digit" }).slice(0, 2));
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.SUPABASE_SECRET_KEY;
+  if (hour < 9 || hour >= 21 || !url || !key) return;
+  await announceSales(createClient(url, key, { auth: { persistSession: false } }));
 };
 
 const sofia = async () => {

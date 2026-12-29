@@ -122,6 +122,11 @@ const T: Record<string, (d: NotifData, l: L) => string> = {
   new_ad: (d, l) => (l === "bg" ? `🎨 Твоята кола ${d.fleet} е с нова реклама: „${d.text}“` : `🎨 Your bus ${d.fleet} has a new advert: “${d.text}”`),
   photo_of_week: (d, l) => (l === "bg" ? `🏅 Твоята снимка на ${d.fleet} е „Снимка на седмицата“ (${d.count} ${Number(d.count) === 1 ? "глас" : "гласа"})! +20 точки 🎉` : `🏅 Your photo of ${d.fleet} is the Photo of the week (${d.count} votes)! +20 points 🎉`),
   gift: (d, l) => (l === "bg" ? `🎁 ${d.author} ти подари „${d.text}“ от магазина!${d.note ? ` – „${d.note}“` : ""}` : `🎁 ${d.author} gave you “${d.text}” from the shop!${d.note ? ` – “${d.note}”` : ""}`),
+  sale: (d, l) => {
+    const day = d.ref ? new Date(`${d.ref}T12:00:00Z`).toLocaleDateString(l === "bg" ? "bg-BG" : "en-GB", { day: "numeric", month: "long" }) : "";
+    if (l === "bg") return `🏷 Намаление -${d.count}% в магазина: ${d.text || "всички предмети"}${day ? `, до ${day}` : ""}`;
+    return `🏷 ${d.count}% off in the shop: ${d.note || "everything"}${day ? `, until ${day}` : ""}`;
+  },
   coins: (d, l) => {
     const n = Math.abs(Number(d.count ?? 0));
     const why = d.note ? (l === "bg" ? ` – „${d.note}“` : ` – “${d.note}”`) : "";
@@ -156,7 +161,7 @@ export function notifHref(type: string, data: NotifData, lang: L): string {
   if (type === "task_new" || type === "task_update") return `/${lang}/admin/tasks`;
   if (type === "chronicle_new") return `/${lang}/admin/chronicle`;
   if (type === "top_month" || type === "daily_week") return `/${lang}/me`;
-  if (type === "gift" || type === "coins") return `/${lang}/shop`;
+  if (type === "gift" || type === "coins" || type === "sale") return `/${lang}/shop`;
   if (type === "rating_ask") return `/${lang}/admin/ratings`;
   if (type.startsWith("rating_")) return `/${lang}/bus/${data.fleet}#ratings`;
   if (type === "vehicle_report") return `/${lang}/admin/vehicle-reports`;

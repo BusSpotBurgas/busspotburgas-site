@@ -14,6 +14,21 @@ type Release = { date: string; titleBg: string; titleEn: string; items: Item[] }
 // Най-новото обновяване е първо. За ново: добави отгоре.
 const RELEASES: Release[] = [
   {
+    date: "29.12.2026",
+    titleBg: "🏷 Намаленията вече не се изпускат",
+    titleEn: "🏷 Never miss a sale",
+    items: [
+      {
+        icon: "🏷",
+        bg: "Известие и имейл при намаление",
+        en: "A notification and email for sales",
+        textBg: "Когато в магазина започне намаление, получаваш известие и имейл с новите цени. Имейлите се спират от Настройки → Имейли.",
+        textEn: "When a shop sale starts you get a notification and an email with the new prices. Turn the emails off in Settings → Emails.",
+        href: "/shop",
+      },
+    ],
+  },
+  {
     date: "28.12.2026",
     titleBg: "🚏 На спирка или на булевард",
     titleEn: "🚏 At a stop or on a boulevard",

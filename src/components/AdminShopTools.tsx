@@ -6,7 +6,7 @@ import { adminAllAction, adminCodeAddAction, adminCodeStopAction, adminSaleAddAc
 import type { GiftItem } from "./AdminCoins";
 
 export type Code = { code: string; amount: number; max: number | null; used: number; until: string; on: boolean };
-export type Sale = { id: number; percent: number; what: string; when: string; state: "now" | "soon" };
+export type Sale = { id: number; percent: number; what: string; when: string; state: "now" | "soon"; told: string | null };
 
 const ERR: Record<string, string> = {
   not_admin: "Само админ, влязъл с код, може да прави това.",
@@ -209,6 +209,7 @@ function Sales({ sales, items, today }: { sales: Sale[]; items: GiftItem[]; toda
   const [until, setUntil] = useState("");
   const [all, setAll] = useState(true);
   const [pick, setPick] = useState<string[]>([]);
+  const [tell, setTell] = useState(true);
   const p = num(percent);
   const paid = items.filter((i) => i.price > 0);
   return (
@@ -249,12 +250,19 @@ function Sales({ sales, items, today }: { sales: Sale[]; items: GiftItem[]; toda
           </div>
         )}
       </fieldset>
+      <label className="flex items-start gap-2 text-sm">
+        <input type="checkbox" checked={tell} onChange={(e) => setTell(e.target.checked)} className="mt-0.5 size-4 shrink-0 accent-sea-500" />
+        <span>
+          <b>Прати известие и имейл на всички</b>
+          <span className="block text-muted">{from > today ? "Тръгват сутринта, когато намалението започне (след 9:00)." : "Тръгват веднага, щом го пуснеш."}</span>
+        </span>
+      </label>
       <button
         type="button"
         disabled={pending || !p || !from || !until || (!all && !pick.length)}
         onClick={() =>
-          act(`Да пусна ли -${p}% за ${all ? "целия магазин" : `${pick.length} предмета`}?`, async () => {
-            const r = await adminSaleAddAction({ percent: p, from, until, items: all ? null : pick });
+          act(`Да пусна ли -${p}% за ${all ? "целия магазин" : `${pick.length} предмета`}?${tell ? ` ${from > today ? "Когато започне, всички" : "Всички веднага"} ще получат известие и имейл.` : " Без известие и имейл."}`, async () => {
+            const r = await adminSaleAddAction({ percent: p, from, until, items: all ? null : pick, announce: tell });
             return "error" in r ? r : { ok: true, text: `Намалението -${p}% е записано.` };
           }, () => (setPercent(""), setUntil(""), setPick([])))
         }
@@ -268,7 +276,7 @@ function Sales({ sales, items, today }: { sales: Sale[]; items: GiftItem[]; toda
             <li key={s.id} className="flex items-center justify-between gap-3 py-2.5">
               <span className="min-w-0">
                 <b>-{s.percent}%</b> <span className={s.state === "now" ? "font-semibold text-run" : "text-muted"}>{s.state === "now" ? "тече" : "предстои"}</span>
-                <span className="block text-muted">{s.what} · {s.when}</span>
+                <span className="block text-muted">{s.what} · {s.when}{s.told && ` · 📣 ${s.told}`}</span>
               </span>
               <button type="button" disabled={pending} onClick={() => act(`Да спра ли намалението -${s.percent}%?`, async () => {
                 const r = await adminSaleStopAction(s.id);
