@@ -14,6 +14,21 @@ type Release = { date: string; titleBg: string; titleEn: string; items: Item[] }
 // Най-новото обновяване е първо. За ново: добави отгоре.
 const RELEASES: Release[] = [
   {
+    date: "31.12.2026",
+    titleBg: "🎆 Сайтът посреща 2027",
+    titleEn: "🎆 The site welcomes 2027",
+    items: [
+      {
+        icon: "🎆",
+        bg: "Новогодишна украса до 3 януари",
+        en: "New Year decorations until 3 January",
+        textBg: "Фойерверки над залива, златни лампички и конфети. Бъди на началната страница в полунощ. Ако украсата ти пречи, спри я от копчето 🎄 или най-долу на страницата.",
+        textEn: "Fireworks over the bay, golden lights and confetti. Be on the home page at midnight. If it bothers you, turn it off with the 🎄 button or at the bottom of the page.",
+        href: "/",
+      },
+    ],
+  },
+  {
     date: "29.12.2026",
     titleBg: "🎞 Старите снимки са добре дошли",
     titleEn: "🎞 Old photos are welcome",
