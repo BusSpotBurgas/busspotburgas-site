@@ -290,6 +290,10 @@ html.dark .snow { --flake: rgb(255 255 255 / 0.85); }
 @media print { .snow { display: none; } }
 @media (prefers-reduced-motion: reduce) { .snow { display: none; } }
 
+/* ── 🔒 Затворен сайт: само екранът, без менюта ── */
+.site-closed { position: fixed; inset: 0; z-index: 80; display: flex; flex-direction: column; overflow-y: auto; background: var(--color-surface); }
+body:has(.site-closed) > :not(main) { display: none; }
+
 /* ── 🎆 Нова година (31.12 – 3.01): класът ny идва от скрипта в <head>, важи само при включена украса (xmas) ── */
 html.xmas.ny header::before {
   background-image: radial-gradient(circle at 9px 5px, #e8a72b 0 3px, transparent 3.6px), radial-gradient(circle at 45px 5px, #f6d98a 0 3px, transparent 3.6px);

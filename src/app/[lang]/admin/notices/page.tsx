@@ -20,7 +20,7 @@ export default async function AdminNoticesPage({ params }: PageProps<"/[lang]/ad
   );
 }
 
-const KIND = { maintenance: "🛠 Обновяване", info: "📢 Съобщение", popup: "✨ Прозорец" } as const;
+const KIND = { maintenance: "🛠 Обновяване", info: "📢 Съобщение", popup: "✨ Прозорец", closed: "🔒 Затворен сайт" } as const;
 const fmtTime = (iso: string) => new Date(iso).toLocaleString("bg-BG", { timeZone: "Europe/Sofia", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
 async function Notices({ lang }: { lang: Locale }) {
@@ -56,13 +56,13 @@ async function Notices({ lang }: { lang: Locale }) {
                 <li key={n.id} className={`rounded-card border bg-surface p-4 shadow-card ${s === "live" ? "border-run" : s === "soon" ? "border-amber-300" : "border-line opacity-70"}`}>
                   <p className="text-xs text-muted">
                     <b className={s === "live" ? "text-run" : s === "soon" ? "text-amber-700" : ""}>{s === "live" ? "🟢 Излиза сега" : s === "soon" ? "⏳ Предстои" : "Приключило"}</b> · {KIND[n.kind]} · {fmtTime(n.starts_at)} → {fmtTime(n.ends_at)}
-                    {n.block_uploads && " · 🚫 спира качването"}
+                    {n.block_uploads && n.kind !== "closed" && " · 🚫 спира качването"}
                   </p>
                   <p className="font-semibold">{n.title}</p>
                   {n.body && <p className="text-sm">{n.body}</p>}
                   {n.link_url && <p className="text-xs text-sea-600">🔗 {n.link_label || "Виж"} → {n.link_url}</p>}
                   <div className="mt-1">
-                    <NoticeButtons id={n.id} active={s !== "past"} />
+                    <NoticeButtons id={n.id} active={s !== "past"} closed={n.kind === "closed" ? s : undefined} />
                   </div>
                 </li>
               );
