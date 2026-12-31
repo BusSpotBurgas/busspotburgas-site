@@ -1100,8 +1100,8 @@
       "close": "Got it"
     },
     "themeLead": "Press 🌙 / ☀️ to switch. Your choice is remembered on this device.",
-    "xmasOn": "Turn on Christmas decorations",
-    "xmasOff": "Turn off Christmas decorations"
+    "xmasOn": "Turn on holiday decorations",
+    "xmasOff": "Turn off holiday decorations"
   },
   "games": {
     "title": "Games",

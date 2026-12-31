@@ -290,6 +290,43 @@ html.dark .snow { --flake: rgb(255 255 255 / 0.85); }
 @media print { .snow { display: none; } }
 @media (prefers-reduced-motion: reduce) { .snow { display: none; } }
 
+/* ── 🎆 Нова година (31.12 – 3.01): класът ny идва от скрипта в <head>, важи само при включена украса (xmas) ── */
+html.xmas.ny header::before {
+  background-image: radial-gradient(circle at 9px 5px, #e8a72b 0 3px, transparent 3.6px), radial-gradient(circle at 45px 5px, #f6d98a 0 3px, transparent 3.6px);
+  filter: drop-shadow(0 0 3px rgb(232 167 43 / 0.9));
+}
+html.xmas.ny header::after {
+  background-image: radial-gradient(circle at 27px 5px, #f2c14e 0 3px, transparent 3.6px), radial-gradient(circle at 63px 5px, #c9d3df 0 3px, transparent 3.6px);
+}
+/* едрите снежинки стават конфети, дребните си остават сняг */
+html.xmas.ny .snow::before { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='340' height='480'%3E%3Crect x='40' y='60' width='5' height='9' rx='1' fill='%23e8a72b' transform='rotate(20 40 60)'/%3E%3Crect x='210' y='190' width='5' height='9' rx='1' fill='%23d6457a' transform='rotate(-35 210 190)'/%3E%3Crect x='120' y='330' width='5' height='9' rx='1' fill='%231f8fd0' transform='rotate(50 120 330)'/%3E%3Crect x='290' y='430' width='5' height='9' rx='1' fill='%23e8a72b' transform='rotate(-15 290 430)'/%3E%3Crect x='70' y='220' width='5' height='9' rx='1' fill='%232fa86a' transform='rotate(70 70 220)'/%3E%3Crect x='255' y='70' width='5' height='9' rx='1' fill='%23e8a72b' transform='rotate(40 255 70)'/%3E%3Crect x='165' y='450' width='5' height='9' rx='1' fill='%23d6457a' transform='rotate(10 165 450)'/%3E%3C/svg%3E"); }
+
+/* фойерверки в небето над залива (BurgasScene) */
+.ny-sky { display: none; }
+html.xmas.ny .ny-sky { display: inline; }
+.ny-fw { transform-box: fill-box; transform-origin: center; animation: ny-burst 4.8s cubic-bezier(0.1, 0.7, 0.3, 1) infinite both; }
+@keyframes ny-burst {
+  0% { transform: scale(0.08); opacity: 0; }
+  6% { opacity: 1; }
+  32% { opacity: 1; }
+  48%, 100% { transform: scale(1); opacity: 0; }
+}
+
+/* кутията с часовника на началната */
+html.xmas.ny .ny-box { border-color: #e8a72b; background-image: linear-gradient(rgb(232 167 43 / 0.12) 0 0); }
+
+/* конфети в полунощ: падат веднъж и се махат */
+.ny-confetti { position: fixed; inset: 0; z-index: 70; overflow: hidden; pointer-events: none; }
+.ny-confetti i { position: absolute; top: -20px; width: 8px; height: 14px; border-radius: 2px; animation: ny-drop 3.6s cubic-bezier(0.25, 0.4, 0.6, 1) both; }
+@keyframes ny-drop {
+  80% { opacity: 1; }
+  to { transform: translate3d(var(--dx), 105vh, 0) rotate(var(--r)); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ny-fw { animation: none; }
+  .ny-confetti { display: none; }
+}
+
 /* ── Докато страницата се зарежда: сиви полета вместо празен екран (за местата без собствен фон) ── */
 .animate-pulse:empty:not([class*="bg-"]) {
   --b: color-mix(in srgb, var(--color-line) 85%, var(--color-muted) 15%);

@@ -4,6 +4,11 @@ import type { Silhouette } from "@/lib/fleet";
 type Car = { silhouette: Silhouette; color: string };
 
 const TREES = [250, 292, 322, 372, 700, 742, 780, 838, 40, 88, 132, 1010, 1066, 1120, 1168];
+// 🎆 фойерверки за Нова година: x, y, радиус, цвят, закъснение (показват се само с класа ny, globals.css)
+const FIREWORKS = [
+  [372, 46, 38, "#e8a72b", 0], [640, 42, 34, "#d6457a", -1.7], [850, 50, 40, "#2f7fc4", -3.1], [130, 48, 40, "#2fa86a", -2.3], [1080, 46, 42, "#e8a72b", -0.9],
+] as const;
+const RAYS = Array.from({ length: 12 }, (_, i) => i * 30);
 const PIER = [414, 446, 478, 510, 542, 574, 606];
 
 /** Рисувана картинка на Бургас: заливът, Мостът в Морската градина, кранове, св. Анастасия и нашите коли. Цветовете са в globals.css (--sc-…). */
@@ -18,6 +23,20 @@ export function BurgasScene({ models, className = "" }: { models: Car[]; classNa
   return (
     <svg viewBox="0 0 1200 250" preserveAspectRatio="xMidYMax slice" aria-hidden="true" className={`burgas-scene block w-full ${className}`}>
       <circle cx="760" cy="68" r="19" fill="var(--sc-sun)" />
+      <g className="ny-sky">
+        {FIREWORKS.map(([x, y, r, color, delay]) => (
+          <g key={x} transform={`translate(${x} ${y})`}>
+            <g className="ny-fw" style={{ animationDelay: `${delay}s` }} stroke={color} fill={color} strokeWidth="2.6" strokeLinecap="round">
+              {RAYS.map((a) => (
+                <g key={a} transform={`rotate(${a})`}>
+                  <path d={`M0 ${-r * 0.35}V${-r * 0.78}`} />
+                  <circle cy={-r} r="2.4" stroke="none" />
+                </g>
+              ))}
+            </g>
+          </g>
+        ))}
+      </g>
       {/* Странджа отвъд залива */}
       <path d="M0 122V98L110 82 220 94 330 76 450 96 560 88 680 104 800 110 900 122z" fill="var(--sc-hill)" />
       <rect y="120" width="1200" height="90" fill="var(--sc-sea)" />

@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { getCurrentUser } from "./auth";
+import { hasWords } from "./notice-title";
 import { createSessionClient } from "./supabase/server";
 
 type R = { ok: true } | { error: string };
@@ -24,7 +25,8 @@ export async function createNoticeAction(input: {
 }): Promise<R> {
   if (!(await admin())) return { error: "not_admin" };
   const title = clean(input.title, 120);
-  if (title.length < 2) return { error: "title" };
+  // само емоджи не стига: базата брои знаците по друг начин от браузъра и отказва реда
+  if (!hasWords(title)) return { error: "title" };
   if (!["maintenance", "info", "popup"].includes(input.kind)) return { error: "bad" };
   const link = clean(input.linkUrl, 300);
   if (link && !/^(\/|https?:\/\/)/.test(link)) return { error: "link" };
