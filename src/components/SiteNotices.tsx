@@ -3,12 +3,13 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
+import { closedForMe } from "./ClosedSite";
 
 // Съобщенията, които админът пуска от „Админ → Съобщения за сайта“.
 // Проверява на всяка минута, така че излизат и при вече отворен сайт.
 export type Notice = {
   id: number;
-  kind: "maintenance" | "info" | "popup";
+  kind: "maintenance" | "info" | "popup" | "closed";
   title: string;
   body: string | null;
   link_url: string | null;
@@ -41,9 +42,11 @@ export function SiteNotices({ lang }: { lang: string }) {
       if (stop) return;
       const active = (data ?? []) as Notice[];
       setList(active);
+      // 🔒 току-що затвориха сайта, докато човекът е вътре → показва се затвореният екран (админите остават)
+      if (active.some((n) => n.kind === "closed") && !document.querySelector(".site-closed") && (await closedForMe())) return location.reload();
       // Прозорец: първо обновяване, после „popup“; веднъж на човек (popup) или на посещение (обновяване)
       const next = active.find((n) => {
-        if (n.kind === "info") return false;
+        if (n.kind === "info" || n.kind === "closed") return false;
         const store = n.kind === "popup" ? localStorage : sessionStorage;
         return store.getItem(seenKey(n)) !== "1";
       });
@@ -89,9 +92,9 @@ export function NoticeBar({ n, lang, inline = false }: { n: Pick<Notice, "kind" 
         n.kind === "maintenance" ? "border-amber-300 bg-amber-100 text-amber-900" : "border-sea-200 bg-sea-50 text-sea-800"
       }`}
     >
-      {n.title}
-      {n.body ? ` · ${n.body}` : ""}
-      {n.block_uploads && ` · ${lang === "en" ? "Uploads paused until" : "Качването е спряно до"} ${timeOf(n.ends_at, lang)}`}
+      {n.kind === "closed" ? `🔒 ${lang === "en" ? "The site is closed for everyone but admins until" : "Сайтът е затворен за всички без админите до"} ${new Date(n.ends_at).toLocaleString(lang === "en" ? "en-GB" : "bg-BG", { timeZone: "Europe/Sofia", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}` : n.title}
+      {n.kind !== "closed" && n.body ? ` · ${n.body}` : ""}
+      {n.kind !== "closed" && n.block_uploads && ` · ${lang === "en" ? "Uploads paused until" : "Качването е спряно до"} ${timeOf(n.ends_at, lang)}`}
       {h &&
         (inline ? (
           <span className="ml-2 underline">{n.link_label || (lang === "en" ? "More" : "Виж")}</span>

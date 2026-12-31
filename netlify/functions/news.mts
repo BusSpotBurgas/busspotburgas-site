@@ -25,6 +25,10 @@ const sales = async () => {
   const key = process.env.SUPABASE_SECRET_KEY;
   if (hour < 9 || hour >= 21 || !url || !key) return;
   const db = createClient(url, key, { auth: { persistSession: false } });
+  // 🔒 докато сайтът е затворен, не викаме хората в магазина; като отворим, тръгва само
+  const now = new Date().toISOString();
+  const { data: shut } = await db.from("site_notices").select("id").eq("kind", "closed").lte("starts_at", now).gt("ends_at", now).limit(1);
+  if (shut?.length) return;
   const [a, b] = await Promise.allSettled([announceSales(db), remindSales(db)]);
   if (b.status === "rejected") console.error("sale reminder:", b.reason);
   if (a.status === "rejected") throw a.reason;

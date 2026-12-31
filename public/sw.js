@@ -46,7 +46,7 @@ self.addEventListener("fetch", (event) => {
         .then((early) => early || fetch(req))
         .then((res) => {
           const copy = res.clone();
-          if (res.ok) caches.open(CACHE).then((c) => c.put(req, copy));
+          if (res.ok && !res.headers.has("x-site-closed")) caches.open(CACHE).then((c) => c.put(req, copy));
           return res;
         })
         .catch(() => caches.match(req).then((hit) => hit || caches.match(OFFLINE)))
@@ -62,7 +62,7 @@ self.addEventListener("fetch", (event) => {
           hit ||
           fetch(req).then((res) => {
             const copy = res.clone();
-            if (res.ok) caches.open(CACHE).then((c) => c.put(req, copy));
+            if (res.ok && !res.headers.has("x-site-closed")) caches.open(CACHE).then((c) => c.put(req, copy));
             return res;
           })
       )
